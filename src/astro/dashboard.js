@@ -1,0 +1,696 @@
+/* ============================================================
+   ASTRAEA — personal cosmic dashboard
+   One model that answers, for the person and the moment:
+   what the sky is doing, how it touches the natal chart, what
+   that means for each area of life, what is coming, and where
+   they are inside their own cycles.
+
+   Everything here is computed from the same ephemeris as the
+   rest of the app. Nothing is looked up or copied.
+   ============================================================ */
+
+import {
+  positionsAt, longitudeAt, signIndex, norm180, norm360, houseOf, moonPhase,
+  nextMoonIngress, searchMoonPhase, Astronomy,
+} from './astronomy.js';
+import { transitsToNatal } from './chart.js';
+import {
+  buildMonth, findStations, findIngresses, collectEclipses, isoDay,
+} from './forecast.js';
+import { solarState } from './dignity.js';
+import { numerologyForDay, cycleNine, NUMBERS } from './numerology.js';
+import {
+  SIGNS, PLANETS, HOUSES, ASPECT_MEANING, ordinal, bodyName, dignityOf,
+} from '../data/content.js';
+
+const DAY = 86400000;
+const HOUR = 3600000;
+
+const ASPECT_LIST = [
+  { key: 'conjunction', name: 'conjunction', angle: 0, tone: 'fusion' },
+  { key: 'sextile', name: 'sextile', angle: 60, tone: 'easy' },
+  { key: 'square', name: 'square', angle: 90, tone: 'hard' },
+  { key: 'trine', name: 'trine', angle: 120, tone: 'easy' },
+  { key: 'opposition', name: 'opposition', angle: 180, tone: 'hard' },
+];
+
+const NOW_BODIES = ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Chiron', 'Lilith'];
+const NATAL_TARGETS = [
+  'Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn',
+  'Uranus', 'Neptune', 'Pluto', 'Chiron', 'Lilith', 'Ascendant', 'Midheaven',
+];
+const BENEFIC = new Set(['Venus', 'Jupiter']);
+const MALEFIC = new Set(['Mars', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Chiron', 'Lilith']);
+
+/* How loud a transiting body is against the whole chart. */
+const INFLUENCE = {
+  Pluto: 1.3, Neptune: 1.1, Uranus: 1.15, Saturn: 1.2, Jupiter: 1.05,
+  Mars: 1.0, Sun: 0.9, Venus: 0.95, Mercury: 0.7, Chiron: 0.6, Lilith: 0.5,
+};
+const POINT_WEIGHT = {
+  Sun: 1.4, Moon: 1.4, Ascendant: 1.3, Midheaven: 1.1, Venus: 1.0, Mars: 0.95,
+  Jupiter: 0.95, Saturn: 0.9, Mercury: 0.7, Uranus: 0.55, Neptune: 0.55,
+  Pluto: 0.65, Chiron: 0.5, Lilith: 0.45,
+};
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const lower = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const fmtShortDate = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const fmtLongDate = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const fmtDeg = (lon) => `${Math.floor(norm360(lon) % 30)}°`;
+
+/* ------------------------------------------------------------------ */
+/* the strongest thing in the sky for you right now                   */
+/* ------------------------------------------------------------------ */
+function strongestInfluence(sky) {
+  const rows = sky.hits.map((h) => ({
+    ...h,
+    mag: h.strength * (INFLUENCE[h.transit] ?? 0.6) * (POINT_WEIGHT[h.natalPoint] ?? 0.6),
+  })).sort((a, b) => b.mag - a.mag);
+  const top = rows[0];
+  if (!top) {
+    return {
+      label: 'A quiet sky',
+      text: 'No transiting planet is within a tight orb of a major natal point. The day is shaped by the Moon and your own choices.',
+      tone: 'adjust',
+      orb: null,
+    };
+  }
+  const meaning = ASPECT_MEANING[top.aspect.key];
+  const p = PLANETS[top.transit] || {};
+  const np = PLANETS[top.natalPoint] || {};
+  const flavour = top.aspect.tone === 'easy'
+    ? `an open door: ${meaning ? meaning.gift : 'the contact is supported'}`
+    : top.aspect.tone === 'hard'
+      ? `the pressure point: ${meaning ? meaning.friction : 'friction that asks for a response'}`
+      : `an adjustment: ${meaning ? meaning.friction : 'something has to give'}`;
+  return {
+    label: `Transiting ${top.transit} ${top.aspect.name.toLowerCase()} your natal ${bodyName(top.natalPoint)}`,
+    text: `${cap(p.keyword || lower(top.transit))} meets ${np.keyword || lower(bodyName(top.natalPoint))} — ${flavour}. Tightest at ${top.orb.toFixed(1)}° orb.`,
+    tone: top.aspect.tone,
+    orb: top.orb,
+    transit: top.transit,
+    natalPoint: top.natalPoint,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* exact aspects to the natal chart, coming up                        */
+/* ------------------------------------------------------------------ */
+export function upcomingExactAspects(natal, now, days = 45, limit = 6) {
+  const start = positionsAt(now);
+  const out = [];
+  for (const body of NOW_BODIES) {
+    if (!start[body]) continue;
+    for (const target of NATAL_TARGETS) {
+      const np = natal.points[target];
+      if (!np) continue;
+      for (const asp of ASPECT_LIST) {
+        const dNow = norm180(norm180(start[body].lon - np.lon) - asp.angle);
+        if (Math.abs(dNow) > 10) continue;
+        let prevMs = now.getTime();
+        let prev = dNow;
+        let found = null;
+        for (let d = 1; d <= days; d++) {
+          const ms = now.getTime() + d * DAY;
+          const lon = longitudeAt(body, Astronomy.MakeTime(new Date(ms)));
+          const cur = norm180(norm180(lon - np.lon) - asp.angle);
+          if (Math.sign(cur) !== Math.sign(prev) && Math.abs(prev) < 6 && Math.abs(cur) < 6) {
+            let lo = prevMs, hi = ms;
+            for (let k = 0; k < 24; k++) {
+              const mid = (lo + hi) / 2;
+              const fm = norm180(norm180(longitudeAt(body, Astronomy.MakeTime(new Date(mid))) - np.lon) - asp.angle);
+              if (Math.sign(fm) === Math.sign(prev)) lo = mid; else hi = mid;
+            }
+            found = new Date((lo + hi) / 2);
+            break;
+          }
+          prevMs = ms;
+          prev = cur;
+        }
+        if (found) {
+          out.push({
+            body, natalPoint: target, aspect: asp, when: found,
+            daysAhead: Math.round((found - now) / DAY),
+            orbNow: Math.abs(dNow),
+          });
+        }
+      }
+    }
+  }
+  return out
+    .sort((a, b) => a.when - b.when)
+    .filter((row, i, arr) => arr.findIndex((r) => r.body === row.body && r.natalPoint === row.natalPoint && r.aspect.key === row.aspect.key) === i)
+    .slice(0, limit);
+}
+
+/* ------------------------------------------------------------------ */
+/* stations and house activations                                     */
+/* ------------------------------------------------------------------ */
+export function stationsSoon(now, days = 45) {
+  const out = [];
+  for (const body of ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Chiron']) {
+    let found = [];
+    try { found = findStations(body, now, 2); } catch { found = []; }
+    for (const s of found) {
+      const daysAhead = Math.round((s.when - now) / DAY);
+      if (daysAhead < 0 || daysAhead > days) continue;
+      const pos = positionsAt(s.when)[body];
+      out.push({ body, when: s.when, toRetro: s.toRetro, daysAhead, sign: pos.sign, lon: pos.lon });
+    }
+  }
+  return out.sort((a, b) => a.when - b.when).slice(0, 4);
+}
+
+export function houseActivations(natal, trans, now, days = 45) {
+  const bodies = ['Pluto', 'Neptune', 'Uranus', 'Saturn', 'Jupiter', 'Mars', 'Sun'];
+  const out = [];
+  for (const body of bodies) {
+    if (!trans[body]) continue;
+    const house = houseOf(trans[body].lon, natal.cusps);
+    let next = null;
+    let prevHouse = house;
+    for (let d = 1; d <= days; d++) {
+      const ms = now.getTime() + d * DAY;
+      const lon = longitudeAt(body, Astronomy.MakeTime(new Date(ms)));
+      const h = houseOf(lon, natal.cusps);
+      if (h !== prevHouse) {
+        let lo = ms - DAY, hi = ms;
+        for (let k = 0; k < 20; k++) {
+          const mid = (lo + hi) / 2;
+          if (houseOf(longitudeAt(body, Astronomy.MakeTime(new Date(mid))), natal.cusps) === prevHouse) lo = mid; else hi = mid;
+        }
+        next = { when: new Date((lo + hi) / 2), house: h, daysAhead: Math.round(((lo + hi) / 2 - now) / DAY) };
+        break;
+      }
+      prevHouse = h;
+    }
+    out.push({
+      body, house,
+      theme: HOUSES[house - 1].theme,
+      slow: ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'].includes(body),
+      benefic: BENEFIC.has(body),
+      malefic: MALEFIC.has(body),
+      next,
+      weight: (INFLUENCE[body] ?? 0.7) + (next && next.daysAhead <= 21 ? 0.4 : 0),
+    });
+  }
+  return out.sort((a, b) => b.weight - a.weight).slice(0, 4);
+}
+
+/* ------------------------------------------------------------------ */
+/* personal recommendations                                           */
+/* ------------------------------------------------------------------ */
+const DOMAINS = [
+  { key: 'career', title: 'Career & professional development', short: 'Career', house: 10, sig: ['Sun', 'Mercury'], growth: true, glyph: '♑' },
+  { key: 'finance', title: 'Financial planning', short: 'Money', house: 2, sig: ['Jupiter', 'Venus'], growth: false, glyph: '♃' },
+  { key: 'business', title: 'Business activities', short: 'Business', house: 10, sig: ['Mercury', 'Saturn'], growth: true, glyph: '♄' },
+  { key: 'communication', title: 'Communication', short: 'Words', house: 3, sig: ['Mercury'], growth: false, glyph: '☿' },
+  { key: 'relationships', title: 'Relationships', short: 'Love', house: 7, sig: ['Venus', 'Moon'], growth: false, glyph: '♀' },
+  { key: 'education', title: 'Education & study', short: 'Study', house: 9, sig: ['Mercury', 'Jupiter'], growth: true, glyph: '♐' },
+  { key: 'development', title: 'Personal development', short: 'Growth', house: 5, sig: ['Sun', 'Venus'], growth: true, glyph: '☉' },
+];
+
+const COPY = {
+  career: {
+    good: {
+      why: 'the 10th house is being supported — visibility is an asset today, not a risk.',
+      do: ['Put the work in front of the person who can say yes', 'Ask for the title, the budget or the introduction'],
+      avoid: ['Waiting to be discovered'],
+    },
+    mixed: {
+      why: 'nothing is blocking the career house, and nothing is carrying it either — steady work beats a big swing.',
+      do: ['Finish and ship one small, visible thing', 'Book the important conversation for a stronger Moon'],
+      avoid: ['Resigning or demanding a promotion on impulse'],
+    },
+    hold: {
+      why: 'the career house is under pressure — protect the position rather than gamble it.',
+      do: ['Document your results quietly', 'Repair one relationship at work'],
+      avoid: ['Quitting, confronting or hard negotiating today'],
+    },
+  },
+  finance: {
+    good: {
+      why: 'the money significators are in good condition — a reasonable moment to review, price and commit.',
+      do: ['Rebalance, price your work, make the ask', 'Pay down the most expensive debt first'],
+      avoid: ['Mistaking a good day for a sure thing'],
+    },
+    mixed: {
+      why: 'cash flow is workable but not inspired; the useful move is arithmetic, not risk.',
+      do: ['Audit the subscriptions, fees and forgotten charges', 'Write down the number you actually need'],
+      avoid: ['New leverage or speculative positions'],
+    },
+    hold: {
+      why: 'Venus and Jupiter are not helping — keep the wallet closed and the plan simple.',
+      do: ['Track spending without judging it', 'Defer the large purchase by a week'],
+      avoid: ['Lending money or taking on new debt'],
+    },
+  },
+  business: {
+    good: {
+      why: 'the sky supports structure and paperwork — get the agreement right while it is easy.',
+      do: ['Register, incorporate, send the contract', 'Put the process in writing'],
+      avoid: ['Adding partners or terms in a hurry'],
+    },
+    mixed: {
+      why: 'business moves are possible but need clean paperwork and a second read.',
+      do: ['Draft, revise, get the second opinion', 'Fix the operational bottleneck first'],
+      avoid: ['Launching before the details are checked'],
+    },
+    hold: {
+      why: 'contracts and launches are exposed — build behind the scenes instead.',
+      do: ['Back up the systems, chase the invoices', 'Interview, test, prepare'],
+      avoid: ['Signing, launching or announcing'],
+    },
+  },
+  communication: {
+    good: {
+      why: 'Mercury is clear — say the thing, send the draft, take the meeting.',
+      do: ['Send the email you have been drafting', 'Have the conversation in person'],
+      avoid: ['Over-explaining to soften the point'],
+    },
+    mixed: {
+      why: 'the message will land, but probably not on the first try — edit before you send.',
+      do: ['Write it, wait an hour, cut a third', 'Confirm what you think you heard'],
+      avoid: ['Reading silence as agreement'],
+    },
+    hold: {
+      why: 'the messenger is compromised — confirm everything in writing and say less.',
+      do: ['Re-read the whole thread before replying', 'Put the agreement in writing, not verbally'],
+      avoid: ['Signing or promising on the spot'],
+    },
+  },
+  relationships: {
+    good: {
+      why: 'Venus is cooperating — warmth lands and the other person is reachable.',
+      do: ['Say the appreciative thing out loud', 'Make the plan, not just the suggestion'],
+      avoid: ['Testing them instead of asking'],
+    },
+    mixed: {
+      why: 'affection is available but the timing is ordinary; small consistent gestures do more than a grand one.',
+      do: ['Ask the question you have been circling', 'Repair with one concrete act'],
+      avoid: ['Rehashing an old argument to win it'],
+    },
+    hold: {
+      why: 'the Moon is strained — neediness and old wounds are close to the surface.',
+      do: ['Listen more than you explain', 'Take the pause before the reply'],
+      avoid: ['Ultimatums or the big confrontation'],
+    },
+  },
+  education: {
+    good: {
+      why: 'the study houses are supported — enrol, submit, ask the teacher.',
+      do: ['Send the application or the enrolment', 'Study the hardest chapter first'],
+      avoid: ['Collecting courses instead of finishing one'],
+    },
+    mixed: {
+      why: 'learning is steady rather than inspired; routine beats waiting for motivation.',
+      do: ['Do twenty-five focused minutes', 'Teach someone the thing you just learned'],
+      avoid: ['Changing the whole plan mid-term'],
+    },
+    hold: {
+      why: 'Mercury is compromised — submit, but check every requirement twice.',
+      do: ['Proofread the form and the deadline', 'Ask for the extension early, not late'],
+      avoid: ['Relying on memory for dates or details'],
+    },
+  },
+  development: {
+    good: {
+      why: 'the 5th house is lit — create, play, begin the personal project.',
+      do: ['Start the thing nobody asked for', 'Book the class, buy the materials'],
+      avoid: ['Waiting for the perfect idea'],
+    },
+    mixed: {
+      why: 'creative energy comes in small doses; consistency is the practice.',
+      do: ['Make something badly on purpose', 'Keep a fifteen-minute daily practice'],
+      avoid: ['Comparing your beginning to someone else’s middle'],
+    },
+    hold: {
+      why: 'energy is inward — restore rather than perform.',
+      do: ['Sleep, walk, write for no one', 'Clear one old commitment'],
+      avoid: ['Forcing a breakthrough or a public reveal'],
+    },
+  },
+};
+
+const BAND_LABEL = { good: 'Favourable', mixed: 'Workable', hold: 'Hold' };
+
+function domainAdvice(domain, { natal, trans, sky, today }) {
+  let score = 52 + clamp((today.score - 52) * 0.18, -4, 4);
+  const drivers = [];
+
+  if (domain.growth) score += sky.mp.angle < 180 ? 3 : -2;
+
+  for (const body of domain.sig) {
+    const p = trans[body];
+    if (!p) continue;
+    const sign = signIndex(p.lon);
+    const dig = dignityOf(body, sign);
+    if (dig === 'Domicile') { score += 5; drivers.push(`${body} is at home in ${SIGNS[sign].name}`); }
+    else if (dig === 'Exaltation') { score += 4; drivers.push(`${body} is exalted in ${SIGNS[sign].name}`); }
+    else if (dig === 'Detriment') { score -= 4; drivers.push(`${body} is uncomfortable in ${SIGNS[sign].name}`); }
+    else if (dig === 'Fall') { score -= 3; drivers.push(`${body} is in fall in ${SIGNS[sign].name}`); }
+    if (p.retro) {
+      score -= body === 'Mercury' ? 7 : 3;
+      drivers.push(`${body} is retrograde`);
+    }
+    const solar = solarState(body, p.lon, trans.Sun.lon);
+    if (solar?.key === 'combust') { score -= 3; drivers.push(`${body} is combust`); }
+  }
+
+  const occupants = [];
+  for (const body of ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']) {
+    if (!trans[body]) continue;
+    if (houseOf(trans[body].lon, natal.cusps) !== domain.house) continue;
+    occupants.push(body);
+    if (BENEFIC.has(body)) score += 6;
+    else if (['Mars', 'Saturn'].includes(body)) score -= 5;
+    else if (['Uranus', 'Neptune', 'Pluto'].includes(body)) score -= 2.5;
+    else score += 1.5;
+  }
+  if (occupants.length) {
+    drivers.push(`${occupants.join(' and ')} ${occupants.length > 1 ? 'sit' : 'sits'} in your ${ordinal(domain.house)} house`);
+  }
+
+  // A live transit to the domain's own significator is what makes the day usable.
+  for (const h of (sky.hits || [])) {
+    if (!domain.sig.includes(h.natalPoint)) continue;
+    const benefit = BENEFIC.has(h.transit) && h.aspect.tone !== 'hard';
+    const cost = MALEFIC.has(h.transit) && h.aspect.tone === 'hard';
+    if (cost) { score -= 3; drivers.push(`${h.transit} is pressing on your natal ${bodyName(h.natalPoint)}`); }
+    else if (benefit) { score += 3; drivers.push(`${h.transit} is supporting your natal ${bodyName(h.natalPoint)}`); }
+    break;
+  }
+
+  score = Math.round(clamp(score, 12, 94));
+  const band = score >= 62 ? 'good' : score >= 46 ? 'mixed' : 'hold';
+  const copy = COPY[domain.key][band];
+  const summary = drivers.length
+    ? `${cap(drivers[0])}. ${cap(copy.why)}`
+    : cap(copy.why);
+
+  return {
+    key: domain.key,
+    title: domain.title,
+    short: domain.short,
+    glyph: domain.glyph,
+    house: domain.house,
+    houseTheme: HOUSES[domain.house - 1].theme,
+    score,
+    band,
+    rating: BAND_LABEL[band],
+    summary,
+    drivers: drivers.slice(0, 3),
+    do: copy.do,
+    avoid: copy.avoid,
+  };
+}
+
+export function recommend(natal, trans, sky, today) {
+  return DOMAINS.map((d) => domainAdvice(d, { natal, trans, sky, today }));
+}
+
+/* ------------------------------------------------------------------ */
+/* coming events: next 7 and next 30 days                             */
+/* ------------------------------------------------------------------ */
+function lunationEvents(now, days) {
+  const out = [];
+  const end = new Date(now.getTime() + days * DAY);
+  let cursor = new Date(now.getTime() - 12 * HOUR);
+  for (let i = 0; i < 12; i++) {
+    const targets = [
+      { angle: 0, label: 'New Moon', glyph: '●' },
+      { angle: 90, label: 'First Quarter Moon', glyph: '◐' },
+      { angle: 180, label: 'Full Moon', glyph: '○' },
+      { angle: 270, label: 'Last Quarter Moon', glyph: '◑' },
+    ];
+    let best = null;
+    for (const t of targets) {
+      const f = searchMoonPhase(t.angle, cursor, 8);
+      if (f && (!best || f < best.when)) best = { ...t, when: f };
+    }
+    if (!best || best.when > end) break;
+    out.push({ when: best.when, label: best.label, glyph: best.glyph, kind: 'lunation' });
+    cursor = new Date(best.when.getTime() + 3 * HOUR);
+  }
+  return out;
+}
+
+function moonIngressEvents(now, days) {
+  const out = [];
+  let cursor = new Date(now.getTime());
+  const end = new Date(now.getTime() + days * DAY);
+  for (let i = 0; i < 10; i++) {
+    let ing = null;
+    try { ing = nextMoonIngress(cursor); } catch { ing = null; }
+    if (!ing || ing.time > end) break;
+    out.push({ when: ing.time, label: `Moon enters ${SIGNS[ing.sign].name}`, glyph: '☽', kind: 'moon-sign' });
+    cursor = new Date(ing.time.getTime() + 2 * HOUR);
+  }
+  return out;
+}
+
+function ingressEvents(natal, now, days) {
+  const out = [];
+  const end = new Date(now.getTime() + days * DAY);
+  for (const body of ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn']) {
+    let found = [];
+    try { found = findIngresses(body, now, 2); } catch { found = []; }
+    for (const ing of found) {
+      if (ing.when > end) continue;
+      out.push({
+        when: ing.when,
+        label: `${body} enters ${SIGNS[ing.sign].name}`,
+        glyph: SIGNS[ing.sign].glyph,
+        kind: 'ingress',
+        detail: `Your ${ordinal(houseOf(ing.sign * 30, natal.cusps))} house changes gear — ${SIGNS[ing.sign].keyword}.`,
+      });
+    }
+  }
+  return out;
+}
+
+export function upcomingEvents(natal, now, offset, days = 30) {
+  const out = [...lunationEvents(now, days), ...moonIngressEvents(now, Math.min(days, 7))];
+
+  for (const e of collectEclipses(natal, now, offset, 2)) {
+    if (e.date > new Date(now.getTime() + days * DAY)) continue;
+    out.push({
+      when: e.date, label: e.label, glyph: e.kind === 'solar' ? '☉' : '☾', kind: 'eclipse',
+      detail: `In ${SIGNS[e.sign].name} — a fated reset. Keep the calendar light around it.`,
+    });
+  }
+
+  for (const s of stationsSoon(now, days)) {
+    out.push({
+      when: s.when,
+      label: `${s.body} stations ${s.toRetro ? 'retrograde' : 'direct'}`,
+      glyph: s.toRetro ? '℞' : 'D',
+      kind: 'station',
+      detail: `${s.body} ${s.toRetro ? 'turns inward' : 'moves forward again'} at ${fmtDeg(s.lon)} ${SIGNS[s.sign].name}.`,
+    });
+  }
+
+  out.push(...ingressEvents(natal, now, days));
+
+  const timed = out
+    .map((e) => ({ ...e, daysAhead: Math.max(0, Math.round((e.when - now) / DAY)) }))
+    .sort((a, b) => a.when - b.when);
+  return {
+    seven: timed.filter((e) => e.when <= new Date(now.getTime() + 7 * DAY)),
+    thirty: timed.filter((e) => e.when <= new Date(now.getTime() + days * DAY)),
+    all: timed,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* personal cycle                                                     */
+/* ------------------------------------------------------------------ */
+const SATURN_MILESTONES = [
+  { angle: 90, name: 'first Saturn square' },
+  { angle: 180, name: 'Saturn opposition' },
+  { angle: 270, name: 'second Saturn square' },
+  { angle: 360, name: 'Saturn return' },
+];
+
+export function personalCycles(natal, num, sky, now, offset) {
+  const age = (now - natal.dateUTC) / (365.2425 * DAY);
+  const py = num.personalYear;
+  const cycleYear = ((py - 1) % 9) + 1;
+  const nine = Array.from({ length: 9 }, (_, i) => ({
+    year: i + 1,
+    text: cycleNine(i + 1),
+    active: i + 1 === cycleYear,
+  }));
+
+  const birthLocal = new Date(natal.dateUTC.getTime() + offset * HOUR);
+  const todayLocal = new Date(now.getTime() + offset * HOUR);
+  let monthsSince = (todayLocal.getUTCFullYear() - birthLocal.getUTCFullYear()) * 12
+    + (todayLocal.getUTCMonth() - birthLocal.getUTCMonth());
+  if (todayLocal.getUTCDate() < birthLocal.getUTCDate()) monthsSince -= 1;
+  const solarMonth = ((monthsSince % 12) + 12) % 12 + 1;
+  const sunHouse = houseOf(sky.trans.Sun.lon, natal.cusps);
+
+  const natalSaturn = natal.placements.find((p) => p.body === 'Saturn');
+  const natalJupiter = natal.placements.find((p) => p.body === 'Jupiter');
+  const natalNode = natal.placements.find((p) => p.body === 'NorthNode');
+  const jupiterHouse = houseOf(sky.trans.Jupiter.lon, natal.cusps);
+
+  // Read the Saturn cycle from where the transit actually is, not from age alone.
+  const saturnSep = norm360(sky.trans.Saturn.lon - natalSaturn.lon);
+  const saturnNext = SATURN_MILESTONES.find((m) => m.angle > saturnSep) || SATURN_MILESTONES[3];
+  const saturnDegrees = saturnNext.angle - saturnSep;
+  const saturnYears = saturnDegrees / 12.2;
+  const saturnNear = saturnDegrees <= 36;
+  const saturnPhase = saturnSep < 90 ? 'building phase' : saturnSep < 180 ? 'testing phase'
+    : saturnSep < 270 ? 'releasing phase' : 'closing phase';
+  const saturnLine = saturnNear
+    ? `You are inside the window of your ${saturnNext.name}${saturnNext.name === 'Saturn return' ? ' — the 29-year rebuilding' : ''}.`
+    : `Your next threshold is the ${saturnNext.name}, ${saturnDegrees.toFixed(0)}° and about ${Math.max(1, Math.round(saturnYears))} year${Math.max(1, Math.round(saturnYears)) === 1 ? '' : 's'} away.`;
+
+  const jupiterCycleYear = ((age % 11.86) / 11.86) * 12;
+  const jupiterReturn = 11.86 * Math.ceil(age / 11.86);
+  const nodeReturn = 18.6 * Math.ceil(age / 18.6);
+  const jupiterLine = `Year ${Math.max(1, Math.ceil(jupiterCycleYear))} of the twelve-year Jupiter cycle. Jupiter is crossing your ${ordinal(jupiterHouse)} house — ${HOUSES[jupiterHouse - 1].theme}.`;
+  const nodeLine = `Nodal return at about ${Math.round(nodeReturn)} — the next recalibration of direction, in roughly ${Math.max(1, Math.round(nodeReturn - age))} year${Math.round(nodeReturn - age) === 1 ? '' : 's'}.`;
+
+  const rows = [
+    {
+      label: 'Solar year',
+      headline: `Month ${solarMonth} of 12`,
+      detail: `The Sun is travelling through your ${ordinal(sunHouse)} house, so the annual work is ${HOUSES[sunHouse - 1].theme}. The solar month turns at your birthday.`,
+      active: true,
+    },
+    {
+      label: 'Saturn cycle',
+      headline: saturnNear ? 'Threshold now' : `${Math.max(1, Math.round(saturnYears))} years out`,
+      detail: `${saturnLine} Transiting Saturn sits ${saturnSep.toFixed(0)}° past your natal Saturn in ${SIGNS[natalSaturn.sign].name} (${ordinal(natalSaturn.house)} house), in the ${saturnPhase} of the cycle.`,
+      active: saturnNear,
+    },
+    {
+      label: 'Jupiter cycle',
+      headline: `${Math.round(jupiterReturn - age)} years to the return`,
+      detail: jupiterLine,
+      active: Math.abs(jupiterReturn - age) <= 1,
+    },
+    {
+      label: 'Lunar nodes',
+      headline: `North Node in ${SIGNS[natalNode.sign].name}`,
+      detail: `${nodeLine} Your nodal axis sits on the ${ordinal(natalNode.house)}/${ordinal(((natalNode.house + 5) % 12) + 1)} axis.`,
+      active: Math.abs(nodeReturn - age) <= 1,
+    },
+  ];
+
+  if (Math.abs(age - 50.8) <= 2) {
+    rows.push({
+      label: 'Chiron return',
+      headline: 'The 50-year turn',
+      detail: `Chiron returns to its natal place around 50 — the wound becomes the teaching, publicly.`,
+      active: true,
+    });
+  }
+  if (Math.abs(age - 41) <= 1.5) {
+    rows.push({
+      label: 'Uranus opposition',
+      headline: 'The midlife square',
+      detail: 'Transiting Uranus opposes its natal place: the life that fits other people gets questioned, loudly.',
+      active: true,
+    });
+  }
+
+  return {
+    age: Math.floor(age),
+    personalYear: py,
+    personalMonth: num.personalMonth,
+    personalDay: num.personalDay,
+    year: NUMBERS[py],
+    month: NUMBERS[num.personalMonth],
+    day: NUMBERS[num.personalDay],
+    cycleYear,
+    cycleLine: cycleNine(py),
+    nine,
+    rows,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* the whole dashboard                                                */
+/* ------------------------------------------------------------------ */
+export function buildDashboard({ natal, sky, num, offset, now = new Date() }) {
+  const todayLocal = new Date(now.getTime() + offset * HOUR);
+  const dateLocal = new Date(todayLocal.getUTCFullYear(), todayLocal.getUTCMonth(), todayLocal.getUTCDate(), 12);
+  const month = buildMonth(natal, dateLocal.getFullYear(), dateLocal.getMonth(), offset, num);
+  const today = month.days.find((d) => d.iso === isoDay(dateLocal)) || month.days[month.days.length - 1];
+
+  const phase = sky.phase;
+  const strongest = strongestInfluence(sky);
+  const trans = sky.trans;
+
+  const retro = sky.retro.map((body) => ({
+    body,
+    glyph: PLANETS[body]?.glyph || '℞',
+    sign: SIGNS[signIndex(trans[body].lon)].name,
+    deg: fmtDeg(trans[body].lon),
+  }));
+
+  const aspects = [
+    ...(sky.day.skyNotes || []).map((n) => ({ label: n.label, tone: n.tone, orb: n.orb, scope: 'sky' })),
+    ...(sky.hits || []).slice(0, 3).map((h) => ({
+      label: `${h.transit} ${h.aspect.name.toLowerCase()} your ${bodyName(h.natalPoint)}`,
+      tone: h.aspect.tone,
+      orb: h.orb,
+      scope: 'personal',
+    })),
+  ].slice(0, 5);
+
+  const alerts = {
+    active: (sky.hits || []).map((h) => ({
+      ...h,
+      label: `${h.transit} ${h.aspect.name.toLowerCase()} your natal ${bodyName(h.natalPoint)}`,
+      phase: h.applying ? 'applying' : 'separating',
+    })),
+    exact: upcomingExactAspects(natal, now, 45, 6),
+    stations: stationsSoon(now, 45),
+    houses: houseActivations(natal, trans, now, 45),
+  };
+
+  return {
+    date: dateLocal,
+    dateLabel: fmtLongDate(dateLocal),
+    offset,
+    today,
+    overview: {
+      score: today.score,
+      color: today.color,
+      label: today.label,
+      sub: today.sub,
+      reasons: today.reasons || [],
+      do: today.do || [],
+      dont: today.dont || [],
+      strongest,
+      moon: {
+        sign: sky.moonSign,
+        signName: SIGNS[sky.moonSign].name,
+        glyph: SIGNS[sky.moonSign].glyph,
+        phase: phase.name,
+        phaseReading: phase.reading,
+        illum: sky.mp.illumination,
+        angle: sky.mp.angle,
+        house: sky.moonHouse,
+        houseTheme: HOUSES[sky.moonHouse - 1].theme,
+        voc: sky.voc,
+        ingress: sky.ingress,
+        waxing: sky.mp.angle < 180,
+      },
+      retro,
+      aspects,
+    },
+    alerts,
+    recommendations: recommend(natal, trans, sky, today),
+    events: upcomingEvents(natal, now, offset, 30),
+    cycles: personalCycles(natal, num, sky, now, offset),
+  };
+}
+
+export { fmtShortDate, fmtLongDate };

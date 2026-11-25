@@ -1,0 +1,339 @@
+import { buildDashboard } from '../astro/dashboard.js';
+import { moonDisc } from './wheel.js';
+import { SIGNS, PLANETS, ordinal } from '../data/content.js';
+
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function dashboardFor(state) {
+  const offset = Number.isFinite(state.liveOffset) ? state.liveOffset : Number(state.profile.offset);
+  const p = state.profile;
+  const key = [p.date, p.time, p.lat, p.lon, p.name, p.houseSystem, offset, new Date().toDateString()].join('|');
+  if (state.dashboard && state.dashboard.key === key) return state.dashboard.data;
+  const data = buildDashboard({
+    natal: state.natal,
+    sky: state.sky,
+    num: state.num,
+    offset,
+    now: new Date(),
+  });
+  state.dashboard = { key, data };
+  return data;
+}
+
+/* ------------------------------------------------------------------ */
+/* pieces                                                             */
+/* ------------------------------------------------------------------ */
+function scoreRing(score, color) {
+  const c = 2 * Math.PI * 40;
+  const off = c * (1 - score / 100);
+  const col = { green: '#58c993', yellow: '#e2b455', red: '#e06f6f' }[color];
+  return `<svg class="db-ring" viewBox="0 0 104 104" width="104" height="104" aria-label="Today's score ${score} out of 100">
+    <circle cx="52" cy="52" r="40" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4"/>
+    <circle cx="52" cy="52" r="40" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 52 52)"/>
+    <text x="52" y="59" text-anchor="middle" font-size="30" fill="#efe9dd" font-family="Cormorant Garamond, serif">${score}</text>
+    <text x="52" y="74" text-anchor="middle" font-size="6.5" letter-spacing="1.8" fill="#938ca4" font-family="Inter,sans-serif">${color.toUpperCase()}</text>
+  </svg>`;
+}
+
+const localTime = (when, offset) => new Date(when.getTime() + offset * 3600000)
+  .toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
+
+const localDate = (when, offset) => {
+  const d = new Date(when.getTime() + offset * 3600000);
+  return { day: d.getUTCDate(), month: MONTHS_SHORT[d.getUTCMonth()], dow: DOW[d.getUTCDay()] };
+};
+
+const tagClass = (tone) => (tone === 'easy' ? 'easy' : tone === 'hard' ? 'hard' : tone === 'fusion' ? 'fusion' : 'adjust');
+
+/* ------------------------------------------------------------------ */
+/* A. today                                                           */
+/* ------------------------------------------------------------------ */
+function overviewSection(d) {
+  const o = d.overview;
+  const m = o.moon;
+  const ingress = m.ingress
+    ? `enters ${SIGNS[m.ingress.sign].name} ${localDate(m.ingress.time, d.offset).day} ${localDate(m.ingress.time, d.offset).month}, ${localTime(m.ingress.time, d.offset)}`
+    : 'no sign change nearby';
+
+  return `
+  <section class="db-hero card">
+    <div class="db-score-side">
+      <div class="db-score-row">
+        ${scoreRing(o.score, o.color)}
+        <div>
+          <div class="db-color ${o.color}">${esc(o.label)}</div>
+          <div class="db-color-sub">${esc(o.sub)}</div>
+          <div class="db-pills">
+            <span class="pill">${Math.round(m.illum * 100)}% lit</span>
+            ${m.voc ? '<span class="pill red">Void of course</span>' : '<span class="pill green">Moon has direction</span>'}
+            ${o.retro.length ? `<span class="pill violet">${o.retro.length} retrograde</span>` : '<span class="pill">All direct</span>'}
+          </div>
+        </div>
+      </div>
+      <div class="db-evidence">
+        ${(o.reasons || []).slice(0, 3).map((r) => `<div class="reason">
+          <span class="d ${r.delta > 0.2 ? 'pos' : r.delta < -0.2 ? 'neg' : 'zero'}">${r.delta > 0 ? '+' : ''}${Number(r.delta).toFixed(1)}</span>
+          <span>${esc(r.text)}</span>
+        </div>`).join('')}
+      </div>
+      <div class="db-dodont">
+        <span class="chip gold">Do: ${esc(o.do[0] || 'Proceed deliberately')}</span>
+        <span class="chip">Avoid: ${esc(o.dont[0] || 'Forcing an outcome')}</span>
+      </div>
+    </div>
+
+    <div class="db-facts">
+      <div class="db-fact db-fact-wide">
+        <div class="db-fact-k">Strongest influence</div>
+        <div class="db-fact-v">${esc(o.strongest.label)}</div>
+        <div class="db-fact-n">${esc(o.strongest.text)}</div>
+      </div>
+      <div class="db-fact db-fact-moon">
+        <div class="db-moon-disc">${moonDisc(m.angle, m.illum)}</div>
+        <div>
+          <div class="db-fact-k">The Moon</div>
+          <div class="db-fact-v">${esc(m.phase)} in ${esc(m.signName)}</div>
+          <div class="db-fact-n">${ordinal(m.house)} house — ${esc(m.houseTheme)}. ${esc(m.waxing ? 'Waxing: build.' : 'Waning: release.')} ${esc(cap(ingress))}.</div>
+        </div>
+      </div>
+      <div class="db-fact db-fact-wide">
+        <div class="db-fact-k">Retrograde now</div>
+        <div class="db-fact-v">${o.retro.length ? o.retro.map((r) => `${r.glyph} ${esc(r.body)}`).join(' · ') : 'Nothing retrograde'}</div>
+        <div class="db-fact-n">${o.retro.length
+          ? o.retro.map((r) => `${esc(r.body)} ${r.deg} ${esc(r.sign)}`).join(' · ') + '. Review the departments these planets rule; do not launch what cannot be revised.'
+          : 'All planets direct — momentum is available and agreements hold.'}</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="card db-aspects">
+    <div class="card-head">
+      <div class="card-title">Important aspects right now<small>sky to sky, and sky to you</small></div>
+      <button class="btn ghost sm" data-view="analysis">Full analysis</button>
+    </div>
+    ${(o.aspects || []).length ? (o.aspects || []).map((a) => `<div class="transit-row">
+      <span>${esc(a.label)}</span>
+      <span class="tag ${tagClass(a.tone)}">${a.scope === 'sky' ? 'sky' : 'you'}</span>
+      <span class="orb">${a.orb.toFixed(1)}°</span>
+    </div>`).join('') : '<p class="small muted">No major aspect is exact enough to shape the day.</p>'}
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* B. alerts                                                          */
+/* ------------------------------------------------------------------ */
+function alertsSection(d) {
+  const a = d.alerts;
+  const transitRows = a.active.length
+    ? a.active.map((h) => `<div class="transit-row">
+        <span class="db-glyph">${PLANETS[h.transit]?.glyph || ''}</span>
+        <span>${esc(h.transit)} ${esc(h.aspect.name.toLowerCase())} your ${esc(h.natalPoint)}</span>
+        <span class="tag ${tagClass(h.aspect.tone)}">${esc(h.phase)}</span>
+        <span class="orb">${h.orb.toFixed(1)}°</span>
+      </div>`).join('')
+    : '<p class="small muted">No transiting planet is within orb of a major natal point. A quiet sky.</p>';
+
+  const exactRows = a.exact.length
+    ? a.exact.map((e) => {
+      const dt = localDate(e.when, d.offset);
+      return `<div class="transit-row">
+        <span class="db-when">${dt.day} ${dt.month}</span>
+        <span>${esc(e.body)} ${esc(e.aspect.name)} your ${esc(e.natalPoint)}</span>
+        <span class="tag ${tagClass(e.aspect.tone)}">${e.daysAhead === 0 ? 'today' : `in ${e.daysAhead}d`}</span>
+      </div>`;
+    }).join('')
+    : '<p class="small muted">No exact major aspect to your chart in the next six weeks.</p>';
+
+  const stationRows = a.stations.length
+    ? a.stations.map((s) => {
+      const dt = localDate(s.when, d.offset);
+      return `<div class="transit-row">
+        <span class="db-when">${dt.day} ${dt.month}</span>
+        <span>${esc(s.body)} stations ${s.toRetro ? 'retrograde' : 'direct'} at ${esc(SIGNS[s.sign].name)}</span>
+        <span class="tag ${s.toRetro ? 'hard' : 'easy'}">${s.daysAhead === 0 ? 'today' : `${s.daysAhead}d`}</span>
+      </div>`;
+    }).join('')
+    : '<p class="small muted">No station in the next six weeks.</p>';
+
+  const houseRows = a.houses.map((h) => `<div class="db-house-row">
+      <span class="db-glyph">${PLANETS[h.body]?.glyph || ''}</span>
+      <div>
+        <div class="db-house-title">${esc(h.body)} in your ${ordinal(h.house)} house</div>
+        <div class="db-house-note">${esc(cap(h.theme))}.${h.slow ? ' A slow transit, measured in months.' : ''}${h.next ? ` Enters the ${ordinal(h.next.house)} house in ${h.next.daysAhead} day${h.next.daysAhead === 1 ? '' : 's'}.` : ''}</div>
+      </div>
+    </div>`).join('');
+
+  return `
+  <section class="db-block">
+    <div class="db-sec-head">
+      <h2>Personal transit alerts</h2>
+      <span class="db-sec-note">the sky against your natal chart</span>
+    </div>
+    <div class="db-grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Active transits<small>within tight orb right now</small></div><span class="pill">${a.active.length}</span></div>
+        ${transitRows}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Upcoming exact aspects<small>next six weeks</small></div><span class="pill">${a.exact.length}</span></div>
+        ${exactRows}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Approaching stations<small>where the sky turns</small></div><span class="pill">${a.stations.length}</span></div>
+        ${stationRows}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">House activations<small>which life department is lit</small></div></div>
+        ${houseRows}
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* C. recommendations                                                 */
+/* ------------------------------------------------------------------ */
+function recommendationsSection(d) {
+  const cards = d.recommendations.map((r) => `
+    <div class="db-rec ${r.band}">
+      <div class="db-rec-top">
+        <span class="db-rec-glyph">${r.glyph}</span>
+        <div class="db-rec-titles">
+          <div class="db-rec-title">${esc(r.title)}</div>
+          <div class="db-rec-house">${ordinal(r.house)} house · ${esc(r.houseTheme)}</div>
+        </div>
+        <span class="db-rec-badge">${esc(r.rating)}</span>
+      </div>
+      <div class="db-scorebar"><span style="width:${r.score}%"></span></div>
+      <p class="db-rec-why">${esc(cap(r.summary))}</p>
+      <div class="db-rec-lists">
+        <div class="db-rec-do"><span>Do</span><ul>${r.do.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        <div class="db-rec-avoid"><span>Avoid</span><ul>${r.avoid.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      </div>
+    </div>`).join('');
+
+  return `
+  <section class="db-block">
+    <div class="db-sec-head">
+      <h2>Personal recommendations</h2>
+      <span class="db-sec-note">judged from each significator, your own houses and the sky today</span>
+    </div>
+    <div class="db-recs">${cards}</div>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* D. coming events                                                   */
+/* ------------------------------------------------------------------ */
+function eventRow(e, offset, compact = false) {
+  const dt = localDate(e.when, offset);
+  return `<div class="db-ev-row">
+    <div class="db-ev-date"><b>${dt.day}</b><span>${dt.month}</span></div>
+    <div class="db-ev-medal ${e.kind}">${e.glyph || '✧'}</div>
+    <div>
+      <div class="db-ev-title">${esc(e.label)}</div>
+      <div class="db-ev-note">${esc(compact ? `${dt.dow} · ${localTime(e.when, offset)}` : (e.detail || `${dt.dow} · ${localTime(e.when, offset)}`))}</div>
+    </div>
+  </div>`;
+}
+
+function eventsSection(d) {
+  const { seven, thirty, all } = d.events;
+  const rest = thirty.slice(seven.length);
+  return `
+  <section class="db-block">
+    <div class="db-sec-head">
+      <h2>Upcoming cosmic events</h2>
+      <button class="btn ghost sm" data-view="events">The next twelve months</button>
+    </div>
+    <div class="db-grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Next seven days<small>what is actually imminent</small></div><span class="pill">${seven.length}</span></div>
+        ${seven.length ? seven.map((e) => eventRow(e, d.offset)).join('') : '<p class="small muted">Nothing exact lands this week — a stretch of ordinary days.</p>'}
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Next thirty days<small>the shape of the month</small></div><span class="pill">${thirty.length}</span></div>
+        ${rest.length ? rest.slice(0, 10).map((e) => eventRow(e, d.offset, true)).join('') : '<p class="small muted">See the seven-day list for everything in range.</p>'}
+        ${all.length > seven.length + 10 ? `<p class="tiny muted" style="margin-top:10px">${all.length - seven.length - 10} more events before the month turns.</p>` : ''}
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* E. personal cycle                                                  */
+/* ------------------------------------------------------------------ */
+function cycleSection(d) {
+  const c = d.cycles;
+  const nums = [
+    ['Personal year', c.personalYear, c.year.title],
+    ['Personal month', c.personalMonth, c.month.title],
+    ['Personal day', c.personalDay, c.day.title],
+  ];
+  return `
+  <section class="db-block">
+    <div class="db-sec-head">
+      <h2>Personal cycle</h2>
+      <span class="db-sec-note">your numbers and your longer arcs</span>
+    </div>
+    <div class="db-grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">The nine-year cycle<small>year ${c.cycleYear} of 9</small></div><span class="pill gold">${c.year.title}</span></div>
+        <div class="db-cycle-nums">
+          ${nums.map(([label, n, title]) => `<div class="db-cycle-num">
+            <div class="n">${n}</div>
+            <div class="t">${label}</div>
+            <div class="s">${esc(title)}</div>
+          </div>`).join('')}
+        </div>
+        <div class="db-nine">
+          ${c.nine.map((y) => `<div class="db-nine-cell ${y.active ? 'active' : ''}" title="${esc(y.text)}">
+            <b>${y.year}</b><span>${esc(y.text.split('—')[1] ? y.text.split('—')[1].trim().split('.')[0] : '')}</span>
+          </div>`).join('')}
+        </div>
+        <p class="db-cycle-line">${esc(c.cycleLine)}</p>
+        <p class="small muted" style="margin-top:8px">Personal day ${c.personalDay} — ${esc(c.day.essence)} ${esc(cap(c.day.do[0]))}.</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Astrological cycles<small>age ${c.age} · the long clocks</small></div></div>
+        ${c.rows.map((r) => `<div class="db-cycle-row ${r.active ? 'active' : ''}">
+          <div class="db-cycle-head"><span>${esc(r.label)}</span><b>${esc(r.headline)}</b></div>
+          <p>${esc(r.detail)}</p>
+        </div>`).join('')}
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* view                                                               */
+/* ------------------------------------------------------------------ */
+export function dashboardView(state) {
+  const d = dashboardFor(state);
+  const name = state.profile.name ? state.profile.name.split(' ')[0] : 'you';
+  return `
+  <div class="db-head">
+    <div>
+      <p class="eyebrow">Today · ${esc(d.dateLabel)}</p>
+      <h1>${esc(cap(name))}, here is your sky</h1>
+      <p class="muted db-lead">Today's colour, the strongest influence on your chart, what is coming, and what each part of your life should do about it.</p>
+    </div>
+    <div class="db-head-actions">
+      <button class="btn ghost sm" data-view="calendar">Calendar</button>
+      <button class="btn ghost sm" data-view="election">Best dates</button>
+    </div>
+  </div>
+
+  ${overviewSection(d)}
+  ${alertsSection(d)}
+  ${recommendationsSection(d)}
+  ${eventsSection(d)}
+  ${cycleSection(d)}
+
+  <p class="db-caveat">Everything on this page is computed from the ephemeris for ${esc(state.profile.place || 'your place')} on ${esc(d.dateLabel.toLowerCase())}: the Moon's sign, phase and void-of-course hours; every transiting planet's contact with your natal points; the house each planet is crossing; and your personal numbers. A colour is a summary, not a command — the detailed readings live in the Calendar, Analysis and Best dates pages.</p>`;
+}

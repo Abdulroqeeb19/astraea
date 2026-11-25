@@ -1,0 +1,72 @@
+/* The retention loop's front door: one email a day, opt-in from the calendar. */
+
+export function subscribeCard() {
+  return `
+  <div class="card subscribe" id="subscribe">
+    <div class="subscribe-copy">
+      <p class="eyebrow">Daily transmission</p>
+      <h3>The colour, before you open anything else</h3>
+      <p class="small muted">One email at 06:00 your time: today's colour, its score, and the single strongest reason behind it. No forecast theatre, no upsell.</p>
+    </div>
+    <form class="subscribe-form" id="subscribe-form" novalidate>
+      <div class="subscribe-input">
+        <input type="email" name="email" id="subscribe-email" autocomplete="email" placeholder="you@domain.com" required aria-label="Email address" />
+        <button class="btn primary" type="submit">Send it daily</button>
+      </div>
+      <p class="subscribe-status" id="subscribe-status" role="status" aria-live="polite"></p>
+      <p class="tiny muted">One click to leave, any time. Your chart stays in this browser.</p>
+    </form>
+  </div>`;
+}
+
+export function wireSubscribe(form, getProfile) {
+  const status = form.querySelector('#subscribe-status');
+  const input = form.querySelector('input[name="email"]');
+  const button = form.querySelector('button[type="submit"]');
+  let settled = false;
+
+  const say = (text, kind = '') => {
+    status.textContent = text;
+    status.className = `subscribe-status ${kind}`;
+  };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (settled) return;
+
+    const email = input.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      say('That address does not look right.', 'err');
+      input.focus();
+      return;
+    }
+
+    button.disabled = true;
+    say('Sending…');
+    try {
+      const res = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, profile: getProfile() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        say(data.error || 'Something went wrong — try again.', 'err');
+        button.disabled = false;
+        return;
+      }
+      settled = true;
+      form.classList.add('is-done');
+      say(
+        data.status === 'already'
+          ? 'You are already on the list — it arrives every morning.'
+          : 'Check your inbox to confirm. The first one lands tomorrow at 06:00 your time.',
+        'ok',
+      );
+      input.value = '';
+    } catch {
+      say('The mailing service is not running. Start it and try again.', 'err');
+      button.disabled = false;
+    }
+  });
+}

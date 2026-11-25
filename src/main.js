@@ -1,0 +1,1262 @@
+import { buildNatalChart } from './astro/chart.js';
+import { positionsAt, inSignParts, norm360, houseOf } from './astro/astronomy.js';
+import * as F from './astro/forecast.js';
+import { numerology, numerologyForDay, NUMBERS, cycleNine } from './astro/numerology.js';
+import {
+  SIGNS, PLANETS, HOUSES, ASPECT_MEANING, placementReading, aspectReading, dignityOf, bodyName,
+  MOON_PHASES, ordinal, ELEMENT_TEXT, MODALITY_TEXT, WEEKDAY_RULER,
+} from './data/content.js';
+import { dignityReport } from './astro/dignity.js';
+import { analysisView } from './ui/analysis.js';
+import { dashboardView } from './ui/dashboard.js';
+import { vocationView } from './ui/vocation.js';
+import { electionView, wireElection, defaultElection } from './ui/election.js';
+import { renderWheel, moonDisc } from './ui/wheel.js';
+import { searchPlaces } from './ui/place-search.js';
+import { offsetForLocal, zoneAbbr, isValidZone, todayIn } from './lib/timezone.js';
+import { subscribeCard, wireSubscribe } from './ui/subscribe.js';
+import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } from './ui/journal.js';
+
+/* ------------------------------------------------------------------ */
+/* state                                                               */
+/* ------------------------------------------------------------------ */
+const STORE = 'astraea.profile.v2';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const ELEM_COL = { fire: '#d98a66', earth: '#8fae7a', air: '#7fa8d8', water: '#9a8ad0' };
+
+const DEFAULT_PROFILE = {
+  name: 'Alex Rivera',
+  date: '1990-06-15',
+  time: '14:32',
+  offset: -4,
+  lat: 40.7128,
+  lon: -74.006,
+  place: 'New York, NY',
+  timezone: 'America/New_York',
+  houseSystem: 'placidus',
+  sample: true,
+};
+
+const state = {
+  profile: loadProfile(),
+  natal: null,
+  num: null,
+  sky: null,
+  view: 'today',
+  liveOffset: null,
+  dashboard: null,
+  vocation: null,
+  vocationSub: 'financial',
+  cursor: null,
+  selectedIso: null,
+  month: null,
+  events: null,
+  eventFilter: 'all',
+  analysis: 'overview',
+  election: null,
+  busy: false,
+  casting: null,
+  journal: {},
+};
+
+function loadProfile() {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (raw) return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+  } catch (e) { /* ignore */ }
+  return { ...DEFAULT_PROFILE };
+}
+
+function saveProfile() {
+  try { localStorage.setItem(STORE, JSON.stringify(state.profile)); } catch (e) { /* ignore */ }
+}
+
+/** Everything the user types in the birth form — used to skip pointless recasts. */
+const profileSig = (p) => [p.name, p.date, p.time, Number(p.offset), Number(p.lat), Number(p.lon),
+  p.place, p.timezone, p.houseSystem].join('|');
+
+/** Only these fields move the sky; a renamed user keeps the same chart and the same ephemeris work. */
+const natalSig = (p) => [p.date, p.time, Number(p.offset), Number(p.lat), Number(p.lon),
+  p.houseSystem || 'placidus'].join('|');
+
+/* Recasts used to rebuild a month and twelve months of events on every save.
+   Both are memoised by the inputs they actually depend on, so editing a name
+   only re-reads the month it is standing on. */
+const monthCache = new Map();
+const monthFor = (p, natal, num, y, m) => {
+  const key = `${natalSig(p)}|${y}-${m}|${p.name}`;
+  const hit = monthCache.get(key);
+  if (hit) return hit;
+  const data = F.buildMonth(natal, y, m, liveOffsetFor(p), num);
+  monthCache.set(key, data);
+  if (monthCache.size > 8) monthCache.delete(monthCache.keys().next().value);
+  return data;
+};
+let eventsCache = null;
+const eventsKey = (p) => `${natalSig(p)}|${new Date().toISOString().slice(0, 7)}`;
+
+/* ------------------------------------------------------------------ */
+/* small utilities                                                     */
+/* ------------------------------------------------------------------ */
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const fmtOffset = (o) => `UTC${o >= 0 ? '+' : '−'}${pad(Math.floor(Math.abs(o)))}:${pad(Math.round((Math.abs(o) % 1) * 60))}`;
+const fmtLong = (v, pos, neg) => `${Math.abs(v).toFixed(2)}° ${v >= 0 ? pos : neg}`;
+const signNameOf = (lon) => SIGNS[Math.floor(norm360(lon) / 30)].name;
+const signGlyphOf = (lon) => SIGNS[Math.floor(norm360(lon) / 30)].glyph;
+const degOf = (lon) => {
+  const p = inSignParts(lon);
+  return `${p.deg}°${pad(p.min)}′`;
+};
+const placeLabel = (p) => (p.place ? `${p.place} · ${fmtLong(p.lat, 'N', 'S')} ${fmtLong(p.lon, 'E', 'W')}` : `${fmtLong(p.lat, 'N', 'S')} ${fmtLong(p.lon, 'E', 'W')}`);
+
+function localNow(offset) {
+  const t = new Date(Date.now() + offset * 3600 * 1000);
+  return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), 12, 0, 0);
+}
+
+function birthUTC(profile) {
+  const [y, m, d] = profile.date.split('-').map(Number);
+  const [hh, mm] = (profile.time || '12:00').split(':').map(Number);
+  return new Date(Date.UTC(y, m - 1, d, hh || 0, mm || 0) - profile.offset * 3600 * 1000);
+}
+
+/** Offset in force *now* at the birthplace — which is not the offset at birth. */
+function liveOffsetFor(profile) {
+  const tz = profile.timezone;
+  if (!tz || !isValidZone(tz)) return Number(profile.offset);
+  const w = todayIn(tz);
+  return offsetForLocal(tz, w.year, w.month, w.day, w.hour, w.minute);
+}
+
+function prettyBirth(profile) {
+  const [y, m, d] = profile.date.split('-').map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y} · ${profile.time} · ${fmtOffset(profile.offset)}`;
+}
+
+function ageAt(profile, now) {
+  const [y, m, d] = profile.date.split('-').map(Number);
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1;
+  return age;
+}
+
+/* ------------------------------------------------------------------ */
+/* compute                                                             */
+/* ------------------------------------------------------------------ */
+function compute() {
+  const profile = state.profile;
+  const dateUTC = birthUTC(profile);
+  state.natal = buildNatalChart({
+    name: profile.name,
+    dateUTC,
+    lat: Number(profile.lat),
+    lon: Number(profile.lon),
+    offset: Number(profile.offset),
+    place: profile.place,
+    houseSystem: profile.houseSystem || 'placidus',
+  });
+  state.natal.conditions = Object.fromEntries(
+    dignityReport(state.natal).rows.map((r) => [r.body, r]),
+  );
+  state.num = numerology({
+    name: profile.name,
+    dateUTC,
+    offset: Number(profile.offset),
+    currentDate: new Date(),
+  });
+  const liveOff = liveOffsetFor(profile);
+  state.liveOffset = liveOff;
+  state.dashboard = null;
+  state.vocation = null;
+  state.sky = F.currentSky(state.natal, new Date(), liveOff, state.num);
+  const today = localNow(liveOff);
+  state.cursor = { y: today.getFullYear(), m: today.getMonth() };
+  state.selectedIso = F.isoDay(today);
+  state.month = null;
+  state.events = null;
+  state.nextMonth = null;
+  state.journal = entriesFor(profile);
+  // A recast invalidates any judged windows; keep the chosen activity, judge it again here.
+  const baseElection = defaultElection(profile);
+  state.election = state.election
+    ? { ...baseElection, activity: state.election.activity, from: state.election.from, to: state.election.to }
+    : baseElection;
+}
+
+/* ------------------------------------------------------------------ */
+/* header                                                              */
+/* ------------------------------------------------------------------ */
+function header() {
+  const sky = state.sky;
+  const phaseGlyph = moonDisc(sky.mp.angle, sky.mp.illumination);
+  return `
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" data-view="today">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e8d5a8" stroke-width="1">
+            <circle cx="12" cy="12" r="4.2" />
+            <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-24 12 12)" />
+            <circle cx="19.6" cy="7.6" r="1.1" fill="#e8d5a8" stroke="none" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">ASTRAEA</span>
+          <span class="brand-sub">Natal intelligence</span>
+        </span>
+      </a>
+      <nav class="tabs">
+        ${[['today', 'Today'], ['chart', 'Chart'], ['analysis', 'Analysis'], ['vocation', 'Money & work'], ['calendar', 'Calendar'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['journal', 'Journal']]
+          .map(([k, label]) => `<button class="tab ${state.view === k ? 'active' : ''}" data-view="${k}">${label}</button>`).join('')}
+      </nav>
+      <div class="topbar-right">
+        <div class="moon-chip">
+          <span style="width:26px;height:26px;display:block">${phaseGlyph}</span>
+          <span>Moon in <b>${SIGNS[sky.moonSign].name}</b> · <b>${Math.round(sky.mp.illumination * 100)}%</b> lit</span>
+        </div>
+        <button class="btn" data-open-birth>Birth data</button>
+      </div>
+    </div>
+  </header>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* chart view                                                          */
+/* ------------------------------------------------------------------ */
+function chartNarrative(natal) {
+  const sun = natal.placements.find((p) => p.body === 'Sun');
+  const moon = natal.placements.find((p) => p.body === 'Moon');
+  const ascSign = SIGNS[Math.floor(natal.asc / 30)];
+  const ruler = natal.chartRuler;
+  const rulerP = natal.placements.find((p) => p.body === ruler);
+  const el = natal.balance.dominantElement;
+  const mod = natal.balance.dominantModality;
+  return `${SIGNS[sun.sign].name} Sun in the ${ordinal(sun.house)} house is the engine: ${SIGNS[sun.sign].essence}. ` +
+    `${SIGNS[moon.sign].name} Moon, also in the ${ordinal(moon.house)}, decides how that engine feels — ${SIGNS[moon.sign].moonMood}. ` +
+    `With ${ascSign.name} rising, the world meets you through ${ascSign.keyword}; your chart ruler is ${ruler} in ${SIGNS[rulerP.sign].name} (${ordinal(rulerP.house)} house). ` +
+    `The chart leans ${ELEMENT_TEXT[el]} and ${MODALITY_TEXT[mod]}.`;
+}
+
+function renderChart() {
+  const natal = state.natal;
+  const profile = state.profile;
+  const sky = state.sky;
+  const today = localNow(liveOffsetFor(profile));
+  const birth = prettyBirth(profile);
+  const sun = natal.placements.find((p) => p.body === 'Sun');
+  const moon = natal.placements.find((p) => p.body === 'Moon');
+  const ascSign = SIGNS[Math.floor(natal.asc / 30)];
+
+  const balanceRows = [
+    ...Object.entries(natal.balance.elements).map(([k, v]) => ({ name: k, v })),
+    ...Object.entries(natal.balance.modalities).map(([k, v]) => ({ name: k, v })),
+  ];
+  const maxBal = Math.max(...balanceRows.map((r) => r.v), 1);
+
+  const ascpects = natal.aspects
+    .filter((a) => ['conjunction', 'opposition', 'trine', 'square', 'sextile'].includes(a.key))
+    .slice(0, 18);
+
+  const moonDay = sky.day;
+  const phase = MOON_PHASES[Math.floor(((sky.mp.angle + 22.5) % 360) / 45)];
+
+  return `
+  <div class="chart-head">
+    <div>
+      <p class="eyebrow">Natal chart · tropical${natal.houseSystem === 'porphyry' ? ' · Porphyry fallback' : ''}</p>
+      <h1 class="who">${esc(profile.name || 'Unnamed chart')}</h1>
+      <div class="meta">${birth} · ${esc(profile.place || 'no place set')}</div>
+      <div class="meta meta-2">${fmtLong(Number(profile.lat), 'N', 'S')} ${fmtLong(Number(profile.lon), 'E', 'W')} · age ${ageAt(profile, today)} · ${profile.houseSystem === 'whole' ? 'whole sign' : 'Placidus'} houses</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      ${profile.sample ? `<span class="sample-flag">◈ Sample chart — enter your own data</span>` : ''}
+      <button class="btn" data-open-birth>Edit birth data</button>
+    </div>
+  </div>
+
+  <div class="chart-layout">
+    <div class="sec">
+      <div class="card wheel-wrap">${renderWheel(natal)}</div>
+
+      <div class="card" style="margin-top:18px">
+        <div class="card-head">
+          <div class="card-title">Aspects in your chart<small>${natal.aspects.length} contacts · tighter orbs weigh heavier</small></div>
+        </div>
+        <div class="aspect-list">
+          ${ascpects.map((a) => {
+            const r = aspectReading(a.a, a.b, a);
+            return `<div class="aspect-item" title="${esc(r.gift)} / ${esc(r.friction)}">
+              <span class="g" style="color:${a.color}">${a.glyph}</span>
+              <span class="t">${esc(bodyName(a.a))} ${esc(a.name.toLowerCase())} ${esc(bodyName(a.b))}</span>
+              <span class="o">${a.orb.toFixed(1)}°</span>
+            </div>`;
+          }).join('') || '<p class="muted small">No major aspects within orb.</p>'}
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="card" style="margin-bottom:18px">
+        <p class="eyebrow">The signature</p>
+        <div class="big-three">
+          <div class="bt">
+            <div class="lbl">Sun</div>
+            <div class="val"><span class="gl">${SIGNS[sun.sign].glyph}</span> ${SIGNS[sun.sign].name}</div>
+            <div class="sub">${degOf(sun.lon)} · ${ordinal(sun.house)} house</div>
+          </div>
+          <div class="bt">
+            <div class="lbl">Moon</div>
+            <div class="val"><span class="gl">${SIGNS[moon.sign].glyph}</span> ${SIGNS[moon.sign].name}</div>
+            <div class="sub">${degOf(moon.lon)} · ${ordinal(moon.house)} house</div>
+          </div>
+          <div class="bt">
+            <div class="lbl">Rising</div>
+            <div class="val"><span class="gl">${ascSign.glyph}</span> ${ascSign.name}</div>
+            <div class="sub">${degOf(natal.asc)} · ruler ${natal.chartRuler}</div>
+          </div>
+        </div>
+        <p class="small" style="color:#d3ccc0;font-family:var(--serif);font-size:16.5px;line-height:1.55">${chartNarrative(natal)}</p>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-head">
+          <div class="card-title">The Moon right now<small>live lunar status · your local time ${fmtOffset(liveOffsetFor(profile))}</small></div>
+          <span class="pill ${moonDay.color === 'green' ? 'green' : moonDay.color === 'yellow' ? 'amber' : 'red'}">${moonDay.label} · ${moonDay.score}</span>
+        </div>
+        <div class="moon-card">
+          <div class="moon-disc">${moonDisc(sky.mp.angle, sky.mp.illumination)}</div>
+          <div>
+            <div style="font-family:var(--serif);font-size:24px;line-height:1.15">${phase.name} in ${SIGNS[sky.moonSign].name}</div>
+            <div class="small muted" style="margin-top:4px">${degOf(sky.trans.Moon.lon)} · ${ordinal(sky.moonHouse)} house · ${Math.round(sky.mp.illumination * 100)}% illuminated</div>
+            <div class="small" style="margin-top:8px;color:#cfc9bf">${phase.reading}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+              ${sky.voc ? `<span class="pill red">Void of course</span>` : `<span class="pill green">Not void</span>`}
+              <span class="pill">${sky.ingress ? `Enters ${SIGNS[sky.ingress.sign].name} ${new Date(sky.ingress.time.getTime() + liveOffsetFor(profile) * 3600000).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : ''}</span>
+              ${sky.retro.length ? `<span class="pill violet">${sky.retro.length} retrograde</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="kv" style="margin-top:18px">
+          <div class="item"><div class="k">Moon's guidance</div><div class="v">${phase.do[0]}.</div></div>
+          <div class="item"><div class="k">Hold off on</div><div class="v">${phase.dont[0]}.</div></div>
+          <div class="item"><div class="k">Next eclipse</div><div class="v">${sky.eclipse ? `${sky.eclipse.label} · ${sky.eclipse.local.getDate()} ${MONTHS_SHORT[sky.eclipse.local.getMonth()]}` : '—'}</div></div>
+          <div class="item"><div class="k">Moon sign mood</div><div class="v">${SIGNS[sky.moonSign].moonMood}</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-head">
+          <div class="card-title">Placements<small>twelve bodies · nodes · Part of Fortune</small></div>
+        </div>
+        <table class="placements">
+          <thead><tr><th></th><th>Body</th><th>Position</th><th>House</th><th>Note</th></tr></thead>
+          <tbody>
+            ${natal.placements.map((p) => {
+              const dig = dignityOf(p.body, p.sign);
+              return `<tr>
+                <td class="glyph">${PLANETS[p.body].glyph}</td>
+                <td>${esc(bodyName(p.body))}${p.retro ? '<span class="retro">℞</span>' : ''}</td>
+                <td class="deg">${degOf(p.lon)} ${SIGNS[p.sign].name}</td>
+                <td class="deg">${p.house}</td>
+                <td>${dig ? `<span class="dignity">${dig}</span>` : `<span class="tiny muted">${PLANETS[p.body].keyword}</span>`}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">Balance<small>element &amp; mode</small></div></div>
+        ${balanceRows.map((r) => `
+          <div class="balance-row">
+            <span class="name">${r.name}</span>
+            <span class="bar"><i style="width:${Math.round((r.v / maxBal) * 100)}%"></i></span>
+            <span class="num">${r.v}</span>
+          </div>`).join('')}
+        <p class="small muted" style="margin-top:12px">${natal.balance.retroCount} natal retrogrades · ${ordinal(Math.floor(natal.birthMoon.angle / 45) + 1)} lunar phase at birth (${Math.round(natal.birthMoon.illumination * 100)}% lit)</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* calendar view                                                       */
+/* ------------------------------------------------------------------ */
+function getMonth() {
+  if (state.month) return state.month;
+  const { y, m } = state.cursor;
+  state.busy = true;
+  state.month = monthFor(state.profile, state.natal, state.num, y, m);
+  state.busy = false;
+  return state.month;
+}
+
+function scoreRing(score, color) {
+  const c = 2 * Math.PI * 34;
+  const off = c * (1 - score / 100);
+  const col = { green: '#58c993', yellow: '#e2b455', red: '#e06f6f' }[color];
+  return `<svg class="score-ring" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+    <circle cx="48" cy="48" r="34" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/>
+    <circle cx="48" cy="48" r="34" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 48 48)"/>
+    <text x="48" y="54" text-anchor="middle" font-size="25" fill="#efe9dd" font-family="Cormorant Garamond, serif">${score}</text>
+    <text x="48" y="69" text-anchor="middle" font-size="6.5" letter-spacing="1.6" fill="#938ca4" font-family="Inter,sans-serif">${color.toUpperCase()}</text>
+  </svg>`;
+}
+
+function dayCell(day, iso, selected, todayIso, isCurrentMonth) {
+  const cls = ['day', day.color];
+  if (!isCurrentMonth) cls.push('out');
+  if (iso === selected) cls.push('selected');
+  if (iso === todayIso) cls.push('today');
+  const badges = [];
+  for (const b of day.badges.filter((x) => !x.label.startsWith('Moon enters')).slice(0, 2)) badges.push(`<span style="color:#dcc08a" title="${esc(b.label)}">${b.glyph}</span>`);
+  if (day.eclipse) badges.push(`<span title="${esc(day.eclipse.label)}" style="color:#f0b2b2">◉</span>`);
+  const retroShort = day.retro.filter((r) => ['Mercury', 'Venus', 'Mars'].includes(r)).map((r) => r.slice(0, 3));
+  if (retroShort.length) badges.push(`<span title="${retroShort.join(', ')} retrograde" style="color:#b7a9dd">℞</span>`);
+  const marked = state.journal[iso];
+  if (marked) cls.push('journaled');
+  return `<button class="${cls.join(' ')}" data-iso="${iso}" ${isCurrentMonth ? '' : 'disabled'} ${marked ? `title="marked in the journal: ${marked.verdict === 'played' ? 'played out' : 'did not play out'}"` : ''}>
+    <span class="dhead">
+      <span class="num">${day.date.getDate()}</span>
+      <span class="moon" style="color:${ELEM_COL[SIGNS[day.moon.sign].element]}" title="Moon in ${SIGNS[day.moon.sign].name}">${SIGNS[day.moon.sign].glyph}</span>
+    </span>
+    <span class="dmid">
+      <span class="score">${day.score}</span>
+      <span class="state">${day.label}</span>
+    </span>
+    <span class="badges">${badges.join('')}</span>
+    <span class="tops"></span>
+  </button>`;
+}
+
+function renderDayDetail(day) {
+  const hits = day.hits || [];
+  const num = day.numerology;
+  return `<div class="day-detail">
+    <div>
+      <div class="card">
+        <div class="score-hero">
+          ${scoreRing(day.score, day.color)}
+          <div>
+            <div class="hero-label">${DOW[day.date.getDay()]}, ${day.date.getDate()} ${MONTHS[day.date.getMonth()]}</div>
+            <div class="hero-sub">${day.label} — ${day.sub}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+              <span class="pill">${SIGNS[day.moon.sign].glyph} Moon ${SIGNS[day.moon.sign].name} ${day.moon.deg.deg}°</span>
+              <span class="pill">${ordinal(day.moon.house)} house</span>
+              <span class="pill">${day.moon.phase}</span>
+              <span class="pill">${Math.round(day.moon.illum * 100)}% lit</span>
+              ${day.moon.vocPct > 0.05 ? `<span class="pill red">Void ${Math.round(day.moon.vocPct * 100)}%</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:18px">
+          ${day.reasons.map((r) => `<div class="reason">
+            <span class="d ${r.delta > 0.2 ? 'pos' : r.delta < -0.2 ? 'neg' : 'zero'}">${r.delta > 0 ? '+' : ''}${r.delta.toFixed(1)}</span>
+            <span>${esc(r.text)}</span>
+          </div>`).join('')}
+        </div>
+        ${day.eclipse ? `<div class="notice" style="margin-top:16px">${day.eclipse.kind === 'solar' ? '☉' : '☾'}\uFE0E ${esc(day.eclipse.label)} at ${SIGNS[day.eclipse.sign].name} — a fated reset. Keep the day light and do not force an outcome.</div>` : ''}
+        <div class="day-test">
+          <button class="btn ghost sm" data-test-day="${day.iso}">Test ${day.date.getDate()} ${MONTHS_SHORT[day.date.getMonth()]} in Best dates →</button>
+          <span class="tiny muted">The colour ranks the whole day. The finder builds the chart of each moment inside it.</span>
+        </div>
+      </div>
+      <div class="dodont" style="margin-top:14px">
+        <div class="dd do">
+          <h4>Do</h4>
+          <ul>${day.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
+        </div>
+        <div class="dd dont">
+          <h4>Don't</h4>
+          <ul>${day.dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      ${journalCard(day, state.journal[day.iso], day.iso <= F.isoDay(localNow(liveOffsetFor(state.profile))))}
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-head"><div class="card-title">Personal transits<small>sky to your natal chart</small></div></div>
+        ${hits.length ? hits.map((h) => `<div class="transit-row">
+          <span>${PLANETS[h.transit]?.glyph ?? ''} ${h.transit} ${h.aspect.name.toLowerCase()} ${h.natalPoint}</span>
+          <span class="tag ${h.aspect.tone}">${h.aspect.tone}</span>
+          <span class="orb">${h.orb.toFixed(1)}°</span>
+        </div>`).join('') : '<p class="small muted">No major contacts in tight orb — a quiet sky.</p>'}
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-head"><div class="card-title">Sky of the day<small>transiting aspects</small></div></div>
+        ${(day.skyNotes || []).map((n) => `<div class="transit-row">
+          <span>${esc(n.label)}</span><span class="tag ${n.tone}">${n.tone}</span><span class="orb">${n.orb.toFixed(1)}°</span>
+        </div>`).join('') || '<p class="small muted">No major aspect is exact today.</p>'}
+        ${num ? `<p class="small muted" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)">Personal day <b style="color:var(--gold-soft)">${num.personalDay}</b> — ${num.meaning.title}. ${num.meaning.essence}</p>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderCalendar() {
+  const profile = state.profile;
+  const { y, m } = state.cursor;
+  const month = getMonth();
+  const days = month.days;
+  const offset = liveOffsetFor(profile);
+  const firstDow = new Date(y, m, 1).getDay();
+  const todayIso = F.isoDay(localNow(offset));
+  if (!state.selectedIso || !state.selectedIso.startsWith(`${y}-${pad(m + 1)}`)) {
+    state.selectedIso = days[Math.min(new Date().getDate() - 1, days.length - 1)].iso;
+    if (!(`${y}-${pad(m + 1)}` === todayIso.slice(0, 7))) state.selectedIso = days[0].iso;
+  }
+  const selected = days.find((d) => d.iso === state.selectedIso) || days[0];
+  const counts = { green: 0, yellow: 0, red: 0 };
+  days.forEach((d) => counts[d.color]++);
+
+  const best = days.slice().sort((a, b) => b.score - a.score)[0];
+  const worst = days.slice().sort((a, b) => a.score - b.score)[0];
+  if (!state.events) {
+    setTimeout(() => {
+      getEvents();
+      if (state.view === 'calendar') render({ scroll: false });
+    }, 80);
+  }
+  const monthEvents = (state.events || []).filter((e) => {
+    const l = new Date(e.when.getTime() + offset * 3600000);
+    return l.getMonth() === m && l.getFullYear() === y;
+  });
+
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) cells.push(`<div class="day blank" aria-hidden="true"></div>`);
+  for (const d of days) cells.push(dayCell(d, d.iso, state.selectedIso, todayIso, true));
+  while (cells.length % 7 !== 0) cells.push(`<div class="day blank" aria-hidden="true"></div>`);
+
+  return `
+  <p class="eyebrow">Cosmic calendar</p>
+  <div class="cal-toolbar">
+    <div class="cal-month">${MONTHS[m]} <span>${y}</span></div>
+    <div class="nav-btns">
+      <button class="icon-btn" data-action="prev" aria-label="Previous month">‹</button>
+      <button class="icon-btn" data-action="next" aria-label="Next month">›</button>
+      <button class="btn ghost sm" data-action="today" style="height:36px">Today</button>
+    </div>
+    <div class="legend">
+      <span class="li"><i class="dot green"></i> Favorable ${counts.green}</span>
+      <span class="li"><i class="dot amber"></i> Fairy ${counts.yellow}</span>
+      <span class="li"><i class="dot red"></i> Non-attempt ${counts.red}</span>
+    </div>
+  </div>
+
+  <div class="card" style="padding:16px">
+    <div class="cal-grid">
+      ${DOW.map((d) => `<div class="dow">${d.slice(0, 3)}</div>`).join('')}
+      ${cells.join('')}
+    </div>
+    <p class="tiny muted" style="margin:12px 4px 0;line-height:1.7;max-width:980px">Each colour ranks the day against the rest of the month and blends the absolute sky weight: transits to your natal chart, lunar phase, sign and house, void-of-course hours, retrogrades, eclipses and your personal-day number. Green — attempt, ask, sign. Fairy — thin veil, proceed carefully. Non-attempt — protect and withhold.</p>
+  </div>
+
+  <div class="grid cols-3" style="margin-top:18px">
+    <div class="card tight">
+      <div class="tiny muted" style="letter-spacing:.18em;text-transform:uppercase">Best window</div>
+      <div style="font-family:var(--serif);font-size:20px;margin-top:6px">${best.date.getDate()} ${MONTHS_SHORT[m]} · ${best.score}</div>
+      <div class="small muted" style="margin-top:4px">${SIGNS[best.moon.sign].name} Moon — ${best.do[0]}.</div>
+    </div>
+    <div class="card tight">
+      <div class="tiny muted" style="letter-spacing:.18em;text-transform:uppercase">Keep it small</div>
+      <div style="font-family:var(--serif);font-size:20px;margin-top:6px">${worst.date.getDate()} ${MONTHS_SHORT[m]} · ${worst.score}</div>
+      <div class="small muted" style="margin-top:4px">${worst.dont[0]}.</div>
+    </div>
+    <div class="card tight">
+      <div class="tiny muted" style="letter-spacing:.18em;text-transform:uppercase">Retrograde now</div>
+      <div style="font-family:var(--serif);font-size:20px;margin-top:6px">${state.sky.retro.length ? state.sky.retro.join(' · ') : 'None'}</div>
+      <div class="small muted" style="margin-top:4px">${state.sky.retro.length ? 'Review, revise, repair — do not launch.' : 'Direct motion across the board: move.'}</div>
+    </div>
+  </div>
+
+  ${subscribeCard()}
+
+  ${monthEvents.length ? `<div class="card" style="margin-top:18px">
+    <div class="card-head"><div class="card-title">Cosmic events this month</div><button class="btn ghost sm" data-view="events">All events</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      ${monthEvents.slice(0, 8).map((e) => `<span class="chip gold">${e.glyph} ${esc(e.label)} · ${new Date(e.when.getTime() + offset * 3600000).getUTCDate()}</span>`).join('')}
+    </div>
+  </div>` : ''}
+
+  <div style="margin-top:26px">${renderDayDetail(selected)}</div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* events view                                                         */
+/* ------------------------------------------------------------------ */
+function getEvents() {
+  if (state.events) return state.events;
+  const key = eventsKey(state.profile);
+  if (eventsCache && eventsCache.key === key) {
+    state.events = eventsCache.events;
+    return state.events;
+  }
+  try {
+    state.events = F.collectEvents(state.natal, new Date(), liveOffsetFor(state.profile), 12);
+  } catch (err) {
+    console.error('event computation failed', err);
+    state.events = [];
+  }
+  eventsCache = { key, events: state.events };
+  return state.events;
+}
+
+function eventDetailText(ev, natal) {
+  const t = ev.positions || positionsAt(ev.when);
+  const house = houseOf(t.Sun.lon, natal.cusps);
+  if (ev.type === 'eclipse') {
+    const lon = ev.kind === 'solar' ? t.Sun.lon : t.Moon.lon;
+    return `${degOf(lon)} ${signNameOf(lon)} — the eclipse degree falls in your ${ordinal(houseOf(lon, natal.cusps))} house. The nodal axis is on your chart; read the house theme, not the drama.`;
+  }
+  if (ev.type === 'phase') {
+    return `${degOf(t.Moon.lon)} ${signNameOf(t.Moon.lon)} · triggers your ${ordinal(houseOf(t.Moon.lon, natal.cusps))} house.`;
+  }
+  if (ev.type === 'station') {
+    return `${ev.body} at ${degOf(t[ev.body].lon)} ${signNameOf(t[ev.body].lon)} · in your ${ordinal(houseOf(t[ev.body].lon, natal.cusps))} house.`;
+  }
+  if (ev.type === 'aspect') {
+    const a = t[ev.bodyA], b = t[ev.bodyB];
+    return `${ev.bodyA} in ${signNameOf(a.lon)} ${ev.aspect.name.toLowerCase()} ${ev.bodyB} in ${signNameOf(b.lon)} — exact. This is a sky-level signature that sets the tone for weeks.`;
+  }
+  if (ev.type === 'ingress') {
+    return `${ev.body} crosses into ${SIGNS[ev.sign].name} — the themes of your ${ordinal(houseOf(ev.sign * 30, natal.cusps))} house change gear. Read an ingress as a season, not a day.`;
+  }
+  return '';
+}
+
+function renderEvents() {
+  if (!state.events) {
+    setTimeout(() => { getEvents(); render(); }, 40);
+    return `<p class="eyebrow">Sky events</p>
+      <div class="loading"><span class="spinner"></span><span>Reading twelve months of sky…</span></div>`;
+  }
+  const offset = liveOffsetFor(state.profile);
+  const filters = [
+    ['all', 'All'], ['eclipse', 'Eclipses'], ['phase', 'Lunations'],
+    ['station', 'Retrogrades'], ['aspect', 'Major aspects'], ['ingress', 'Ingresses'],
+  ];
+  const list = state.events.filter((e) => state.eventFilter === 'all' || e.type === state.eventFilter);
+  let lastMonth = null;
+  const rows = [];
+  for (const ev of list) {
+    const local = new Date(ev.when.getTime() + offset * 3600000);
+    const monthKey = `${local.getUTCFullYear()}-${local.getUTCMonth()}`;
+    if (monthKey !== lastMonth) {
+      rows.push(`<div class="eyebrow" style="margin-top:26px">${MONTHS[local.getUTCMonth()]} ${local.getUTCFullYear()}</div>`);
+      lastMonth = monthKey;
+    }
+    rows.push(`<div class="event ${ev.severity === 'major' ? 'major' : ''}">
+      <div class="when"><b>${local.getUTCDate()}</b>${MONTHS_SHORT[local.getUTCMonth()]} ${local.getUTCFullYear()}</div>
+      <div class="medal">${ev.glyph || '✧'}</div>
+      <div>
+        <div class="title">${esc(ev.label)}</div>
+        <div class="detail">${esc(eventDetailText(ev, state.natal))}</div>
+        ${ev.hits?.length ? `<div class="personal">
+          ${ev.hits.map((h) => `<span class="chip">${PLANETS[h.transit]?.glyph ?? ''} ${h.transit} ${h.aspect.name.toLowerCase()} your ${h.natalPoint}</span>`).join('')}
+        </div>` : ''}
+        <div class="dd-inline">
+          <div class="do"><div class="h">Do</div><ul>${ev.guidance.dos.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+          <div class="dont"><div class="h">Don't</div><ul>${ev.guidance.donts.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+        </div>
+      </div>
+    </div>`);
+  }
+
+  return `
+    <p class="eyebrow">Sky events · next twelve months</p>
+    <h1 style="margin-bottom:8px">What the sky is about to do</h1>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Every station, eclipse, lunation and exact outer-planet aspect for the coming year, read against your own chart. Dates are shown in your birth-data timezone (${fmtOffset(offset)}).</p>
+    <div class="filter-row">
+      ${filters.map(([k, label]) => `<button class="filter ${state.eventFilter === k ? 'active' : ''}" data-filter="${k}">${label}</button>`).join('')}
+    </div>
+    <div class="card" style="padding:8px 22px 22px">${rows.join('')}</div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* playbook                                                            */
+/* ------------------------------------------------------------------ */
+function renderPlaybook() {
+  const natal = state.natal;
+  const sky = state.sky;
+  const rules = [];
+  const asc = SIGNS[Math.floor(natal.asc / 30)];
+  const sun = natal.placements.find((p) => p.body === 'Sun');
+  const saturn = natal.placements.find((p) => p.body === 'Saturn');
+  const chiron = natal.placements.find((p) => p.body === 'Chiron');
+  const lilith = natal.placements.find((p) => p.body === 'Lilith');
+  rules.push(`Your ${asc.name} Ascendant means you are met first as ${asc.keyword}. Lead with it, then let the ${SIGNS[sun.sign].name} Sun do the deeper work.`);
+  rules.push(`Saturn in ${SIGNS[saturn.sign].name}, ${ordinal(saturn.house)} house: the lesson is ${SIGNS[saturn.sign].keyword} inside ${HOUSES[saturn.house - 1].theme}. Say no to one thing there every week.`);
+  rules.push(`Chiron in ${SIGNS[chiron.sign].name}: the wound runs through ${SIGNS[chiron.sign].keyword}. Do not perform healed; teach from the scar instead.`);
+  rules.push(`Lilith in ${SIGNS[lilith.sign].name}, ${ordinal(lilith.house)} house: your refusal lives here. When you feel shame about ${SIGNS[lilith.sign].keyword}, check whose rule you swallowed.`);
+  rules.push(`Dominant element ${natal.balance.dominantElement}, dominant mode ${natal.balance.dominantModality} — ${MODALITY_TEXT[natal.balance.dominantModality]}.`);
+
+  const cards = natal.placements.map((p) => {
+    const r = placementReading(p.body, p.sign, p.house);
+    const dig = dignityOf(p.body, p.sign);
+    const nowHits = sky.hits.filter((h) => h.natalPoint === p.body);
+    return `<div class="pb-card">
+      <div class="top">
+        <div class="g">${PLANETS[p.body].glyph}</div>
+        <div>
+          <div class="nm">${esc(bodyName(p.body))} in ${SIGNS[p.sign].name}</div>
+          <div class="pos">${degOf(p.lon)} · ${ordinal(p.house)} house${dig ? ` · ${dig}` : ''}${p.retro ? ' · retrograde at birth' : ''}</div>
+        </div>
+      </div>
+      <div class="read">${r.line} ${r.detail}${p.body === 'Fortune' ? ` Cast for a ${natal.dayChart ? 'day' : 'night'} chart${natal.dayChart ? ' (Ascendant + Moon − Sun)' : ' (Ascendant + Sun − Moon)'}.` : ''}</div>
+      <div class="line">${PLANETS[p.body].gift}${PLANETS[p.body].retrograde && p.retro ? ` Retrograded at birth: ${PLANETS[p.body].retrograde}` : ''}</div>
+      ${nowHits.length ? `<div class="personal" style="margin-top:0">
+        ${nowHits.map((h) => `<span class="chip gold">now: ${h.transit} ${h.aspect.name.toLowerCase()}</span>`).join('')}
+      </div>` : ''}
+      <div class="pb-mini">
+        <div class="do"><div class="h">Do</div><ul>${r.do.slice(0, 3).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+        <div class="dont"><div class="h">Don't</div><ul>${r.dont.slice(0, 3).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const aspects = natal.aspects
+    .filter((a) => ['conjunction', 'opposition', 'trine', 'square', 'sextile'].includes(a.key))
+    .slice(0, 12)
+    .map((a) => {
+      const r = aspectReading(a.a, a.b, a);
+      return `<div class="pb-card">
+        <div class="top">
+          <div class="g" style="color:${a.color}">${a.glyph}</div>
+          <div><div class="nm">${esc(bodyName(a.a))} ${a.name.toLowerCase()} ${esc(bodyName(a.b))}</div>
+          <div class="pos">${a.orb.toFixed(1)}° orb · ${a.exactness > 0.7 ? 'exact' : a.exactness > 0.4 ? 'strong' : 'wide'}</div></div>
+        </div>
+        <div class="read">${esc(r.line)} <span class="muted">Gift: ${esc(r.gift)}. Cost: ${esc(r.friction)}.</span></div>
+        <div class="pb-mini">
+          <div class="do"><div class="h">Do</div><ul><li>${esc(ASPECT_MEANING[a.key].do)}</li></ul></div>
+          <div class="dont"><div class="h">Don't</div><ul><li>${esc(ASPECT_MEANING[a.key].dont)}</li></ul></div>
+        </div>
+      </div>`;
+    }).join('');
+
+  return `
+    <p class="eyebrow">Cosmic playbook</p>
+    <h1 style="margin-bottom:8px">Your operating manual</h1>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Every placement and every alignment in your chart, with what to do and what to leave alone while it is being triggered.</p>
+
+    <div class="card" style="margin-bottom:22px">
+      <div class="card-head"><div class="card-title">Five rules that hold<small>derived from the chart, not the newspaper</small></div></div>
+      <ul style="margin:0;padding-left:18px;display:grid;gap:8px">
+        ${rules.map((r) => `<li style="font-size:13px;color:#d3ccc0">${esc(r)}</li>`).join('')}
+      </ul>
+    </div>
+
+    <h2 style="margin-bottom:14px">Placements</h2>
+    <div class="pb-grid" style="margin-bottom:34px">${cards}</div>
+
+    <h2 style="margin-bottom:14px">Your aspects</h2>
+    <div class="pb-grid">${aspects}</div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* numerology                                                          */
+/* ------------------------------------------------------------------ */
+function renderNumerology() {
+  const num = state.num;
+  const profile = state.profile;
+  const offset = liveOffsetFor(profile);
+  const today = localNow(offset);
+  const cycle = cycleNine(num.personalYear);
+
+  const month = getMonth();
+  const nextMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  if (!state.nextMonth
+    || state.nextMonth.month !== nextMonthDate.getMonth()
+    || state.nextMonth.year !== nextMonthDate.getFullYear()) {
+    state.nextMonth = {
+      month: nextMonthDate.getMonth(),
+      year: nextMonthDate.getFullYear(),
+      data: monthFor(profile, state.natal, num, nextMonthDate.getFullYear(), nextMonthDate.getMonth()),
+    };
+  }
+  const map = new Map();
+  month.days.forEach((d) => map.set(d.iso, d));
+  state.nextMonth.data.days.forEach((d) => map.set(d.iso, d));
+
+  const strip = [];
+  for (let i = 0; i < 9; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i, 12);
+    const iso = F.isoDay(d);
+    const info = map.get(iso);
+    const pd = numerologyForDay(num, d);
+    strip.push({ d, iso, info, pd });
+  }
+
+  const cards = [
+    ['Life path', num.lifePath, num.meanings.lifePath],
+    ['Expression', num.expression, num.meanings.expression],
+    ['Soul urge', num.soul, num.meanings.soul],
+    ['Personality', num.personality, num.meanings.personality],
+    ['Birth day', num.birthday, num.meanings.birthday],
+  ];
+
+  return `
+    <p class="eyebrow">Numerology · Pythagoras</p>
+    <h1 style="margin-bottom:8px">The numbers underneath</h1>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Calculated from the name and birth date on file, then read alongside the calendar. Your personal day number is folded into every daily colour on the Calendar page.</p>
+
+    <div class="num-grid" style="margin-bottom:26px">
+      ${cards.map(([label, n, m]) => `<div class="num-card">
+        <div class="n">${n ?? '—'}</div>
+        <div class="t">${label}</div>
+        <div class="s">${m ? m.title : '—'}</div>
+      </div>`).join('')}
+    </div>
+
+    <div class="two-col" style="margin-bottom:26px">
+      <div class="card">
+        <div class="card-head"><div class="card-title">The cycle you are in<small>personal year ${num.personalYear}</small></div></div>
+        <p style="font-family:var(--serif);font-size:19px;line-height:1.55">${cycle}</p>
+        <p class="small muted" style="margin-top:12px">${cap(num.meanings.lifePath.essence)}</p>
+        <div class="pill" style="margin-top:16px">Personal month ${num.personalMonth}</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">Today<small>personal day ${num.personalDay}</small></div>
+          <span class="pill gold" style="color:var(--gold-soft)">${NUMBERS[num.personalDay].title}</span></div>
+        <p style="font-family:var(--serif);font-size:19px;line-height:1.55">${cap(NUMBERS[num.personalDay].essence)}</p>
+        <div class="dodont" style="margin-top:14px;grid-template-columns:1fr 1fr">
+          <div class="dd do"><h4>Do</h4><ul>${NUMBERS[num.personalDay].do.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+          <div class="dd dont"><h4>Don't</h4><ul>${NUMBERS[num.personalDay].dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">The next nine days<small>personal day × astrology colour</small></div></div>
+      <div class="nine-strip">
+        ${strip.map((s) => `<div class="cell ${s.info ? s.info.color : ''}">
+          <div class="d">${s.d.getDate()} ${MONTHS_SHORT[s.d.getMonth()]}</div>
+          <div class="n">${s.pd.personalDay}</div>
+          <div class="k">${s.pd.meaning.title.split(' ').slice(-1)[0]}</div>
+        </div>`).join('')}
+      </div>
+      <p class="small muted" style="margin-top:12px">Numbers 1, 3, 5, 6, 9 and the master numbers lean forward; 4, 7 and 8 ask for structure and patience. The astrology colour always outranks the number.</p>
+    </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* journal view                                                        */
+/* ------------------------------------------------------------------ */
+function renderJournal() {
+  return journalView(state.profile, state.journal);
+}
+
+/* ------------------------------------------------------------------ */
+/* birth modal                                                         */
+/* ------------------------------------------------------------------ */
+
+function wireBirthPlace(root) {
+  const search = root.querySelector('#f-place-search');
+  const results = root.querySelector('#place-results');
+  const chosen = root.querySelector('#place-chosen');
+  const placeField = root.querySelector('#f-place');
+  const latField = root.querySelector('#f-lat');
+  const lonField = root.querySelector('#f-lon');
+  const offField = root.querySelector('#f-offset');
+  const tzField = root.querySelector('#f-timezone');
+  const dateField = root.querySelector('#f-date');
+  const timeField = root.querySelector('#f-time');
+  const manual = root.querySelector('#manual-place');
+
+  let items = [];
+  let timer = null;
+  let controller = null;
+
+  const birthParts = () => {
+    const [y, m, d] = (dateField.value || '').split('-').map(Number);
+    const [hh, mm] = (timeField.value || '12:00').split(':').map(Number);
+    return { y, m, d, hh: hh || 0, mm: mm || 0 };
+  };
+
+  /** Offset in force at the birth wall-clock time, from the place's own timezone. */
+  function resolved() {
+    const tz = tzField.value;
+    if (!tz || !isValidZone(tz)) return null;
+    const { y, m, d, hh, mm } = birthParts();
+    if (!y || !m || !d) return null;
+    try {
+      const hours = offsetForLocal(tz, y, m, d, hh, mm);
+      const instant = new Date(Date.UTC(y, m - 1, d, hh, mm) - hours * 3600000);
+      return { hours, abbr: zoneAbbr(tz, instant) };
+    } catch { return null; }
+  }
+
+  function paint() {
+    const label = placeField.value.trim();
+    if (!label) {
+      chosen.innerHTML = '<span class="place-meta">Search for the city you were born in.</span>';
+      return;
+    }
+    const coords = `${fmtLong(Number(latField.value), 'N', 'S')} ${fmtLong(Number(lonField.value), 'E', 'W')}`;
+    const r = resolved();
+    if (r) {
+      offField.value = String(Number(r.hours.toFixed(4)));
+      chosen.innerHTML = `<span class="place-ok">${esc(label)}</span><span class="place-meta">${coords} · ${fmtOffset(r.hours)}${r.abbr ? ` ${esc(r.abbr)}` : ''} at birth</span><button type="button" class="linkish" data-clear-place>change</button>`;
+    } else {
+      chosen.innerHTML = `<span class="place-ok">${esc(label)}</span><span class="place-meta">${coords} · ${fmtOffset(Number(offField.value) || 0)} entered by hand</span><button type="button" class="linkish" data-clear-place>change</button>`;
+    }
+  }
+
+  function closeList() {
+    results.classList.remove('open');
+    results.innerHTML = '';
+    search.setAttribute('aria-expanded', 'false');
+    items = [];
+  }
+
+  function choose(place) {
+    if (!place) return;
+    placeField.value = place.label;
+    latField.value = String(place.lat);
+    lonField.value = String(place.lon);
+    tzField.value = place.timezone;
+    search.value = '';
+    closeList();
+    paint();
+  }
+
+  async function lookup(q) {
+    controller?.abort();
+    controller = new AbortController();
+    results.innerHTML = '<div class="place-empty">Looking…</div>';
+    results.classList.add('open');
+    search.setAttribute('aria-expanded', 'true');
+    try {
+      items = await searchPlaces(q, { signal: controller.signal });
+      if (!items.length) {
+        results.innerHTML = '<div class="place-empty">No match. Try adding the country.</div>';
+        return;
+      }
+      results.innerHTML = items.map((r, i) => `<button type="button" class="place-item" data-i="${i}" role="option">${esc(r.name)}<span>${esc([r.region, r.country].filter(Boolean).join(', '))}</span></button>`).join('');
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      results.innerHTML = '<div class="place-empty">Place lookup is unreachable — enter the coordinates below.</div>';
+      manual.open = true;
+    }
+  }
+
+  search.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = search.value.trim();
+    if (q.length < 2) { closeList(); return; }
+    timer = setTimeout(() => lookup(q), 240);
+  });
+
+  search.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeList(); return; }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (items[0]) choose(items[0]);
+    }
+  });
+
+  // Keep focus in the input while a result is clicked.
+  results.addEventListener('mousedown', (e) => e.preventDefault());
+  results.addEventListener('click', (e) => {
+    const hit = e.target.closest('[data-i]');
+    if (hit) choose(items[Number(hit.dataset.i)]);
+  });
+  search.addEventListener('blur', () => closeList());
+
+  chosen.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-clear-place]')) return;
+    placeField.value = '';
+    search.value = '';
+    search.focus();
+    paint();
+  });
+
+  // Editing coordinates or the offset by hand detaches the place's timezone.
+  for (const field of [latField, lonField, offField]) {
+    field.addEventListener('input', () => { tzField.value = ''; paint(); });
+  }
+  for (const field of [dateField, timeField]) field.addEventListener('input', paint);
+
+  paint();
+}
+
+function openBirthModal() {
+  const p = state.profile;
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+  <div class="modal-back" data-close-modal>
+    <div class="modal" onclick="event.stopPropagation()">
+      <p class="eyebrow">Birth data</p>
+      <h2 style="margin-bottom:6px">The exact moment matters</h2>
+      <p class="small muted" style="margin-bottom:20px">Time and place set the Ascendant, the Midheaven and the house cusps. Without them, the wheel is only approximate.</p>
+      <form id="birth-form">
+        <div class="form-grid">
+          <div class="field" style="grid-column:1/-1">
+            <label for="f-name">Full name (for numerology)</label>
+            <input id="f-name" name="name" value="${esc(p.name)}" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="f-date">Birth date</label>
+            <input id="f-date" name="date" type="date" value="${esc(p.date)}" required />
+          </div>
+          <div class="field">
+            <label for="f-time">Birth time (local)</label>
+            <input id="f-time" name="time" type="time" value="${esc(p.time)}" required />
+            <span class="hint">Clock time at the birthplace</span>
+          </div>
+          <div class="field" style="grid-column:1/-1">
+            <label for="f-place-search">Birth place</label>
+            <div class="place-picker">
+              <input id="f-place-search" type="text" autocomplete="off" spellcheck="false" role="combobox"
+                aria-expanded="false" aria-controls="place-results" aria-autocomplete="list"
+                placeholder="Start typing a city…" />
+              <div class="place-results" id="place-results" role="listbox" aria-label="Place results"></div>
+            </div>
+            <div class="place-chosen" id="place-chosen" aria-live="polite"></div>
+            <input type="hidden" name="place" id="f-place" value="${esc(p.place || '')}" />
+            <span class="hint">We look up that place's timezone and work out whether daylight saving was in force at your birth.</span>
+          </div>
+          <details class="manual" id="manual-place">
+            <summary>Coordinates or timezone wrong?</summary>
+            <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">
+              <div class="field">
+                <label for="f-lat">Latitude</label>
+                <input id="f-lat" name="lat" type="number" step="0.0001" min="-89.9" max="89.9" value="${p.lat}" required />
+                <span class="hint">North positive</span>
+              </div>
+              <div class="field">
+                <label for="f-lon">Longitude</label>
+                <input id="f-lon" name="lon" type="number" step="0.0001" min="-180" max="180" value="${p.lon}" required />
+                <span class="hint">East positive</span>
+              </div>
+              <div class="field">
+                <label for="f-offset">UTC offset</label>
+                <input id="f-offset" name="offset" type="number" step="0.25" min="-12" max="14" value="${p.offset}" required />
+                <span class="hint">Hours east of UTC</span>
+              </div>
+            </div>
+          </details>
+          <input type="hidden" name="timezone" id="f-timezone" value="${esc(p.timezone || '')}" />
+          <div class="field">
+            <label for="f-house">House system</label>
+            <select id="f-house" name="houseSystem">
+              <option value="placidus" ${p.houseSystem === 'placidus' ? 'selected' : ''}>Placidus (default)</option>
+              <option value="whole" ${p.houseSystem === 'whole' ? 'selected' : ''}>Whole sign</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close-modal>Cancel</button>
+          <button type="submit" class="btn primary">Cast the chart</button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+
+  wireBirthPlace(root);
+
+  root.querySelector('#birth-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const place = String(fd.get('place') || '').trim();
+    if (!place) {
+      root.querySelector('#place-chosen').innerHTML = '<span class="place-err">Pick your birth place first — the houses depend on it.</span>';
+      root.querySelector('#f-place-search').focus();
+      return;
+    }
+    castProfile({
+      name: String(fd.get('name') || '').trim() || 'Unnamed',
+      date: String(fd.get('date')),
+      time: String(fd.get('time')),
+      offset: Number(fd.get('offset')),
+      lat: Number(fd.get('lat')),
+      lon: Number(fd.get('lon')),
+      timezone: String(fd.get('timezone') || ''),
+      place,
+      houseSystem: String(fd.get('houseSystem')),
+      sample: false,
+    });
+  });
+}
+
+/**
+ * Save edited birth data and rebuild the app.
+ * The modal closes and the loader paints before any ephemeris work, so the click
+ * is acknowledged in one frame instead of freezing for a few hundred milliseconds.
+ */
+function castProfile(next) {
+  const changed = profileSig(next) !== profileSig(state.profile);
+  state.profile = next;
+  saveProfile();
+  closeModal();
+  state.nextMonth = null;
+  if (!changed) {
+    render({ scroll: false });
+    return;
+  }
+  state.casting = { name: next.name };
+  render({ scroll: false });
+  setTimeout(() => {
+    compute();
+    // Calendar and Sky events show the twelve-month sweep, so build it behind the
+    // loader rather than freezing the freshly painted page half a second later.
+    if (state.view === 'calendar' || state.view === 'events') getEvents();
+    state.casting = null;
+    render({ scroll: false });
+  }, 16);
+}
+
+function closeModal() {
+  document.getElementById('modal-root').innerHTML = '';
+}
+
+/* ------------------------------------------------------------------ */
+/* render                                                              */
+/* ------------------------------------------------------------------ */
+function render({ scroll = true } = {}) {
+  const app = document.getElementById('app');
+  if (state.casting) {
+    app.innerHTML = header() + `<main>
+      <div class="loading" role="status" aria-live="polite">
+        <span class="spinner"></span>
+        <span>Casting the chart${state.casting.name ? ` for ${esc(state.casting.name)}` : ''}…</span>
+      </div>
+    </main>`;
+    window.scrollTo(0, 0);
+    return;
+  }
+  state.journal = entriesFor(state.profile);
+  const body = {
+    today: () => dashboardView(state),
+    chart: renderChart,
+    analysis: () => analysisView(state.natal, state.sky, state.analysis),
+    vocation: () => vocationView(state),
+    calendar: renderCalendar,
+    events: renderEvents,
+    election: () => electionView(state),
+    playbook: renderPlaybook,
+    numerology: renderNumerology,
+    journal: renderJournal,
+  }[state.view];
+
+  const y = window.scrollY;
+  app.innerHTML = header() + `<main>${body()}</main>
+  <footer class="foot">
+    <span>ASTRAEA · natal intelligence</span>
+    <span>Tropical zodiac · apparent geocentric longitudes · Placidus houses with automatic Porphyry fallback above the polar circle · Chiron from JPL SBDB orbital elements · Lilith as the mean lunar apogee · lunar nodes as the mean node · Part of Fortune by day/night sect · electional windows judged from the event chart at the chosen place, with whole-sign houses from its Ascendant · eclipses and lunations computed, not copied.</span>
+    <span>A timing tool, not a verdict. Nothing here overrides your own judgement.</span>
+  </footer>`;
+  const electionForm = app.querySelector('#el-form');
+  if (electionForm) wireElection(app, { state, onChange: () => render({ scroll: false }) });
+  const subForm = app.querySelector('#subscribe-form');
+  if (subForm) wireSubscribe(subForm, () => state.profile);
+  const journalCardEl = app.querySelector('#journal-card');
+  if (journalCardEl) wireJournal(journalCardEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
+  const journalViewEl = app.querySelector('#journal-view');
+  if (journalViewEl) wireJournalView(journalViewEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
+  window.scrollTo(0, scroll ? 0 : y);
+}
+
+/* ------------------------------------------------------------------ */
+/* events / routing                                                    */
+/* ------------------------------------------------------------------ */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election]');
+  if (!t) return;
+
+  if (t.dataset.an) {
+    state.analysis = t.dataset.an;
+    render({ scroll: false });
+    return;
+  }
+  if (t.dataset.voc) {
+    state.vocationSub = t.dataset.voc;
+    render({ scroll: false });
+    return;
+  }
+  if (t.dataset.vocElection) {
+    const [key, iso] = String(t.dataset.vocElection).split(':');
+    const base = state.election || defaultElection(state.profile);
+    state.election = {
+      ...base,
+      activity: key,
+      ...(iso ? { from: iso, to: iso } : {}),
+      results: null,
+      running: false,
+      error: null,
+      fromCalendar: null,
+    };
+    state.view = 'election';
+    render();
+    return;
+  }
+  if (t.dataset.view) {
+    e.preventDefault();
+    state.view = t.dataset.view;
+    if (state.view === 'events' && !state.events) {
+      render();
+      setTimeout(() => { getEvents(); render(); }, 40);
+      return;
+    }
+    render();
+    return;
+  }
+  if (t.dataset.openBirth !== undefined) { openBirthModal(); return; }
+  if (t.hasAttribute('data-close-modal')) { closeModal(); return; }
+  if (t.dataset.filter) { state.eventFilter = t.dataset.filter; render({ scroll: false }); return; }
+  if (t.dataset.iso) {
+    state.selectedIso = t.dataset.iso;
+    render({ scroll: false });
+    return;
+  }
+  if (t.dataset.testDay) {
+    const base = state.election || defaultElection(state.profile);
+    state.election = {
+      ...base,
+      from: t.dataset.testDay,
+      to: t.dataset.testDay,
+      results: null,
+      running: false,
+      error: null,
+      fromCalendar: t.dataset.testDay,
+    };
+    state.view = 'election';
+    render();
+    return;
+  }
+  if (t.dataset.action) {
+    const { y, m } = state.cursor;
+    if (t.dataset.action === 'prev') {
+      const nd = new Date(y, m - 1, 1);
+      state.cursor = { y: nd.getFullYear(), m: nd.getMonth() };
+      state.month = null;
+    } else if (t.dataset.action === 'next') {
+      const nd = new Date(y, m + 1, 1);
+      state.cursor = { y: nd.getFullYear(), m: nd.getMonth() };
+      state.month = null;
+    } else {
+      const today = localNow(liveOffsetFor(state.profile));
+      state.cursor = { y: today.getFullYear(), m: today.getMonth() };
+      state.selectedIso = F.isoDay(today);
+      state.month = null;
+    }
+    render();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
+/* ------------------------------------------------------------------ */
+/* boot                                                                */
+/* ------------------------------------------------------------------ */
+compute();
+render();
