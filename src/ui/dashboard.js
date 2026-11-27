@@ -296,6 +296,8 @@ function cycleSection(d) {
             <b>${y.year}</b><span>${esc(y.text.split('—')[1] ? y.text.split('—')[1].trim().split('.')[0] : '')}</span>
           </div>`).join('')}
         </div>
+        <div class="db-cycle-meter" role="img" aria-label="Nine-year cycle year ${c.cycleYear} of 9"><span style="width:${(Math.max(0, Math.min(1, c.nineProgress || 0)) * 100).toFixed(1)}%"></span></div>
+        <div class="db-cycle-next">Year ${c.cycleYear} of 9 · the personal year turns ${esc(c.nineTurn?.date || '')} (${esc(c.nineTurn?.when || '')})</div>
         <p class="db-cycle-line">${esc(c.cycleLine)}</p>
         <p class="small muted" style="margin-top:8px">Personal day ${c.personalDay} — ${esc(c.day.essence)} ${esc(cap(c.day.do[0]))}.</p>
       </div>
@@ -303,6 +305,8 @@ function cycleSection(d) {
         <div class="card-head"><div class="card-title">Astrological cycles<small>age ${c.age} · the long clocks</small></div></div>
         ${c.rows.map((r) => `<div class="db-cycle-row ${r.active ? 'active' : ''}">
           <div class="db-cycle-head"><span>${esc(r.label)}</span><b>${esc(r.headline)}</b></div>
+          <div class="db-cycle-meter" role="img" aria-label="${esc(r.label)} ${Math.round(Math.max(0, Math.min(1, r.progress || 0)) * 100)} per cent complete"><span style="width:${(Math.max(0, Math.min(1, r.progress || 0)) * 100).toFixed(1)}%"></span></div>
+          <div class="db-cycle-next">${esc(r.next)}</div>
           <p>${esc(r.detail)}</p>
         </div>`).join('')}
       </div>

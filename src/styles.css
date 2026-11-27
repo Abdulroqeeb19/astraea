@@ -979,6 +979,10 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 .db-cycle-head span { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted-2); }
 .db-cycle-head b { font-family: var(--serif); font-size: 15px; font-weight: 400; color: var(--ivory); }
 .db-cycle-row p { font-size: 11.5px; color: var(--muted); line-height: 1.6; margin-top: 3px; }
+.db-cycle-meter { height: 3px; border-radius: 2px; background: rgba(255,255,255,.06); margin: 8px 0 5px; overflow: hidden; }
+.db-cycle-meter span { display: block; height: 100%; border-radius: 2px; background: var(--gold-dim); transition: width .4s ease; }
+.db-cycle-row.active .db-cycle-meter span { background: var(--gold-soft); }
+.db-cycle-next { font-size: 9.5px; letter-spacing: .05em; color: var(--muted-2); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
 .db-cycle-row.active .db-cycle-head b { color: var(--gold-soft); }
 .db-cycle-row.active { border-left: 2px solid var(--gold-dim); padding-left: 10px; border-radius: 0 8px 8px 0; background: rgba(201,168,106,.045); }
 

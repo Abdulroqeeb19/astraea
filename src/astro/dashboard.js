@@ -549,11 +549,39 @@ export function personalCycles(natal, num, sky, now, offset) {
     ? `You are inside the window of your ${saturnNext.name}${saturnNext.name === 'Saturn return' ? ' — the 29-year rebuilding' : ''}.`
     : `Your next threshold is the ${saturnNext.name}, ${saturnDegrees.toFixed(0)}° and about ${Math.max(1, Math.round(saturnYears))} year${Math.max(1, Math.round(saturnYears)) === 1 ? '' : 's'} away.`;
 
-  const jupiterCycleYear = ((age % 11.86) / 11.86) * 12;
-  const jupiterReturn = 11.86 * Math.ceil(age / 11.86);
+  // Jupiter and the nodes are read from where the transit actually stands, so the
+  // headline, the meter and the date all agree with each other.
+  const jupSep = norm360(sky.trans.Jupiter.lon - natalJupiter.lon);
+  const jupYears = jupSep / 30.35;
   const nodeReturn = 18.6 * Math.ceil(age / 18.6);
-  const jupiterLine = `Year ${Math.max(1, Math.ceil(jupiterCycleYear))} of the twelve-year Jupiter cycle. Jupiter is crossing your ${ordinal(jupiterHouse)} house — ${HOUSES[jupiterHouse - 1].theme}.`;
+  const nodeYears = Math.max(0, nodeReturn - age);
+  const jupiterLine = `Year ${Math.min(12, Math.max(1, Math.ceil(jupSep / 30.35)))} of the twelve-year Jupiter cycle. Jupiter is crossing your ${ordinal(jupiterHouse)} house — ${HOUSES[jupiterHouse - 1].theme}.`;
   const nodeLine = `Nodal return at about ${Math.round(nodeReturn)} — the next recalibration of direction, in roughly ${Math.max(1, Math.round(nodeReturn - age))} year${Math.round(nodeReturn - age) === 1 ? '' : 's'}.`;
+
+  /* Every clock below reports not just its phase but the date it turns, and
+     how far through the cycle it stands, so "about 4 years away" becomes a
+     calendar entry. */
+  const addYears = (years) => new Date(now.getTime() + years * 365.2425 * DAY);
+  const fmtDay = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const until = (d) => {
+    const days = Math.round((d - now) / DAY);
+    if (days <= 0) return 'today';
+    if (days < 45) return `in ${days} day${days === 1 ? '' : 's'}`;
+    const months = Math.round(days / 30.44);
+    if (months < 24) return `in ${months} month${months === 1 ? '' : 's'}`;
+    return `in ${(days / 365.2425).toFixed(1)} years`;
+  };
+  const nextBirthday = (() => {
+    const bm = birthLocal.getUTCMonth();
+    const bd = birthLocal.getUTCDate();
+    const ty = todayLocal.getUTCFullYear();
+    const thisYear = new Date(Date.UTC(ty, bm, bd, 12) - offset * HOUR);
+    return thisYear > now ? thisYear : new Date(Date.UTC(ty + 1, bm, bd, 12) - offset * HOUR);
+  })();
+  const intoSolarYear = ((monthsSince % 12) + 12) % 12;
+  const jupReturnDate = addYears(jupYears);
+  const nodeReturnDate = addYears(nodeYears);
+  const nodeProgress = ((age % 18.6) + 18.6) % 18.6 / 18.6;
 
   const rows = [
     {
@@ -561,24 +589,32 @@ export function personalCycles(natal, num, sky, now, offset) {
       headline: `Month ${solarMonth} of 12`,
       detail: `The Sun is travelling through your ${ordinal(sunHouse)} house, so the annual work is ${HOUSES[sunHouse - 1].theme}. The solar month turns at your birthday.`,
       active: true,
+      progress: (solarMonth - 0.5) / 12,
+      next: `Solar return ${fmtDay(nextBirthday)} — ${until(nextBirthday)}`,
     },
     {
       label: 'Saturn cycle',
       headline: saturnNear ? 'Threshold now' : `${Math.max(1, Math.round(saturnYears))} years out`,
       detail: `${saturnLine} Transiting Saturn sits ${saturnSep.toFixed(0)}° past your natal Saturn in ${SIGNS[natalSaturn.sign].name} (${ordinal(natalSaturn.house)} house), in the ${saturnPhase} of the cycle.`,
       active: saturnNear,
+      progress: saturnSep / 360,
+      next: `${cap(saturnNext.name)} ${fmtDay(addYears(saturnDegrees / 12.46))} — ${until(addYears(saturnDegrees / 12.46))}`,
     },
     {
       label: 'Jupiter cycle',
-      headline: `${Math.round(jupiterReturn - age)} years to the return`,
+      headline: jupYears < 1.5 ? `Return ${until(jupReturnDate)}` : `${Math.round(jupYears)} years to the return`,
       detail: jupiterLine,
-      active: Math.abs(jupiterReturn - age) <= 1,
+      active: jupYears <= 1,
+      progress: jupSep / 360,
+      next: `Jupiter return ${fmtDay(jupReturnDate)} — ${until(jupReturnDate)}`,
     },
     {
       label: 'Lunar nodes',
       headline: `North Node in ${SIGNS[natalNode.sign].name}`,
       detail: `${nodeLine} Your nodal axis sits on the ${ordinal(natalNode.house)}/${ordinal(((natalNode.house + 5) % 12) + 1)} axis.`,
-      active: Math.abs(nodeReturn - age) <= 1,
+      active: nodeYears <= 1,
+      progress: nodeProgress,
+      next: `Nodal return ${fmtDay(nodeReturnDate)} — ${until(nodeReturnDate)}`,
     },
   ];
 
@@ -610,6 +646,8 @@ export function personalCycles(natal, num, sky, now, offset) {
     cycleYear,
     cycleLine: cycleNine(py),
     nine,
+    nineProgress: ((cycleYear - 1) * 12 + intoSolarYear) / 108,
+    nineTurn: { date: fmtDay(nextBirthday), when: until(nextBirthday) },
     rows,
   };
 }
