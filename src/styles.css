@@ -916,6 +916,8 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 .db-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .db-sec-note { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted-2); }
 .db-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+/* Single full-width card — used where a page carries only one half of a pair. */
+.db-grid-1 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
 
 .db-glyph { font-family: var(--symbol); color: var(--gold); width: 18px; display: inline-block; text-align: center; }
 .db-when { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); min-width: 54px; font-variant-numeric: tabular-nums; }

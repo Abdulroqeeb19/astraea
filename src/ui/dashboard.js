@@ -347,25 +347,49 @@ function eventRow(e, offset, compact = false) {
   </div>`;
 }
 
-function eventsSection(d) {
+/* `part` lets the two halves sit on different pages so no page runs long. */
+function eventsSection(d, part = 'all') {
   const { seven, thirty, all } = d.events;
   const rest = thirty.slice(seven.length);
+  const sevenCard = `<div class="card">
+        <div class="card-head"><div class="card-title">Next seven days<small>what is actually imminent</small></div><span class="pill">${seven.length}</span></div>
+        ${seven.length ? seven.map((e) => eventRow(e, d.offset)).join('') : '<p class="small muted">Nothing exact lands this week — a stretch of ordinary days.</p>'}
+      </div>`;
+  const thirtyCard = `<div class="card">
+        <div class="card-head"><div class="card-title">Next thirty days<small>the shape of the month</small></div><span class="pill">${thirty.length}</span></div>
+        ${rest.length ? rest.slice(0, 10).map((e) => eventRow(e, d.offset, true)).join('') : '<p class="small muted">Nothing else exact in the rest of the month.</p>'}
+        ${all.length > seven.length + 10 ? `<p class="tiny muted" style="margin-top:10px">${all.length - seven.length - 10} more events before the month turns.</p>` : ''}
+      </div>`;
+  const more = '<button class="btn ghost sm" data-view="events">The next twelve months</button>';
+  if (part === 'seven') {
+    return `
+  <section class="db-block">
+    <div class="db-sec-head">
+      <h2>The week ahead</h2>
+      ${more}
+    </div>
+    <div class="db-grid-1">${sevenCard}</div>
+  </section>`;
+  }
+  if (part === 'thirty') {
+    return `
+  <section class="db-block">
+    <div class="db-sec-head">
+      <h2>The month ahead</h2>
+      ${more}
+    </div>
+    <div class="db-grid-1">${thirtyCard}</div>
+  </section>`;
+  }
   return `
   <section class="db-block">
     <div class="db-sec-head">
       <h2>Upcoming cosmic events</h2>
-      <button class="btn ghost sm" data-view="events">The next twelve months</button>
+      ${more}
     </div>
     <div class="db-grid-2">
-      <div class="card">
-        <div class="card-head"><div class="card-title">Next seven days<small>what is actually imminent</small></div><span class="pill">${seven.length}</span></div>
-        ${seven.length ? seven.map((e) => eventRow(e, d.offset)).join('') : '<p class="small muted">Nothing exact lands this week — a stretch of ordinary days.</p>'}
-      </div>
-      <div class="card">
-        <div class="card-head"><div class="card-title">Next thirty days<small>the shape of the month</small></div><span class="pill">${thirty.length}</span></div>
-        ${rest.length ? rest.slice(0, 10).map((e) => eventRow(e, d.offset, true)).join('') : '<p class="small muted">See the seven-day list for everything in range.</p>'}
-        ${all.length > seven.length + 10 ? `<p class="tiny muted" style="margin-top:10px">${all.length - seven.length - 10} more events before the month turns.</p>` : ''}
-      </div>
+      ${sevenCard}
+      ${thirtyCard}
     </div>
   </section>`;
 }
@@ -373,21 +397,13 @@ function eventsSection(d) {
 /* ------------------------------------------------------------------ */
 /* E. personal cycle                                                  */
 /* ------------------------------------------------------------------ */
-function cycleSection(d) {
-  const c = d.cycles;
+function nineYearCard(c) {
   const nums = [
     ['Personal year', c.personalYear, c.year.title],
     ['Personal month', c.personalMonth, c.month.title],
     ['Personal day', c.personalDay, c.day.title],
   ];
-  return `
-  <section class="db-block">
-    <div class="db-sec-head">
-      <h2>Personal cycle</h2>
-      <span class="db-sec-note">your numbers and your longer arcs</span>
-    </div>
-    <div class="db-grid-2">
-      <div class="card">
+  return `<div class="card">
         <div class="card-head"><div class="card-title">The nine-year cycle<small>year ${c.cycleYear} of 9</small></div><span class="pill gold">${c.year.title}</span></div>
         <div class="db-cycle-nums">
           ${nums.map(([label, n, title]) => `<div class="db-cycle-num">
@@ -405,8 +421,11 @@ function cycleSection(d) {
         <div class="db-cycle-next">Year ${c.cycleYear} of 9 · the personal year turns ${esc(c.nineTurn?.date || '')} (${esc(c.nineTurn?.when || '')})</div>
         <p class="db-cycle-line">${esc(c.cycleLine)}</p>
         <p class="small muted" style="margin-top:8px">Personal day ${c.personalDay} — ${esc(c.day.essence)} ${esc(cap(c.day.do[0]))}.</p>
-      </div>
-      <div class="card">
+      </div>`;
+}
+
+function longCyclesCard(c) {
+  return `<div class="card">
         <div class="card-head"><div class="card-title">Astrological cycles<small>age ${c.age} · the long clocks</small></div></div>
         ${c.rows.map((r) => `<div class="db-cycle-row ${r.active ? 'active' : ''}">
           <div class="db-cycle-head"><span>${esc(r.label)}</span><b>${esc(r.headline)}</b></div>
@@ -414,7 +433,40 @@ function cycleSection(d) {
           <div class="db-cycle-next">${esc(r.next)}</div>
           <p>${esc(r.detail)}</p>
         </div>`).join('')}
-      </div>
+      </div>`;
+}
+
+function cycleSection(d, part = 'all') {
+  const c = d.cycles;
+  if (part === 'nine') {
+    return `
+  <section class="db-block">
+    <div class="db-sec-head">
+      <h2>Personal numbers</h2>
+      <span class="db-sec-note">your year, month and day</span>
+    </div>
+    <div class="db-grid-1">${nineYearCard(c)}</div>
+  </section>`;
+  }
+  if (part === 'long') {
+    return `
+  <section class="db-block">
+    <div class="db-sec-head">
+      <h2>Astrological cycles</h2>
+      <span class="db-sec-note">age ${c.age} · the long clocks</span>
+    </div>
+    <div class="db-grid-1">${longCyclesCard(c)}</div>
+  </section>`;
+  }
+  return `
+  <section class="db-block">
+    <div class="db-sec-head">
+      <h2>Personal cycle</h2>
+      <span class="db-sec-note">your numbers and your longer arcs</span>
+    </div>
+    <div class="db-grid-2">
+      ${nineYearCard(c)}
+      ${longCyclesCard(c)}
     </div>
   </section>`;
 }
@@ -426,10 +478,10 @@ function cycleSection(d) {
    one theme per page, with the pager pinned above the content. */
 /* Each page has a slug, so `#transits` links and refreshes land on it. */
 export const PAGES = [
-  { slug: 'today', label: 'Today', note: 'the colour of the day and the sky behind it' },
-  { slug: 'transits', label: 'Transits', note: 'what the sky is doing to your natal chart' },
+  { slug: 'today', label: 'Today', note: 'the colour of the day and your own numbers' },
+  { slug: 'transits', label: 'Transits', note: 'the sky against your chart, and the week ahead' },
   { slug: 'guidance', label: 'Guidance', note: 'what each life area should do, and when' },
-  { slug: 'timing', label: 'Timing', note: 'what is coming, and the clocks you are inside' },
+  { slug: 'timing', label: 'Timing', note: 'the month ahead and the clocks you are inside' },
 ];
 
 function pager(page) {
@@ -458,12 +510,14 @@ export function dashboardView(state, { onUpdate } = {}) {
   const d = dashboardFor(state);
   const windows = recommendationWindows(state, onUpdate);
   const name = state.profile.name ? state.profile.name.split(' ')[0] : 'you';
+  const caveat = `<p class="db-caveat">Everything in this dashboard is computed from the ephemeris for ${esc(state.profile.place || 'your place')} on ${esc(d.dateLabel.toLowerCase())}: the Moon's sign, phase and void-of-course hours; every transiting planet's contact with your natal points; the house each planet is crossing; and your personal numbers. A colour is a summary, not a command — the detailed readings live in the Calendar, Analysis and Best dates pages.</p>`;
   const bodies = [
-    () => overviewSection(d),
-    () => alertsSection(d),
-    () => recommendationsSection(d, windows),
-    () => eventsSection(d) + cycleSection(d),
+    () => overviewSection(d) + cycleSection(d, 'nine'),
+    () => alertsSection(d) + eventsSection(d, 'seven'),
+    () => recommendationsSection(d, windows) + caveat,
+    () => eventsSection(d, 'thirty') + cycleSection(d, 'long'),
   ];
+
   const page = Math.max(0, Math.min(bodies.length - 1, Number(state.dbPage) || 0));
   return `
   <div class="db-head">
@@ -480,7 +534,5 @@ export function dashboardView(state, { onUpdate } = {}) {
 
   ${pager(page)}
 
-  ${bodies[page]()}
-
-  ${page === bodies.length - 1 ? `<p class="db-caveat">Everything on this page is computed from the ephemeris for ${esc(state.profile.place || 'your place')} on ${esc(d.dateLabel.toLowerCase())}: the Moon's sign, phase and void-of-course hours; every transiting planet's contact with your natal points; the house each planet is crossing; and your personal numbers. A colour is a summary, not a command — the detailed readings live in the Calendar, Analysis and Best dates pages.</p>` : ''}`;
+  ${bodies[page]()}`;
 }
