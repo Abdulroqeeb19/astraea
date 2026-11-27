@@ -1101,7 +1101,7 @@ function castProfile(next) {
   // A cast — first or re-cast — always lands on the personal dashboard.
   state.view = 'today';
   state.dbPage = 0;
-  syncPageHash(0);
+  replacePageHash(0);
   if (!changed) {
     render({ scroll: false });
     return;
@@ -1176,20 +1176,33 @@ function pageFromHash() {
   return DB_PAGES.findIndex((p) => p.slug === slug);
 }
 
-function syncPageHash(i) {
+const pageUrl = (i) => {
   const page = DB_PAGES[i];
   const { pathname, search } = window.location;
-  window.history.replaceState(null, '', page ? `#${page.slug}` : pathname + search);
+  return page ? `#${page.slug}` : pathname + search;
+};
+
+/* Paging pushes a history entry, so Back and Forward walk the dashboard pages. */
+function pushPageHash(i) {
+  window.history.pushState(null, '', pageUrl(i));
 }
 
-/* Back/forward or a hand-edited hash lands on that page. */
-window.addEventListener('hashchange', () => {
-  const i = pageFromHash();
-  if (i < 0) return;
+/* Used when the page is reset rather than chosen — no extra history entry. */
+function replacePageHash(i) {
+  window.history.replaceState(null, '', pageUrl(i));
+}
+
+/* Back/forward or a hand-edited hash lands on that page. Popstate covers
+   pushed entries; hashchange covers typed hashes and older browsers. */
+function pageFromHistory() {
+  const i = Math.max(0, pageFromHash());
+  if (i === state.dbPage && state.view === 'today') return;
   state.view = 'today';
   state.dbPage = i;
   render();
-});
+}
+window.addEventListener('popstate', pageFromHistory);
+window.addEventListener('hashchange', pageFromHistory);
 
 /* The header is sticky, so the pager sits under its measured height. */
 function measureTopbar() {
@@ -1204,9 +1217,13 @@ document.addEventListener('click', (e) => {
 
   if (t.dataset.dbpage !== undefined) {
     e.preventDefault();
-    state.dbPage = Math.max(0, Number(t.dataset.dbpage) || 0);
-    syncPageHash(state.dbPage);
-    render();
+    const next = Math.max(0, Number(t.dataset.dbpage) || 0);
+    if (next !== state.dbPage || state.view !== 'today') {
+      state.view = 'today';
+      state.dbPage = next;
+      pushPageHash(next);
+      render();
+    }
     return;
   }
   if (t.dataset.an) {
