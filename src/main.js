@@ -7,9 +7,7 @@ import {
   MOON_PHASES, ordinal, ELEMENT_TEXT, MODALITY_TEXT, WEEKDAY_RULER,
 } from './data/content.js';
 import { dignityReport } from './astro/dignity.js';
-import { analysisView } from './ui/analysis.js';
 import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
-import { vocationView } from './ui/vocation.js';
 import { electionView, wireElection, defaultElection } from './ui/election.js';
 import { renderWheel, moonDisc } from './ui/wheel.js';
 import { searchPlaces } from './ui/place-search.js';
@@ -46,7 +44,7 @@ const state = {
   sky: null,
   view: 'today',
   liveOffset: null,
-  dashboard: null,
+  dashboardPages: null,
   vocation: null,
   vocationSub: 'financial',
   cursor: null,
@@ -172,7 +170,7 @@ function compute() {
   });
   const liveOff = liveOffsetFor(profile);
   state.liveOffset = liveOff;
-  state.dashboard = null;
+  state.dashboardPages = null;
   state.vocation = null;
   state.sky = F.currentSky(state.natal, new Date(), liveOff, state.num);
   const today = localNow(liveOff);
@@ -1122,6 +1120,32 @@ function closeModal() {
 }
 
 /* ------------------------------------------------------------------ */
+/* deferred views                                                      */
+/* ------------------------------------------------------------------ */
+/* The dashboard is the landing page, so the two view engines it never shows
+   are fetched when their tab is opened instead of holding up the first paint. */
+const lazyView = {
+  analysis: () => import('./ui/analysis.js'),
+  vocation: () => import('./ui/vocation.js'),
+};
+const lazyState = new Map(); // view -> module, or 'loading'
+
+/** True once the module is in memory; starts the fetch when it is not. */
+function viewReady(view) {
+  const loader = lazyView[view];
+  if (!loader) return true;
+  const state_ = lazyState.get(view);
+  if (state_ && state_ !== 'loading') return true;
+  if (state_ === 'loading') return false;
+  lazyState.set(view, 'loading');
+  loader().then((mod) => {
+    lazyState.set(view, mod);
+    if (state.view === view) render({ scroll: false });
+  }).catch(() => lazyState.delete(view));
+  return false;
+}
+
+/* ------------------------------------------------------------------ */
 /* render                                                              */
 /* ------------------------------------------------------------------ */
 function render({ scroll = true } = {}) {
@@ -1137,12 +1161,22 @@ function render({ scroll = true } = {}) {
     window.scrollTo(0, 0);
     return;
   }
+  if (!viewReady(state.view)) {
+    app.innerHTML = header() + `<main>
+      <div class="loading" role="status" aria-live="polite">
+        <span class="spinner"></span>
+        <span>Opening ${esc(state.view)}...</span>
+      </div>
+    </main>`;
+    window.scrollTo(0, scroll ? 0 : window.scrollY);
+    return;
+  }
   state.journal = entriesFor(state.profile);
   const body = {
     today: () => dashboardView(state, { onUpdate: () => render({ scroll: false }) }),
     chart: renderChart,
-    analysis: () => analysisView(state.natal, state.sky, state.analysis),
-    vocation: () => vocationView(state),
+    analysis: () => lazyState.get('analysis').analysisView(state.natal, state.sky, state.analysis),
+    vocation: () => lazyState.get('vocation').vocationView(state),
     calendar: renderCalendar,
     events: renderEvents,
     election: () => electionView(state),

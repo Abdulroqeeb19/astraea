@@ -18,19 +18,25 @@ const isPhone = () => !!(typeof window !== 'undefined' && window.matchMedia
 const WINDOW_MIN = 55;
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-function dashboardFor(state) {
+/* Each page builds only the sections it shows. The four pages are kept, so
+   stepping Back and Forward through the pager does not recompute them. */
+function dashboardFor(state, page = 0) {
   const offset = Number.isFinite(state.liveOffset) ? state.liveOffset : Number(state.profile.offset);
   const p = state.profile;
   const key = [p.date, p.time, p.lat, p.lon, p.name, p.houseSystem, offset, new Date().toDateString()].join('|');
-  if (state.dashboard && state.dashboard.key === key) return state.dashboard.data;
+  if (!state.dashboardPages || state.dashboardPages.key !== key) {
+    state.dashboardPages = { key, pages: new Map() };
+  }
+  const hit = state.dashboardPages.pages.get(page);
+  if (hit) return hit;
   const data = buildDashboard({
     natal: state.natal,
     sky: state.sky,
     num: state.num,
     offset,
     now: new Date(),
-  });
-  state.dashboard = { key, data };
+  }, page);
+  state.dashboardPages.pages.set(page, data);
   return data;
 }
 
@@ -519,8 +525,11 @@ function pager(page) {
 }
 
 export function dashboardView(state, { onUpdate } = {}) {
-  const d = dashboardFor(state);
-  const windows = recommendationWindows(state, onUpdate);
+  const page = Math.max(0, Math.min(3, Number(state.dbPage) || 0));
+  const d = dashboardFor(state, page);
+  // The seven-day scan behind the window rows is only shown on Guidance, so it
+  // starts when that page opens rather than on every dashboard paint.
+  const windows = page === 2 ? recommendationWindows(state, onUpdate) : null;
   const name = state.profile.name ? state.profile.name.split(' ')[0] : 'you';
   const caveat = `<p class="db-caveat">Everything in this dashboard is computed from the ephemeris for ${esc(state.profile.place || 'your place')} on ${esc(d.dateLabel.toLowerCase())}: the Moon\'s sign, phase and void-of-course hours; every transiting planet\'s contact with your natal points; the house each planet is crossing; and your personal numbers. A colour is a summary, not a command - the detailed readings live in the Calendar, Analysis and Best dates pages.</p>`;
   const bodies = [
@@ -530,7 +539,6 @@ export function dashboardView(state, { onUpdate } = {}) {
     () => eventsSection(d, 'thirty') + cycleSection(d, 'long'),
   ];
 
-  const page = Math.max(0, Math.min(bodies.length - 1, Number(state.dbPage) || 0));
   return `
   <div class="db-head">
     <div>

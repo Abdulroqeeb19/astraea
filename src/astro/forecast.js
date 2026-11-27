@@ -769,9 +769,21 @@ export function currentSky(natal, now, offset, num) {
   const day = analyseDay(natal, new Date(localNow.getFullYear(), localNow.getMonth(), localNow.getDate(), 12), offset, num, dayCtx);
   const hits = transitsToNatal(natal, trans, 2.4).sort((a, b) => b.strength - a.strength).slice(0, 4);
 
-  return {
+  const sky = {
     trans, mp, phase, moonSign, moonHouse, voc, ingress, day, hits,
     retro: BODIES.filter((b) => trans[b].retro),
-    eclipse: collectEclipses(natal, now, offset, 6)[0],
   };
+  // The next eclipse is only read on the Chart page, so don't pay for the
+  // six-month search on every boot. Memoise on first access instead.
+  let eclipseCache;
+  Object.defineProperty(sky, 'eclipse', {
+    enumerable: true,
+    get() {
+      if (eclipseCache === undefined) {
+        eclipseCache = collectEclipses(natal, now, offset, 6)[0] || null;
+      }
+      return eclipseCache;
+    },
+  });
+  return sky;
 }

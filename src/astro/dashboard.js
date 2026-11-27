@@ -634,7 +634,8 @@ const SATURN_MILESTONES = [
   { angle: 360, name: 'Saturn return' },
 ];
 
-export function personalCycles(natal, num, sky, now, offset) {
+export function personalCycles(natal, num, sky, now, offset, options = {}) {
+  const includeRows = options.rows !== false;
   const age = (now - natal.dateUTC) / (365.2425 * DAY);
   const py = num.personalYear;
   const cycleYear = ((py - 1) % 9) + 1;
@@ -709,23 +710,23 @@ export function personalCycles(natal, num, sky, now, offset) {
 
   const saturnTarget = norm360(natalSaturn.lon + saturnNext.angle);
   const saturnSeed = meanYears(saturnYears);
-  const saturnCross = seeded(separationFrom('Saturn', saturnTarget), saturnSeed, 420, 10);
-  const saturnDate = saturnCross || new Date(saturnSeed);
+  const saturnCross = includeRows ? seeded(separationFrom('Saturn', saturnTarget), saturnSeed, 420, 10) : null;
+  const saturnDate = includeRows ? (saturnCross || new Date(saturnSeed)) : null;
 
   const jupSeed = meanYears(jupToReturn);
-  const jupCross = seeded(separationFrom('Jupiter', natalJupiter.lon), jupSeed, 300, 5);
-  const jupReturnDate = jupCross || new Date(jupSeed);
+  const jupCross = includeRows ? seeded(separationFrom('Jupiter', natalJupiter.lon), jupSeed, 300, 5) : null;
+  const jupReturnDate = includeRows ? (jupCross || new Date(jupSeed)) : null;
 
   const nodeSeed = meanYears(nodeYears);
-  const nodeCross = seeded((ms) => norm180(norm360(meanNode(new Date(ms)).north - norm360(natalNode.lon))), nodeSeed, 420, 10);
-  const nodeReturnDate = nodeCross || new Date(nodeSeed);
+  const nodeCross = includeRows ? seeded((ms) => norm180(norm360(meanNode(new Date(ms)).north - norm360(natalNode.lon))), nodeSeed, 420, 10) : null;
+  const nodeReturnDate = includeRows ? (nodeCross || new Date(nodeSeed)) : null;
 
-  const jupDays = (jupReturnDate - now) / DAY;
-  const nodeDays = (nodeReturnDate - now) / DAY;
+  const jupDays = includeRows ? (jupReturnDate - now) / DAY : 0;
+  const nodeDays = includeRows ? (nodeReturnDate - now) / DAY : 0;
   const approx = (crossed) => (crossed ? '' : ' | approximate');
   const nodeProgress = ((age % 18.6) + 18.6) % 18.6 / 18.6;
 
-  const rows = [
+  const rows = includeRows ? [
     {
       label: 'Solar year',
       headline: `Month ${solarMonth} of 12`,
@@ -758,9 +759,9 @@ export function personalCycles(natal, num, sky, now, offset) {
       progress: nodeProgress,
       next: `Nodal return ${fmtDay(nodeReturnDate)} - ${until(nodeReturnDate)}${approx(nodeCross)}`,
     },
-  ];
+  ] : [];
 
-  if (Math.abs(age - 50.8) <= 2) {
+  if (includeRows && Math.abs(age - 50.8) <= 2) {
     rows.push({
       label: 'Chiron return',
       headline: 'The 50-year turn',
@@ -768,7 +769,7 @@ export function personalCycles(natal, num, sky, now, offset) {
       active: true,
     });
   }
-  if (Math.abs(age - 41) <= 1.5) {
+  if (includeRows && Math.abs(age - 41) <= 1.5) {
     rows.push({
       label: 'Uranus opposition',
       headline: 'The midlife square',
@@ -797,54 +798,47 @@ export function personalCycles(natal, num, sky, now, offset) {
 /* ------------------------------------------------------------------ */
 /* the whole dashboard                                                */
 /* ------------------------------------------------------------------ */
-export function buildDashboard({ natal, sky, num, offset, now = new Date() }) {
+export function buildDashboard({ natal, sky, num, offset, now = new Date() }, page = null) {
+  const all = page === null;
+  const needOverview = all || page === 0 || page === 2;
+  const needAlerts = all || page === 1;
+  const needRecommendations = all || page === 2;
+  const needEvents = all || page === 1 || page === 3;
+  const needCycles = all || page === 0 || page === 3;
+  const needCyclesLong = all || page === 3;
+
   const todayLocal = new Date(now.getTime() + offset * HOUR);
   const dateLocal = new Date(todayLocal.getUTCFullYear(), todayLocal.getUTCMonth(), todayLocal.getUTCDate(), 12);
-  const month = buildMonth(natal, dateLocal.getFullYear(), dateLocal.getMonth(), offset, num);
-  const today = month.days.find((d) => d.iso === isoDay(dateLocal)) || month.days[month.days.length - 1];
+
+  let month = null;
+  let today = null;
+  if (needOverview || needRecommendations) {
+    month = buildMonth(natal, dateLocal.getFullYear(), dateLocal.getMonth(), offset, num);
+    today = month.days.find((d) => d.iso === isoDay(dateLocal)) || month.days[month.days.length - 1];
+  }
 
   const phase = sky.phase;
-  const strongest = strongestInfluence(sky);
   const trans = sky.trans;
 
-  const retro = sky.retro.map((body) => ({
-    body,
-    glyph: PLANETS[body]?.glyph || 'Rx',
-    sign: SIGNS[signIndex(trans[body].lon)].name,
-    deg: fmtDeg(trans[body].lon),
-  }));
-
-  const aspects = [
-    ...(sky.day.skyNotes || []).map((n) => ({ label: n.label, tone: n.tone, orb: n.orb, scope: 'sky' })),
-    ...(sky.hits || []).slice(0, 3).map((h) => ({
-      label: `${h.transit} ${h.aspect.name.toLowerCase()} your ${bodyName(h.natalPoint)}`,
-      tone: h.aspect.tone,
-      orb: h.orb,
-      scope: 'personal',
-    })),
-  ].slice(0, 5);
-
-  const alerts = {
-    active: (sky.hits || []).map((h) => {
-      const ends = orbClosesAt(natal, h, trans, now);
-      return {
-        ...h,
-        label: `${h.transit} ${h.aspect.name.toLowerCase()} your natal ${bodyName(h.natalPoint)}`,
-        phase: h.applying ? 'applying' : 'separating',
-        ends: ends ? { date: fmtShortDate(ends), when: shortWait(ends, now) } : null,
-      };
-    }),
-    exact: upcomingExactAspects(natal, now, 45, 6),
-    stations: stationsSoon(now, 45),
-    houses: houseActivations(natal, trans, now, 45),
-  };
-
-  return {
-    date: dateLocal,
-    dateLabel: fmtLongDate(dateLocal),
-    offset,
-    today,
-    overview: {
+  let overview;
+  if (needOverview) {
+    const strongest = strongestInfluence(sky);
+    const retro = sky.retro.map((body) => ({
+      body,
+      glyph: PLANETS[body]?.glyph || 'Rx',
+      sign: SIGNS[signIndex(trans[body].lon)].name,
+      deg: fmtDeg(trans[body].lon),
+    }));
+    const aspects = [
+      ...(sky.day.skyNotes || []).map((n) => ({ label: n.label, tone: n.tone, orb: n.orb, scope: 'sky' })),
+      ...(sky.hits || []).slice(0, 3).map((h) => ({
+        label: `${h.transit} ${h.aspect.name.toLowerCase()} your ${bodyName(h.natalPoint)}`,
+        tone: h.aspect.tone,
+        orb: h.orb,
+        scope: 'personal',
+      })),
+    ].slice(0, 5);
+    overview = {
       score: today.score,
       color: today.color,
       label: today.label,
@@ -869,11 +863,52 @@ export function buildDashboard({ natal, sky, num, offset, now = new Date() }) {
       },
       retro,
       aspects,
-    },
+    };
+  }
+
+  let alerts;
+  if (needAlerts) {
+    alerts = {
+      active: (sky.hits || []).map((h) => {
+        const ends = orbClosesAt(natal, h, trans, now);
+        return {
+          ...h,
+          label: `${h.transit} ${h.aspect.name.toLowerCase()} your natal ${bodyName(h.natalPoint)}`,
+          phase: h.applying ? 'applying' : 'separating',
+          ends: ends ? { date: fmtShortDate(ends), when: shortWait(ends, now) } : null,
+        };
+      }),
+      exact: upcomingExactAspects(natal, now, 45, 6),
+      stations: stationsSoon(now, 45),
+      houses: houseActivations(natal, trans, now, 45),
+    };
+  }
+
+  let recommendations;
+  if (needRecommendations) {
+    recommendations = recommend(natal, trans, sky, today);
+  }
+
+  let events;
+  if (needEvents) {
+    events = upcomingEvents(natal, now, offset, 30);
+  }
+
+  let cycles;
+  if (needCycles) {
+    cycles = personalCycles(natal, num, sky, now, offset, { rows: needCyclesLong });
+  }
+
+  return {
+    date: dateLocal,
+    dateLabel: fmtLongDate(dateLocal),
+    offset,
+    today,
+    overview,
     alerts,
-    recommendations: recommend(natal, trans, sky, today),
-    events: upcomingEvents(natal, now, offset, 30),
-    cycles: personalCycles(natal, num, sky, now, offset),
+    recommendations,
+    events,
+    cycles,
   };
 }
 
