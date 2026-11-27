@@ -210,7 +210,7 @@ function header() {
         </span>
       </a>
       <nav class="tabs">
-        ${[['today', 'Today'], ['chart', 'Chart'], ['analysis', 'Analysis'], ['vocation', 'Money & work'], ['calendar', 'Calendar'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['journal', 'Journal']]
+        ${[['today', 'Dashboard'], ['chart', 'Chart'], ['analysis', 'Analysis'], ['vocation', 'Money & work'], ['calendar', 'Calendar'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['journal', 'Journal']]
           .map(([k, label]) => `<button class="tab ${state.view === k ? 'active' : ''}" data-view="${k}">${label}</button>`).join('')}
       </nav>
       <div class="topbar-right">
@@ -1097,6 +1097,8 @@ function castProfile(next) {
   saveProfile();
   closeModal();
   state.nextMonth = null;
+  // A cast — first or re-cast — always lands on the personal dashboard.
+  state.view = 'today';
   if (!changed) {
     render({ scroll: false });
     return;
@@ -1105,9 +1107,6 @@ function castProfile(next) {
   render({ scroll: false });
   setTimeout(() => {
     compute();
-    // Calendar and Sky events show the twelve-month sweep, so build it behind the
-    // loader rather than freezing the freshly painted page half a second later.
-    if (state.view === 'calendar' || state.view === 'events') getEvents();
     state.casting = null;
     render({ scroll: false });
   }, 16);
