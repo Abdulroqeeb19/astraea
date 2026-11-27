@@ -14,14 +14,14 @@ const ASK = {
   red: 'Red said withhold, do not launch. Did it hold?',
 };
 const YES = {
-  green: 'Yes — it delivered',
-  yellow: 'Yes — mixed as marked',
-  red: 'Yes — it held',
+  green: 'Yes - it delivered',
+  yellow: 'Yes - mixed as marked',
+  red: 'Yes - it held',
 };
 const NO = {
-  green: 'No — it fizzled',
-  yellow: 'No — clear, or blocked',
-  red: 'No — it went through',
+  green: 'No - it fizzled',
+  yellow: 'No - clear, or blocked',
+  red: 'No - it went through',
 };
 
 /* ------------------------------------------------------------------ */
@@ -104,7 +104,7 @@ export function summarise(entries) {
   return out;
 }
 
-const pct = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
+const pct = (v) => (v == null ? '-' : `${Math.round(v * 100)}%`);
 const dateLabel = (iso) => {
   const [y, m, d] = iso.split('-').map(Number);
   return `${d} ${MONTHS_SHORT[m - 1]} ${y}`;
@@ -139,7 +139,7 @@ export function journalCard(day, entry, canMark) {
     data-iso="${esc(day.iso)}" data-color="${esc(color)}" data-score="${day.score}" data-label="${esc(LABEL[color])}">
     <div class="card-head">
       <div class="card-title">Journal<small>did the day play out?</small></div>
-      <span class="pill ${pillCls}">${day.score} · ${esc(LABEL[color])}</span>
+      <span class="pill ${pillCls}">${day.score} | ${esc(LABEL[color])}</span>
     </div>
     ${body}
   </div>`;
@@ -184,11 +184,11 @@ export function journalView(profile, entries) {
 
   if (!list.length) {
     return `
-    <p class="eyebrow">Journal · evidence</p>
+    <p class="eyebrow">Journal | evidence</p>
     <h1 style="margin-bottom:8px">Does the method hold?</h1>
     <p class="muted" style="max-width:720px;margin-bottom:22px">Every green, fairy and red day can be marked once it is over. This page is the running tally: how often the colour was right, by colour, for this chart.</p>
     <div class="card journal-empty">
-      <div class="journal-empty-mark">◈</div>
+      <div class="journal-empty-mark"></div>
       <h3>Nothing marked yet</h3>
       <p class="small muted">Open the Calendar, pick a day that has already passed, and answer one question in the Journal card. Seven markings is about where the numbers start to mean something.</p>
       <button class="btn primary" data-view="calendar">Go to the calendar</button>
@@ -201,16 +201,16 @@ export function journalView(profile, entries) {
     return `<div class="journal-bar">
       <span class="jb-name ${c}">${LABEL[c]}</span>
       <span class="jb-track"><i class="${c}" style="width:${b.marked ? Math.max(3, w) : 0}%"></i></span>
-      <span class="jb-value">${b.marked ? `${b.hits} / ${b.marked} · ${pct(b.rate)}` : 'not marked'}</span>
+      <span class="jb-value">${b.marked ? `${b.hits} / ${b.marked} | ${pct(b.rate)}` : 'not marked'}</span>
     </div>`;
   }).join('');
 
   const rowsHtml = list.map((e) => `
     <div class="journal-row">
       <span class="jr-date">${dateLabel(e.iso)}</span>
-      <span class="pill ${e.color === 'green' ? 'green' : e.color === 'yellow' ? 'amber' : 'red'}">${e.score} · ${LABEL[e.color] || e.color}</span>
+      <span class="pill ${e.color === 'green' ? 'green' : e.color === 'yellow' ? 'amber' : 'red'}">${e.score} | ${LABEL[e.color] || e.color}</span>
       <span class="jr-verdict ${e.verdict === 'played' ? 'hit' : 'miss'}">${e.verdict === 'played' ? 'Played out' : 'Did not'}</span>
-      <span class="jr-note">${esc(e.note || '—')}</span>
+      <span class="jr-note">${esc(e.note || '-')}</span>
       <button type="button" class="linkish" data-journal-forget="${esc(e.iso)}">Remove</button>
     </div>`).join('');
 
@@ -220,9 +220,9 @@ export function journalView(profile, entries) {
     : `${pct(s.rate)} of coloured days went as called`;
 
   return `
-    <p class="eyebrow">Journal · evidence</p>
+    <p class="eyebrow">Journal | evidence</p>
     <h1 style="margin-bottom:8px">Does the method hold?</h1>
-    <p class="muted" style="max-width:720px;margin-bottom:22px">Your own record of whether green delivered, fairy felt thin and red resisted — tallied by colour, for this exact chart. Nothing here is sent anywhere.</p>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Your own record of whether green delivered, fairy felt thin and red resisted - tallied by colour, for this exact chart. Nothing here is sent anywhere.</p>
 
     <div id="journal-view" data-profile="${esc(profileKey(profile))}">
     <div class="card">
@@ -231,7 +231,7 @@ export function journalView(profile, entries) {
         <div>
           <div class="hero-label">${headline}</div>
           <p class="small muted" style="margin-top:6px;max-width:58ch">${thin
-            ? `Keep marking. Under seven days this is anecdote, not evidence — the point is to find out slowly, not to win an argument today.`
+            ? `Keep marking. Under seven days this is anecdote, not evidence - the point is to find out slowly, not to win an argument today.`
             : `Read the breakdown by colour below. A high overall rate can still hide one colour being consistently wrong.`}</p>
         </div>
       </div>
@@ -244,13 +244,13 @@ export function journalView(profile, entries) {
 
     <div class="card" style="margin-top:18px">
       <div class="card-head">
-        <div class="card-title">Every marked day<small>${s.total} ${s.total === 1 ? 'entry' : 'entries'} · newest first</small></div>
+        <div class="card-title">Every marked day<small>${s.total} ${s.total === 1 ? 'entry' : 'entries'} | newest first</small></div>
       </div>
       <div class="journal-rows">${rowsHtml}</div>
     </div>
     </div>
 
-    <p class="tiny muted" style="margin-top:16px;max-width:820px;line-height:1.75">A hit means the day behaved the way its colour said: green delivered, fairy stayed mixed and thin, red resisted and rewarded withholding. Scores are frozen at the moment you marked them, so a later recast cannot rewrite your record. Be as willing to mark a miss as a hit — a journal that only agrees with itself proves nothing.</p>`;
+    <p class="tiny muted" style="margin-top:16px;max-width:820px;line-height:1.75">A hit means the day behaved the way its colour said: green delivered, fairy stayed mixed and thin, red resisted and rewarded withholding. Scores are frozen at the moment you marked them, so a later recast cannot rewrite your record. Be as willing to mark a miss as a hit - a journal that only agrees with itself proves nothing.</p>`;
 }
 
 function toCsv(entries) {

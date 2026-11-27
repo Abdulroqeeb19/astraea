@@ -1,5 +1,5 @@
 /* ============================================================
-   ASTRAEA — Best-date finder (electional)
+   ASTRAEA - Best-date finder (electional)
    The form, the running state, and the result layout: one
    recommended window, three alternatives, and the reasoning.
    ============================================================ */
@@ -39,12 +39,12 @@ function activityGroups(selected) {
 function resultSection(state, natal) {
   const r = state.election.results;
   if (state.election.running) {
-    return `<div class="card el-running"><div class="spinner"></div><p>Reading the sky for every moment in the range…</p></div>`;
+    return `<div class="card el-running"><div class="spinner"></div><p>Reading the sky for every moment in the range...</p></div>`;
   }
   if (!r) {
     return `<div class="card el-empty">
       <p class="el-empty-h">No search yet</p>
-      <p class="muted small">Choose what you are timing and press “Find windows”. The engine builds the chart of each candidate moment at the chosen place — the daily colour on the Calendar is not consulted.</p>
+      <p class="muted small">Choose what you are timing and press "Find windows". The engine builds the chart of each candidate moment at the chosen place - the daily colour on the Calendar is not consulted.</p>
     </div>`;
   }
   if (!r.recommendation) {
@@ -64,13 +64,13 @@ function resultSection(state, natal) {
         </div>
         <span class="el-badge ${toneClass(alt.score)}">${esc(a.suitability)}</span>
       </div>
-      <div class="el-alt-moon">Moon in ${esc(signName(alt.slots[0].moonSign))}${alt.slots[0].voc ? ' · void' : ''} · ${alt.score}/100</div>
+      <div class="el-alt-moon">Moon in ${esc(signName(alt.slots[0].moonSign))}${alt.slots[0].voc ? ' | void' : ''} | ${alt.score}/100</div>
       <p class="el-alt-why">${esc(whyPreferred(best, alt, r.activity))}</p>
     </div>`;
   }).join('');
 
   const fallbackNote = best.fallback
-    ? `<div class="notice" style="margin-bottom:16px">Nothing in the range clears the strict rules. This is the least compromised moment found — read the complications before using it.</div>`
+    ? `<div class="notice" style="margin-bottom:16px">Nothing in the range clears the strict rules. This is the least compromised moment found - read the complications before using it.</div>`
     : '';
 
   return `
@@ -79,7 +79,7 @@ function resultSection(state, natal) {
     <div class="el-hero-main">
       <p class="eyebrow" style="margin-bottom:6px">Recommended for ${esc(r.activity.label.toLowerCase())}</p>
       <h2 class="el-date">${esc(ex.date)}</h2>
-      <p class="el-weekday">${esc(ex.weekday)} · ${esc(r.activity.category)}</p>
+      <p class="el-weekday">${esc(ex.weekday)} | ${esc(r.activity.category)}</p>
       <div class="el-time">${esc(ex.time)} <span>local time at ${esc(state.election.placeLabel || 'the chosen place')}</span></div>
     </div>
     <div class="el-score ${toneClass(best.score)}">
@@ -97,7 +97,7 @@ function resultSection(state, natal) {
     <div class="card el-block">
       <div class="card-title">Ascendant</div>
       <p style="margin-top:10px">${esc(ex.ascendant)}</p>
-      <p class="el-note">Judged from the actual chart of this moment at this place — not from the day’s colour.</p>
+      <p class="el-note">Judged from the actual chart of this moment at this place - not from the day\'s colour.</p>
     </div>
     <div class="card el-block">
       <div class="card-title">Relevant planetary aspects</div>
@@ -122,7 +122,7 @@ function resultSection(state, natal) {
   <h2 class="el-h2">Three alternatives</h2>
   <div class="el-alts">${altCards}</div>
 
-  <p class="el-caveat">${r.days} days and ${r.slots} candidate moments were scored. The ranking is transparent but it is a timing aid, not a guarantee — traditional electional rules, applied consistently.</p>`;
+  <p class="el-caveat">${r.days} days and ${r.slots} candidate moments were scored. The ranking is transparent but it is a timing aid, not a guarantee - traditional electional rules, applied consistently.</p>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -135,12 +135,12 @@ export function electionView(state) {
   return `
   <p class="eyebrow">Electional astrology</p>
   <h1 style="margin-bottom:8px">Find the moment</h1>
-  <p class="muted" style="max-width:780px;margin-bottom:22px">Choose the matter, the place and the range. ASTRAEA builds the chart of every candidate moment where it will actually happen — Ascendant, its ruler, the Moon, the planetary hour, the house of the matter and your own transits — then hands back the best window and three alternatives, with the reasoning.</p>
+  <p class="muted" style="max-width:780px;margin-bottom:22px">Choose the matter, the place and the range. ASTRAEA builds the chart of every candidate moment where it will actually happen - Ascendant, its ruler, the Moon, the planetary hour, the house of the matter and your own transits - then hands back the best window and three alternatives, with the reasoning.</p>
 
   <form class="card el-form" id="el-form" novalidate>
     ${e.fromCalendar ? `<div class="notice el-from-calendar">
       Carried over from the Calendar: <b>${esc(fmtDate(isoToDate(e.fromCalendar) || new Date()))}</b>.
-      Choose the matter, then press “Find windows” — every 20-minute slot is judged on the chart of that moment, not on the day’s colour.
+      Choose the matter, then press "Find windows" - every 20-minute slot is judged on the chart of that moment, not on the day\'s colour.
       <button type="button" class="linkish" data-view="calendar">Back to the calendar</button>
     </div>` : ''}
     <div class="el-form-grid">
@@ -155,7 +155,7 @@ export function electionView(state) {
           aria-expanded="false" aria-controls="el-results" aria-autocomplete="list" placeholder="Where will it happen?">
         <div class="place-results" id="el-results" role="listbox" aria-label="Place results"></div>
         <div class="place-chosen" id="el-chosen" aria-live="polite">
-          ${e.lat != null ? `<span class="place-meta">${e.lat.toFixed(2)}, ${e.lon.toFixed(2)}${e.tz ? ` · ${esc(e.tz)}` : ''}</span>` : '<span class="place-meta">Search for the city — the chart depends on it.</span>'}
+          ${e.lat != null ? `<span class="place-meta">${e.lat.toFixed(2)}, ${e.lon.toFixed(2)}${e.tz ? ` | ${esc(e.tz)}` : ''}</span>` : '<span class="place-meta">Search for the city - the chart depends on it.</span>'}
         </div>
       </div>
 
@@ -198,8 +198,8 @@ export function wireElection(root, { state, onChange }) {
 
   const paintChosen = () => {
     chosenEl.innerHTML = e.lat != null
-      ? `<span class="place-meta">${e.lat.toFixed(2)}, ${e.lon.toFixed(2)}${e.tz ? ` · ${esc(e.tz)}` : ''}</span>`
-      : '<span class="place-meta">Search for the city — the chart depends on it.</span>';
+      ? `<span class="place-meta">${e.lat.toFixed(2)}, ${e.lon.toFixed(2)}${e.tz ? ` | ${esc(e.tz)}` : ''}</span>`
+      : '<span class="place-meta">Search for the city - the chart depends on it.</span>';
   };
 
   input.addEventListener('input', () => {
@@ -213,7 +213,7 @@ export function wireElection(root, { state, onChange }) {
       try {
         items = await searchPlaces(q, { signal: controller.signal });
         if (!items.length) {
-          resultsEl.innerHTML = '<div class="place-item">No match — try a larger nearby city.</div>';
+          resultsEl.innerHTML = '<div class="place-item">No match - try a larger nearby city.</div>';
           resultsEl.classList.add('open');
           return;
         }
@@ -222,7 +222,7 @@ export function wireElection(root, { state, onChange }) {
         resultsEl.classList.add('open');
       } catch (err) {
         if (err.name !== 'AbortError') {
-          resultsEl.innerHTML = '<div class="place-item">Place lookup is unavailable — try again.</div>';
+          resultsEl.innerHTML = '<div class="place-item">Place lookup is unavailable - try again.</div>';
           resultsEl.classList.add('open');
         }
       }
@@ -266,7 +266,7 @@ export function wireElection(root, { state, onChange }) {
     const [fy, fm, fd2] = e.from.split('-').map(Number);
     const [ty, tm, td] = e.to.split('-').map(Number);
     if (!fy || !ty || new Date(ty, tm - 1, td) < new Date(fy, fm - 1, fd2)) {
-      e.error = 'The “to” date must be on or after the “from” date.';
+      e.error = 'The "to" date must be on or after the "from" date.';
       onChange();
       return;
     }

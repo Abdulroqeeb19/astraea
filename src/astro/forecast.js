@@ -25,7 +25,7 @@ export const signGlyph = (lon) => SIGNS[signIndex(lon)].glyph;
 
 export function degString(lon) {
   const { deg, min } = inSignParts(lon);
-  return `${deg}°${String(min).padStart(2, '0')}′`;
+  return `${deg}°${String(min).padStart(2, '0')}'`;
 }
 
 function localNoonUTC(y, m, d, offset) {
@@ -179,8 +179,8 @@ export function colorFor(score) {
 }
 
 export const COLOR_LABEL = {
-  green: { label: 'Favorable', sub: 'green light — attempt, ask, begin' },
-  yellow: { label: 'Fairy', sub: 'thin veil — mixed, proceed with care' },
+  green: { label: 'Favorable', sub: 'green light - attempt, ask, begin' },
+  yellow: { label: 'Fairy', sub: 'thin veil - mixed, proceed with care' },
   red: { label: 'Non-attempt', sub: 'withhold, protect, do not launch' },
 };
 
@@ -202,7 +202,7 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
   const phase = MOON_PHASES[phaseIdx];
   score += PHASE_SCORE[phaseIdx];
   components.phase = PHASE_SCORE[phaseIdx];
-  reasons.push({ text: `${phase.name} — ${phase.reading.split('.')[0].toLowerCase()}.`, delta: PHASE_SCORE[phaseIdx] });
+  reasons.push({ text: `${phase.name} - ${phase.reading.split('.')[0].toLowerCase()}.`, delta: PHASE_SCORE[phaseIdx] });
 
   /* --- moon sign / element --- */
   const moonSign = signIndex(trans.Moon.lon);
@@ -213,7 +213,7 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
   components.element = elementDelta;
   if (Math.abs(elementDelta) >= 2) {
     reasons.push({
-      text: `Moon in ${SIGNS[moonSign].name} — ${rel === 'same' || rel === 'friendly' ? 'resonant' : 'friction'} with your ${SIGNS[natalSunSign].element} Sun.`,
+      text: `Moon in ${SIGNS[moonSign].name} - ${rel === 'same' || rel === 'friendly' ? 'resonant' : 'friction'} with your ${SIGNS[natalSunSign].element} Sun.`,
       delta: elementDelta,
     });
   }
@@ -223,7 +223,7 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
   const houseDelta = MOON_HOUSE_SCORE[moonHouse - 1];
   score += houseDelta;
   components.house = houseDelta;
-  reasons.push({ text: `Moon crosses your ${ordinal(moonHouse)} house — ${HOUSES[moonHouse - 1].theme}.`, delta: houseDelta });
+  reasons.push({ text: `Moon crosses your ${ordinal(moonHouse)} house - ${HOUSES[moonHouse - 1].theme}.`, delta: houseDelta });
 
   /* --- void of course --- */
   const dayStart = new Date(Date.UTC(y, m, d) - offset * HOUR);
@@ -235,7 +235,7 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
   if (vocPenalty < -1) {
     score += vocPenalty;
     reasons.push({
-      text: `Moon void of course for ${Math.round(vocPct * 100)}% of the day — decisions made now tend not to hold.`,
+      text: `Moon void of course for ${Math.round(vocPct * 100)}% of the day - decisions made now tend not to hold.`,
       delta: vocPenalty,
     });
   }
@@ -250,7 +250,7 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
     moonDelta += mag;
     if (Math.abs(mag) > 1.3) {
       reasons.push({
-        text: `Luna ${hit.aspect.name.toLowerCase()} natal ${hit.natalPoint} — ${hit.aspect.tone === 'easy' ? 'a small current running your way' : 'a mood that needs managing'}.`,
+        text: `Luna ${hit.aspect.name.toLowerCase()} natal ${hit.natalPoint} - ${hit.aspect.tone === 'easy' ? 'a small current running your way' : 'a mood that needs managing'}.`,
         delta: mag,
       });
     }
@@ -277,9 +277,9 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
     const tk = PLANETS[hit.transit]?.keyword ?? hit.transit;
     const pk = PLANETS[hit.natalPoint]?.keyword ?? hit.natalPoint.toLowerCase();
     const line = hit.aspect.tone === 'easy'
-      ? `${tk} opens ${pk} — a door that is genuinely open`
+      ? `${tk} opens ${pk} - a door that is genuinely open`
       : hit.aspect.tone === 'hard'
-        ? `${tk} presses on ${pk} — the pressure point of the day`
+        ? `${tk} presses on ${pk} - the pressure point of the day`
         : `${tk} asks ${pk} to adjust`;
     reasons.push({
       text: `Transiting ${hit.transit} ${hit.aspect.name.toLowerCase()} your natal ${hit.natalPoint} (${hit.orb.toFixed(1)}° orb): ${line}.`,
@@ -287,18 +287,18 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
     });
   }
 
-  /* --- retrogrades & stations --- */
+  /* --- retrogrades and stations --- */
   const retroBodies = BODIES.filter((b) => trans[b].retro);
   if (trans.Mercury.retro) {
     score -= 3.5;
     components.retro -= 3.5;
-    reasons.push({ text: 'Mercury retrograde — paperwork, launches and verbal agreements are unreliable.', delta: -3.5 });
+    reasons.push({ text: 'Mercury retrograde - paperwork, launches and verbal agreements are unreliable.', delta: -3.5 });
   }
   const stations = retroBodies.filter((b) => b !== 'Mercury' && Math.abs(trans[b].speed) < (b === 'Chiron' ? 0.02 : 0.03));
   if (stations.length) {
     score -= 2.5;
     components.retro -= 2.5;
-    reasons.push({ text: `${stations.join(' & ')} stationary — a turning point with no clarity yet.`, delta: -2.5 });
+    reasons.push({ text: `${stations.join(' and ')} stationary - a turning point with no clarity yet.`, delta: -2.5 });
   }
 
   /* --- eclipse window --- */
@@ -310,14 +310,14 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
     components.eclipse -= ecl.type === 'solar' ? 16 : 12;
     eclipseNote = ecl;
     reasons.push({
-      text: `${ecl.type === 'solar' ? 'Solar' : 'Lunar'} eclipse in ${SIGNS[ecl.sign].name} — a fated reset; do not force outcomes.`,
+      text: `${ecl.type === 'solar' ? 'Solar' : 'Lunar'} eclipse in ${SIGNS[ecl.sign].name} - a fated reset; do not force outcomes.`,
       delta: ecl.type === 'solar' ? -16 : -12,
     });
   } else if (eclipseIndex.get(`near-${key}`)) {
     score -= 4;
     components.eclipse -= 4;
     eclipseNote = eclipseIndex.get(`near-${key}`);
-    reasons.push({ text: `Eclipse shadow — within two days of the ${eclipseNote.type} eclipse.`, delta: -4 });
+    reasons.push({ text: `Eclipse shadow - within two days of the ${eclipseNote.type} eclipse.`, delta: -4 });
   }
 
   /* --- weekday ruler --- */
@@ -339,7 +339,7 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
     components.numerology = delta;
     if (Math.abs(delta) >= 1) {
       reasons.push({
-        text: `Personal day ${numInfo.personalDay} — ${numInfo.meaning.title}: ${numInfo.meaning.essence}`,
+        text: `Personal day ${numInfo.personalDay} - ${numInfo.meaning.title}: ${numInfo.meaning.essence}`,
         delta,
       });
     }
@@ -369,7 +369,7 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
   const topMoon = moonHits.slice().sort((a, b) => b.strength - a.strength)[0];
   if (topMoon) {
     const p = PLANETS[topMoon.natalPoint] || PLANETS.Moon;
-    if (topMoon.aspect.tone === 'easy') doList.push(`Lean on ${p.keyword} — the Moon is cooperating with your ${topMoon.natalPoint}`);
+    if (topMoon.aspect.tone === 'easy') doList.push(`Lean on ${p.keyword} - the Moon is cooperating with your ${topMoon.natalPoint}`);
     else if (topMoon.aspect.tone === 'hard') dontList.push(`Expect a pull around ${p.keyword}; respond, do not react`);
   }
   if (trans.Mercury.retro) dontList.push('Sign nothing you cannot renegotiate; back up the work');
@@ -435,7 +435,7 @@ export function buildMonth(natal, year, month, offset, num) {
     info.badges = [];
     const ingress = ctx.ingresses.find((i) => i.time >= new Date(Date.UTC(year, month, d) - offset * HOUR)
       && i.time < new Date(Date.UTC(year, month, d + 1) - offset * HOUR));
-    if (ingress) info.badges.push({ glyph: '☽\uFE0E→', label: `Moon enters ${SIGNS[ingress.sign].name}` });
+    if (ingress) info.badges.push({ glyph: '☽', label: `Moon enters ${SIGNS[ingress.sign].name}` });
     for (const ev of dayPhases(local, offset)) {
       info.badges.push({ glyph: ev.glyph, label: ev.label });
     }
@@ -501,9 +501,9 @@ function dayPhases(dateLocal, offset) {
   const end = new Date(start.getTime() + DAY);
   const targets = [
     { angle: 0, glyph: '●', label: 'New Moon' },
-    { angle: 90, glyph: '◐\uFE0E', label: 'First Quarter' },
+    { angle: 90, glyph: '◐', label: 'First Quarter' },
     { angle: 180, glyph: '○', label: 'Full Moon' },
-    { angle: 270, glyph: '◑\uFE0E', label: 'Last Quarter' },
+    { angle: 270, glyph: '◑', label: 'Last Quarter' },
   ];
   for (const t of targets) {
     const found = searchMoonPhase(t.angle, start, 1.05);
@@ -631,10 +631,10 @@ export function collectEvents(natal, fromUTC, offset, months = 12) {
   let cursor = fromUTC;
   for (let i = 0; i < months * 1.1 * 4 + 4; i++) {
     const targets = [
-      { angle: 0, glyph: '☾\uFE0E', label: 'New Moon', kind: 'newmoon' },
-      { angle: 90, glyph: '◐\uFE0E', label: 'First Quarter', kind: 'quarter' },
-      { angle: 180, glyph: '☽\uFE0E', label: 'Full Moon', kind: 'fullmoon' },
-      { angle: 270, glyph: '◑\uFE0E', label: 'Last Quarter', kind: 'quarter' },
+      { angle: 0, glyph: '☾', label: 'New Moon', kind: 'newmoon' },
+      { angle: 90, glyph: '◐', label: 'First Quarter', kind: 'quarter' },
+      { angle: 180, glyph: '☽', label: 'Full Moon', kind: 'fullmoon' },
+      { angle: 270, glyph: '◑', label: 'Last Quarter', kind: 'quarter' },
     ];
     let best = null;
     for (const t of targets) {
@@ -649,7 +649,7 @@ export function collectEvents(natal, fromUTC, offset, months = 12) {
 
   /* eclipses */
   for (const e of collectEclipses(natal, fromUTC, offset, months)) {
-    push({ type: 'eclipse', when: e.date, label: e.label, glyph: e.kind === 'solar' ? '☉\uFE0E' : '☾\uFE0E', kind: e.kind, sign: e.sign, severity: 'major' });
+    push({ type: 'eclipse', when: e.date, label: e.label, glyph: e.kind === 'solar' ? '☉' : '☾', kind: e.kind, sign: e.sign, severity: 'major' });
   }
 
   /* stations */
@@ -658,7 +658,7 @@ export function collectEvents(natal, fromUTC, offset, months = 12) {
       push({
         type: 'station', when: s.when, body,
         label: `${body} stations ${s.toRetro ? 'retrograde' : 'direct'}`,
-        glyph: s.toRetro ? '℞' : 'D',
+        glyph: s.toRetro ? 'Rx' : 'D',
       });
     }
   }
@@ -667,7 +667,7 @@ export function collectEvents(natal, fromUTC, offset, months = 12) {
   for (const a of findOuterAspects(fromUTC, months)) {
     push({
       type: 'aspect', when: a.when, label: `${a.a} ${a.asp.name} ${a.b}`,
-      glyph: '✧\uFE0E', bodyA: a.a, bodyB: a.b, aspect: a.asp,
+      glyph: '', bodyA: a.a, bodyB: a.b, aspect: a.asp,
     });
   }
 
@@ -708,7 +708,7 @@ function eventGuidance(ev, natal, trans, offset) {
 
   if (ev.type === 'eclipse') {
     tone = 'release';
-    dos.push('Let the ending happen; do not hold the old form', 'Keep the calendar light for 3 days either side', 'Note the insight — act on it in two weeks');
+    dos.push('Let the ending happen; do not hold the old form', 'Keep the calendar light for 3 days either side', 'Note the insight - act on it in two weeks');
     donts.push('Launch, marry, sign, or start a public venture', 'Make a reactive decision from the emotional surge');
   } else if (ev.type === 'phase') {
     if (ev.kind === 'newmoon') {
@@ -738,7 +738,7 @@ function eventGuidance(ev, natal, trans, offset) {
       dos.push(`Work the tension between ${pa.keyword} and ${pb.keyword} deliberately`, 'Renegotiate the structure rather than the person');
       donts.push('Escalate a conflict while this is exact', 'Sign a long commitment at the peak of the friction');
     } else {
-      dos.push(`Use the ${pa.keyword}–${pb.keyword} opening`, 'Ask for the bigger version while the door is open');
+      dos.push(`Use the ${pa.keyword}-${pb.keyword} opening`, 'Ask for the bigger version while the door is open');
       donts.push('Assume ease means no effort is required');
     }
   } else if (ev.type === 'ingress') {

@@ -1,7 +1,7 @@
 /* ============================================================
-   ASTRAEA — house analysis
+   ASTRAEA - house analysis
    For each of the twelve houses: the sign on the cusp, its
-   rulers, the ruler's condition and aspects, occupants, a
+   rulers, the ruler\'s condition and aspects, occupants, a
    strength score, live transits, and a practical reading.
    ============================================================ */
 
@@ -45,13 +45,13 @@ const HOUSE_MONEY = {
   5: 'money follows creativity, risk and things you enjoy', 6: 'income comes from service, skill and routine',
   7: 'money arrives through partnership and contract', 8: 'money is shared, inherited, or borrowed here',
   9: 'income follows study, travel and publishing', 10: 'money follows reputation and position',
-  11: 'income comes through networks and groups', 12: 'money leaks into the invisible — care, retreat, charity',
+  11: 'income comes through networks and groups', 12: 'money leaks into the invisible - care, retreat, charity',
 };
 const HOUSE_CAREER = {
-  1: 'you are the product — visibility itself is the career move', 2: 'you are paid for what you can reliably produce',
+  1: 'you are the product - visibility itself is the career move', 2: 'you are paid for what you can reliably produce',
   3: 'the work is communication, writing, teaching, trade', 4: 'the work is behind the scenes or built from home',
   5: 'the work needs creative risk and an audience', 6: 'the work is craft, service, health or process',
-  7: 'the work happens through clients and one-to-one deals', 8: 'the work involves other people’s money or secrets',
+  7: 'the work happens through clients and one-to-one deals', 8: 'the work involves other people\'s money or secrets',
   9: 'the work is teaching, publishing, law, travel or belief', 10: 'the work is public and carries your name',
   11: 'the work comes through the network and collective projects', 12: 'the work is hidden, contemplative or in service',
 };
@@ -59,7 +59,7 @@ const HOUSE_LOVE = {
   1: 'you attract by being unmistakably yourself', 2: 'you bond through shared resources and physical steadiness',
   3: 'you bond through conversation and daily contact', 4: 'you need a home before you can relax into love',
   5: 'romance is a creative act for you', 6: 'love grows through practical care and shared routine',
-  7: 'partnership is the central classroom', 8: 'intimacy is the door — sex, trust and shared money',
+  7: 'partnership is the central classroom', 8: 'intimacy is the door - sex, trust and shared money',
   9: 'you bond through shared beliefs and travel', 10: 'partnership is public and tied to your reputation',
   11: 'friendship is the route into love', 12: 'love is private, hidden or tinged with sacrifice',
 };
@@ -69,10 +69,10 @@ const HOUSE_COMM = {
   5: 'you speak to entertain and to be remembered', 6: 'you speak in instructions and useful detail',
   7: 'you speak to the other person, and through them', 8: 'you speak rarely and mean a great deal',
   9: 'you speak in principles and large frames', 10: 'you speak with authority and for the record',
-  11: 'you speak to the group and in the group’s language', 12: 'you speak inwardly first, and sometimes not at all',
+  11: 'you speak to the group and in the group\'s language', 12: 'you speak inwardly first, and sometimes not at all',
 };
 const HOUSE_SPIRIT = {
-  1: 'the body is the temple — practice is physical', 2: 'the sacred is found in matter, craft and gratitude',
+  1: 'the body is the temple - practice is physical', 2: 'the sacred is found in matter, craft and gratitude',
   3: 'the sacred is found in attention and everyday language', 4: 'the sacred is ancestral and domestic',
   5: 'the sacred is creative play and delight', 6: 'the sacred is service and the discipline of small acts',
   7: 'the sacred is met in another person', 8: 'the sacred is met through loss, depth and transformation',
@@ -165,7 +165,7 @@ export function houseReport(natal, sky) {
     if (rulerP) {
       pieces.push(`The ruler ${ruler} is in ${SIGNS[rulerP.sign].name} in the ${ordinal(rulerP.house)} house (${rulerCond.label.toLowerCase()}), which is where the business of this house is actually transacted.`);
     }
-    pieces.push(`Its condition scores ${score}/100 — ${strength.label.toLowerCase()}.`);
+    pieces.push(`Its condition scores ${score}/100 - ${strength.label.toLowerCase()}.`);
 
     out.push({
       house, cusp, sign, signName: signInfo.name, signGlyph: signInfo.glyph,

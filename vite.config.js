@@ -10,6 +10,9 @@ export default defineConfig({
     strictPort: true,
     allowedHosts: previewHosts,
     proxy: { '/api': 'http://127.0.0.1:8787' },
+    // Transform the app's modules when the server starts instead of one by one
+    // while the page loads — the dev preview paints sooner.
+    warmup: { clientFiles: ['./src/main.js', './src/ui/*.js', './src/astro/*.js'] },
   },
   preview: {
     host: '0.0.0.0',

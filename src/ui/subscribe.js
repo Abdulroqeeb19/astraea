@@ -6,7 +6,7 @@ export function subscribeCard() {
     <div class="subscribe-copy">
       <p class="eyebrow">Daily transmission</p>
       <h3>The colour, before you open anything else</h3>
-      <p class="small muted">One email at 06:00 your time: today's colour, its score, and the single strongest reason behind it. No forecast theatre, no upsell.</p>
+      <p class="small muted">One email at 06:00 your time: today\'s colour, its score, and the single strongest reason behind it. No forecast theatre, no upsell.</p>
     </div>
     <form class="subscribe-form" id="subscribe-form" novalidate>
       <div class="subscribe-input">
@@ -42,7 +42,7 @@ export function wireSubscribe(form, getProfile) {
     }
 
     button.disabled = true;
-    say('Sending…');
+    say('Sending...');
     try {
       const res = await fetch('/api/subscribe', {
         method: 'POST',
@@ -51,7 +51,7 @@ export function wireSubscribe(form, getProfile) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        say(data.error || 'Something went wrong — try again.', 'err');
+        say(data.error || 'Something went wrong - try again.', 'err');
         button.disabled = false;
         return;
       }
@@ -59,7 +59,7 @@ export function wireSubscribe(form, getProfile) {
       form.classList.add('is-done');
       say(
         data.status === 'already'
-          ? 'You are already on the list — it arrives every morning.'
+          ? 'You are already on the list - it arrives every morning.'
           : 'Check your inbox to confirm. The first one lands tomorrow at 06:00 your time.',
         'ok',
       );

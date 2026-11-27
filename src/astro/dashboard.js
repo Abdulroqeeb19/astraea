@@ -1,5 +1,5 @@
 /* ============================================================
-   ASTRAEA — personal cosmic dashboard
+   ASTRAEA - personal cosmic dashboard
    One model that answers, for the person and the moment:
    what the sky is doing, how it touches the natal chart, what
    that means for each area of life, what is coming, and where
@@ -67,8 +67,8 @@ const fmtDeg = (lon) => `${Math.floor(norm360(lon) % 30)}°`;
  * The one ephemeris search in this module: sample `f(ms)` from `fromMs` to `toMs`
  * and bisect the first sign change. `guard` rejects near-180° wraparound jumps,
  * so a longitude that flips sign across the circle is not mistaken for a crossing.
- * Every dated milestone in the dashboard — cycle thresholds and transit orb
- * closures — goes through here.
+ * Every dated milestone in the dashboard - cycle thresholds and transit orb
+ * closures - goes through here.
  */
 function findZero(f, fromMs, toMs, stepDays, guard = 20) {
   let prevMs = fromMs;
@@ -130,7 +130,7 @@ function strongestInfluence(sky) {
       : `an adjustment: ${meaning ? meaning.friction : 'something has to give'}`;
   return {
     label: `Transiting ${top.transit} ${top.aspect.name.toLowerCase()} your natal ${bodyName(top.natalPoint)}`,
-    text: `${cap(p.keyword || lower(top.transit))} meets ${np.keyword || lower(bodyName(top.natalPoint))} — ${flavour}. Tightest at ${top.orb.toFixed(1)}° orb.`,
+    text: `${cap(p.keyword || lower(top.transit))} meets ${np.keyword || lower(bodyName(top.natalPoint))} - ${flavour}. Tightest at ${top.orb.toFixed(1)}° orb.`,
     tone: top.aspect.tone,
     orb: top.orb,
     transit: top.transit,
@@ -243,7 +243,7 @@ export function judgeDomainDay(natal, profile, y, m, d, offset, { hours = [10, 1
  * The day an active transit stops being a hit: the first moment its separation
  * from the exact aspect reaches the orb limit that put it on the list. Sampled
  * from the ephemeris and bisected, with the body's own daily speed only sizing
- * the search window — a station or a retrograde loop still resolves correctly
+ * the search window - a station or a retrograde loop still resolves correctly
  * because the sampling follows the real longitude.
  */
 export function orbClosesAt(natal, hit, trans, now) {
@@ -323,36 +323,36 @@ export function houseActivations(natal, trans, now, days = 45) {
 /* personal recommendations                                           */
 /* ------------------------------------------------------------------ */
 const DOMAINS = [
-  { key: 'career', title: 'Career & professional development', short: 'Career', house: 10, sig: ['Sun', 'Mercury'], growth: true, glyph: '♑' },
+  { key: 'career', title: 'Career and professional development', short: 'Career', house: 10, sig: ['Sun', 'Mercury'], growth: true, glyph: '♑' },
   { key: 'finance', title: 'Financial planning', short: 'Money', house: 2, sig: ['Jupiter', 'Venus'], growth: false, glyph: '♃' },
   { key: 'business', title: 'Business activities', short: 'Business', house: 10, sig: ['Mercury', 'Saturn'], growth: true, glyph: '♄' },
   { key: 'communication', title: 'Communication', short: 'Words', house: 3, sig: ['Mercury'], growth: false, glyph: '☿' },
   { key: 'relationships', title: 'Relationships', short: 'Love', house: 7, sig: ['Venus', 'Moon'], growth: false, glyph: '♀' },
-  { key: 'education', title: 'Education & study', short: 'Study', house: 9, sig: ['Mercury', 'Jupiter'], growth: true, glyph: '♐' },
+  { key: 'education', title: 'Education and study', short: 'Study', house: 9, sig: ['Mercury', 'Jupiter'], growth: true, glyph: '♐' },
   { key: 'development', title: 'Personal development', short: 'Growth', house: 5, sig: ['Sun', 'Venus'], growth: true, glyph: '☉' },
 ];
 
 const COPY = {
   career: {
     good: {
-      why: 'the 10th house is being supported — visibility is an asset today, not a risk.',
+      why: 'the 10th house is being supported - visibility is an asset today, not a risk.',
       do: ['Put the work in front of the person who can say yes', 'Ask for the title, the budget or the introduction'],
       avoid: ['Waiting to be discovered'],
     },
     mixed: {
-      why: 'nothing is blocking the career house, and nothing is carrying it either — steady work beats a big swing.',
+      why: 'nothing is blocking the career house, and nothing is carrying it either - steady work beats a big swing.',
       do: ['Finish and ship one small, visible thing', 'Book the important conversation for a stronger Moon'],
       avoid: ['Resigning or demanding a promotion on impulse'],
     },
     hold: {
-      why: 'the career house is under pressure — protect the position rather than gamble it.',
+      why: 'the career house is under pressure - protect the position rather than gamble it.',
       do: ['Document your results quietly', 'Repair one relationship at work'],
       avoid: ['Quitting, confronting or hard negotiating today'],
     },
   },
   finance: {
     good: {
-      why: 'the money significators are in good condition — a reasonable moment to review, price and commit.',
+      why: 'the money significators are in good condition - a reasonable moment to review, price and commit.',
       do: ['Rebalance, price your work, make the ask', 'Pay down the most expensive debt first'],
       avoid: ['Mistaking a good day for a sure thing'],
     },
@@ -362,14 +362,14 @@ const COPY = {
       avoid: ['New leverage or speculative positions'],
     },
     hold: {
-      why: 'Venus and Jupiter are not helping — keep the wallet closed and the plan simple.',
+      why: 'Venus and Jupiter are not helping - keep the wallet closed and the plan simple.',
       do: ['Track spending without judging it', 'Defer the large purchase by a week'],
       avoid: ['Lending money or taking on new debt'],
     },
   },
   business: {
     good: {
-      why: 'the sky supports structure and paperwork — get the agreement right while it is easy.',
+      why: 'the sky supports structure and paperwork - get the agreement right while it is easy.',
       do: ['Register, incorporate, send the contract', 'Put the process in writing'],
       avoid: ['Adding partners or terms in a hurry'],
     },
@@ -379,31 +379,31 @@ const COPY = {
       avoid: ['Launching before the details are checked'],
     },
     hold: {
-      why: 'contracts and launches are exposed — build behind the scenes instead.',
+      why: 'contracts and launches are exposed - build behind the scenes instead.',
       do: ['Back up the systems, chase the invoices', 'Interview, test, prepare'],
       avoid: ['Signing, launching or announcing'],
     },
   },
   communication: {
     good: {
-      why: 'Mercury is clear — say the thing, send the draft, take the meeting.',
+      why: 'Mercury is clear - say the thing, send the draft, take the meeting.',
       do: ['Send the email you have been drafting', 'Have the conversation in person'],
       avoid: ['Over-explaining to soften the point'],
     },
     mixed: {
-      why: 'the message will land, but probably not on the first try — edit before you send.',
+      why: 'the message will land, but probably not on the first try - edit before you send.',
       do: ['Write it, wait an hour, cut a third', 'Confirm what you think you heard'],
       avoid: ['Reading silence as agreement'],
     },
     hold: {
-      why: 'the messenger is compromised — confirm everything in writing and say less.',
+      why: 'the messenger is compromised - confirm everything in writing and say less.',
       do: ['Re-read the whole thread before replying', 'Put the agreement in writing, not verbally'],
       avoid: ['Signing or promising on the spot'],
     },
   },
   relationships: {
     good: {
-      why: 'Venus is cooperating — warmth lands and the other person is reachable.',
+      why: 'Venus is cooperating - warmth lands and the other person is reachable.',
       do: ['Say the appreciative thing out loud', 'Make the plan, not just the suggestion'],
       avoid: ['Testing them instead of asking'],
     },
@@ -413,14 +413,14 @@ const COPY = {
       avoid: ['Rehashing an old argument to win it'],
     },
     hold: {
-      why: 'the Moon is strained — neediness and old wounds are close to the surface.',
+      why: 'the Moon is strained - neediness and old wounds are close to the surface.',
       do: ['Listen more than you explain', 'Take the pause before the reply'],
       avoid: ['Ultimatums or the big confrontation'],
     },
   },
   education: {
     good: {
-      why: 'the study houses are supported — enrol, submit, ask the teacher.',
+      why: 'the study houses are supported - enrol, submit, ask the teacher.',
       do: ['Send the application or the enrolment', 'Study the hardest chapter first'],
       avoid: ['Collecting courses instead of finishing one'],
     },
@@ -430,24 +430,24 @@ const COPY = {
       avoid: ['Changing the whole plan mid-term'],
     },
     hold: {
-      why: 'Mercury is compromised — submit, but check every requirement twice.',
+      why: 'Mercury is compromised - submit, but check every requirement twice.',
       do: ['Proofread the form and the deadline', 'Ask for the extension early, not late'],
       avoid: ['Relying on memory for dates or details'],
     },
   },
   development: {
     good: {
-      why: 'the 5th house is lit — create, play, begin the personal project.',
+      why: 'the 5th house is lit - create, play, begin the personal project.',
       do: ['Start the thing nobody asked for', 'Book the class, buy the materials'],
       avoid: ['Waiting for the perfect idea'],
     },
     mixed: {
       why: 'creative energy comes in small doses; consistency is the practice.',
       do: ['Make something badly on purpose', 'Keep a fifteen-minute daily practice'],
-      avoid: ['Comparing your beginning to someone else’s middle'],
+      avoid: ['Comparing your beginning to someone else\'s middle'],
     },
     hold: {
-      why: 'energy is inward — restore rather than perform.',
+      why: 'energy is inward - restore rather than perform.',
       do: ['Sleep, walk, write for no one', 'Clear one old commitment'],
       avoid: ['Forcing a breakthrough or a public reveal'],
     },
@@ -584,7 +584,7 @@ function ingressEvents(natal, now, days) {
         label: `${body} enters ${SIGNS[ing.sign].name}`,
         glyph: SIGNS[ing.sign].glyph,
         kind: 'ingress',
-        detail: `Your ${ordinal(houseOf(ing.sign * 30, natal.cusps))} house changes gear — ${SIGNS[ing.sign].keyword}.`,
+        detail: `Your ${ordinal(houseOf(ing.sign * 30, natal.cusps))} house changes gear - ${SIGNS[ing.sign].keyword}.`,
       });
     }
   }
@@ -598,7 +598,7 @@ export function upcomingEvents(natal, now, offset, days = 30) {
     if (e.date > new Date(now.getTime() + days * DAY)) continue;
     out.push({
       when: e.date, label: e.label, glyph: e.kind === 'solar' ? '☉' : '☾', kind: 'eclipse',
-      detail: `In ${SIGNS[e.sign].name} — a fated reset. Keep the calendar light around it.`,
+      detail: `In ${SIGNS[e.sign].name} - a fated reset. Keep the calendar light around it.`,
     });
   }
 
@@ -606,7 +606,7 @@ export function upcomingEvents(natal, now, offset, days = 30) {
     out.push({
       when: s.when,
       label: `${s.body} stations ${s.toRetro ? 'retrograde' : 'direct'}`,
-      glyph: s.toRetro ? '℞' : 'D',
+      glyph: s.toRetro ? 'Rx' : 'D',
       kind: 'station',
       detail: `${s.body} ${s.toRetro ? 'turns inward' : 'moves forward again'} at ${fmtDeg(s.lon)} ${SIGNS[s.sign].name}.`,
     });
@@ -666,7 +666,7 @@ export function personalCycles(natal, num, sky, now, offset) {
   const saturnPhase = saturnSep < 90 ? 'building phase' : saturnSep < 180 ? 'testing phase'
     : saturnSep < 270 ? 'releasing phase' : 'closing phase';
   const saturnLine = saturnNear
-    ? `You are inside the window of your ${saturnNext.name}${saturnNext.name === 'Saturn return' ? ' — the 29-year rebuilding' : ''}.`
+    ? `You are inside the window of your ${saturnNext.name}${saturnNext.name === 'Saturn return' ? ' - the 29-year rebuilding' : ''}.`
     : `Your next threshold is the ${saturnNext.name}, ${saturnDegrees.toFixed(0)}° and about ${Math.max(1, Math.round(saturnYears))} year${Math.max(1, Math.round(saturnYears)) === 1 ? '' : 's'} away.`;
 
   // Jupiter and the nodes are read from where the transit actually stands.
@@ -674,8 +674,8 @@ export function personalCycles(natal, num, sky, now, offset) {
   const jupToReturn = (360 - jupSep) / 30.35; // years until the next return
   const nodeReturn = 18.6 * Math.ceil(age / 18.6);
   const nodeYears = Math.max(0, nodeReturn - age);
-  const jupiterLine = `Year ${Math.min(12, Math.max(1, Math.ceil(jupSep / 30.35)))} of the twelve-year Jupiter cycle. Jupiter is crossing your ${ordinal(jupiterHouse)} house — ${HOUSES[jupiterHouse - 1].theme}.`;
-  const nodeLine = `Nodal return at about ${Math.round(nodeReturn)} — the next recalibration of direction.`;
+  const jupiterLine = `Year ${Math.min(12, Math.max(1, Math.ceil(jupSep / 30.35)))} of the twelve-year Jupiter cycle. Jupiter is crossing your ${ordinal(jupiterHouse)} house - ${HOUSES[jupiterHouse - 1].theme}.`;
+  const nodeLine = `Nodal return at about ${Math.round(nodeReturn)} - the next recalibration of direction.`;
 
   /* Every clock below reports not just its phase but the date it turns, and
      how far through the cycle it stands, so "about 4 years away" becomes a
@@ -700,7 +700,7 @@ export function personalCycles(natal, num, sky, now, offset) {
 
   /* --- the milestone dates, searched in the ephemeris -------------------
      Mean motion is used only to place the search window. The date itself is
-     the bisected crossing of the body's real longitude, so it is computed
+     the bisected crossing of the body\'s real longitude, so it is computed
      the same way every other timing in the app is. When the search finds no
      crossing the mean estimate is kept and the row says "approximate". */
   const meanYears = (years) => now.getTime() + years * 365.2425 * DAY;
@@ -722,7 +722,7 @@ export function personalCycles(natal, num, sky, now, offset) {
 
   const jupDays = (jupReturnDate - now) / DAY;
   const nodeDays = (nodeReturnDate - now) / DAY;
-  const approx = (crossed) => (crossed ? '' : ' · approximate');
+  const approx = (crossed) => (crossed ? '' : ' | approximate');
   const nodeProgress = ((age % 18.6) + 18.6) % 18.6 / 18.6;
 
   const rows = [
@@ -732,7 +732,7 @@ export function personalCycles(natal, num, sky, now, offset) {
       detail: `The Sun is travelling through your ${ordinal(sunHouse)} house, so the annual work is ${HOUSES[sunHouse - 1].theme}. The solar month turns at your birthday.`,
       active: true,
       progress: (solarMonth - 0.5) / 12,
-      next: `Solar return ${fmtDay(nextBirthday)} — ${until(nextBirthday)}`,
+      next: `Solar return ${fmtDay(nextBirthday)} - ${until(nextBirthday)}`,
     },
     {
       label: 'Saturn cycle',
@@ -740,7 +740,7 @@ export function personalCycles(natal, num, sky, now, offset) {
       detail: `${saturnLine} Transiting Saturn sits ${saturnSep.toFixed(0)}° past your natal Saturn in ${SIGNS[natalSaturn.sign].name} (${ordinal(natalSaturn.house)} house), in the ${saturnPhase} of the cycle.`,
       active: saturnNear,
       progress: saturnSep / 360,
-      next: `${cap(saturnNext.name)} ${fmtDay(saturnDate)} — ${until(saturnDate)}${approx(saturnCross)}`,
+      next: `${cap(saturnNext.name)} ${fmtDay(saturnDate)} - ${until(saturnDate)}${approx(saturnCross)}`,
     },
     {
       label: 'Jupiter cycle',
@@ -748,7 +748,7 @@ export function personalCycles(natal, num, sky, now, offset) {
       detail: jupiterLine,
       active: jupDays <= 365,
       progress: jupSep / 360,
-      next: `Jupiter return ${fmtDay(jupReturnDate)} — ${until(jupReturnDate)}${approx(jupCross)}`,
+      next: `Jupiter return ${fmtDay(jupReturnDate)} - ${until(jupReturnDate)}${approx(jupCross)}`,
     },
     {
       label: 'Lunar nodes',
@@ -756,7 +756,7 @@ export function personalCycles(natal, num, sky, now, offset) {
       detail: `${nodeLine} Your nodal axis sits on the ${ordinal(natalNode.house)}/${ordinal(((natalNode.house + 5) % 12) + 1)} axis.`,
       active: nodeDays <= 365,
       progress: nodeProgress,
-      next: `Nodal return ${fmtDay(nodeReturnDate)} — ${until(nodeReturnDate)}${approx(nodeCross)}`,
+      next: `Nodal return ${fmtDay(nodeReturnDate)} - ${until(nodeReturnDate)}${approx(nodeCross)}`,
     },
   ];
 
@@ -764,7 +764,7 @@ export function personalCycles(natal, num, sky, now, offset) {
     rows.push({
       label: 'Chiron return',
       headline: 'The 50-year turn',
-      detail: `Chiron returns to its natal place around 50 — the wound becomes the teaching, publicly.`,
+      detail: `Chiron returns to its natal place around 50 - the wound becomes the teaching, publicly.`,
       active: true,
     });
   }
@@ -809,7 +809,7 @@ export function buildDashboard({ natal, sky, num, offset, now = new Date() }) {
 
   const retro = sky.retro.map((body) => ({
     body,
-    glyph: PLANETS[body]?.glyph || '℞',
+    glyph: PLANETS[body]?.glyph || 'Rx',
     sign: SIGNS[signIndex(trans[body].lon)].name,
     deg: fmtDeg(trans[body].lon),
   }));

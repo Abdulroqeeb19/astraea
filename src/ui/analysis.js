@@ -1,5 +1,5 @@
 /* ============================================================
-   ASTRAEA — the Analysis view
+   ASTRAEA - the Analysis view
    Four panels: chart dominance, the 15 deep placements, the 12
    houses, and the dignity/condition table.
    ============================================================ */
@@ -50,12 +50,12 @@ function overviewPanel(natal, dom) {
           ${bar(p.weight, p.condition.tone)}
           <span class="an-val">${p.weight}</span>
         </div>
-        <div class="an-why">${esc(p.why.slice(0, 4).join(' · '))}</div>`).join('')}
+        <div class="an-why">${esc(p.why.slice(0, 4).join(' | '))}</div>`).join('')}
       </div>
     </div>
 
     <div class="card">
-      <div class="card-head"><div class="card-title">Signs &amp; houses<small>where the weight sits</small></div></div>
+      <div class="card-head"><div class="card-title">Signs and houses<small>where the weight sits</small></div></div>
       <div class="an-mini-grid">
         ${signRows.map((s) => `<div class="an-mini">
           <div class="an-mini-t">${esc(SIGNS[s.sign].name)}</div>
@@ -81,14 +81,14 @@ function overviewPanel(natal, dom) {
       <div class="card-head"><div class="card-title">Chart ruler<small>the planet that runs the Ascendant</small></div></div>
       <p class="an-para">${esc(dom.chartRuler)} in ${esc(SIGNS[natal.points[dom.chartRuler].sign].name)}, ${ordinal(natal.points[dom.chartRuler].house)} house. Condition ${dom.rulerCond.label.toLowerCase()} (${signed(dom.rulerCond.score)}).</p>
       <p class="an-note">${esc(dom.rulerCond.notes.slice(0, 3).join('; '))}</p>
-      <div class="an-chain">${dom.rulerCond.chain.chain.map((c) => `<span>${esc(bodyName(c.from))} → ${esc(bodyName(c.to))}</span>`).join('')}</div>
+      <div class="an-chain">${dom.rulerCond.chain.chain.map((c) => `<span>${esc(bodyName(c.from))} -> ${esc(bodyName(c.to))}</span>`).join('')}</div>
     </div>
     <div class="card">
       <div class="card-head"><div class="card-title">Final dispositor<small>where the chains end</small></div></div>
       ${dom.finals.length
-        ? dom.finals.map((f) => `<p class="an-para"><b>${esc(bodyName(f.final))}</b> holds ${esc(f.bodies.map(bodyName).join(', '))} — in ${esc(SIGNS[natal.points[f.final].sign].name)}, ${ordinal(natal.points[f.final].house)} house.</p>`).join('')
+        ? dom.finals.map((f) => `<p class="an-para"><b>${esc(bodyName(f.final))}</b> holds ${esc(f.bodies.map(bodyName).join(', '))} - in ${esc(SIGNS[natal.points[f.final].sign].name)}, ${ordinal(natal.points[f.final].house)} house.</p>`).join('')
         : '<p class="an-para muted">No single dispositor: the chains close into loops, so authority in this chart is negotiated rather than fixed.</p>'}
-      ${dom.loops.length ? `<p class="an-note">Closed loop${dom.loops.length > 1 ? 's' : ''}: ${dom.loops.map((l) => esc([...new Set(l)].join(' ⇄ '))).join('; ')}</p>` : ''}
+      ${dom.loops.length ? `<p class="an-note">Closed loop${dom.loops.length > 1 ? 's' : ''}: ${dom.loops.map((l) => esc([...new Set(l)].join(' and '))).join('; ')}</p>` : ''}
       <div class="an-tags">
         ${dom.stelliums.map((s) => `<span class="chip gold">${esc(s.label)}: ${esc(s.bodies.map(bodyName).join(', '))}</span>`).join('')}
       </div>
@@ -99,19 +99,19 @@ function overviewPanel(natal, dom) {
   <div class="card">
     ${dom.configurations.length
       ? dom.configurations.slice(0, 6).map((c) => `<div class="an-config">
-          <div class="an-config-h">${esc(c.kind.replace('-', ' '))} · ${esc(c.bodies.map(bodyName).join(' / '))}</div>
+          <div class="an-config-h">${esc(c.kind.replace('-', ' '))} | ${esc(c.bodies.map(bodyName).join(' / '))}</div>
           <div class="an-config-b">${esc(c.note)}</div>
         </div>`).join('')
       : '<p class="an-para muted">No grand trine, T-square, grand cross, yod or kite within the major orbs. The chart works through pairs rather than closed shapes.</p>'}
   </div>
 
-  <h2 class="an-h2">Strongest &amp; weakest</h2>
+  <h2 class="an-h2">Strongest and weakest</h2>
   <div class="an-two">
     <div class="card">
       <div class="card-head"><div class="card-title">Best conditions</div></div>
       ${dom.strongest.map((p) => `<div class="an-strong">
         <div><b>${esc(bodyName(p.body))}</b> in ${esc(SIGNS[p.placement.sign].name)}, ${ordinal(p.placement.house)}
-        <div class="an-note">${esc(p.condition.essentialLabel)}${p.condition.angularity.key === 'angular' ? ' · angular' : ''}</div></div>
+        <div class="an-note">${esc(p.condition.essentialLabel)}${p.condition.angularity.key === 'angular' ? ' | angular' : ''}</div></div>
         <span class="an-score ${scoreClass(p.condition.tone)}">${signed(p.condition.score)}</span>
       </div>`).join('')}
     </div>
@@ -135,9 +135,9 @@ function placementsPanel(natal) {
     const { dims, ruler } = placementDepth(natal, p);
     return `<details class="an-card">
       <summary>
-        <span class="an-sym">${PLANETS[p.body]?.glyph || '·'}</span>
+        <span class="an-sym">${PLANETS[p.body]?.glyph || '|'}</span>
         <span class="an-sum-name">${esc(bodyName(p.body))} in ${esc(SIGNS[p.sign].name)}</span>
-        <span class="an-sum-meta">${ordinal(p.house)} house · ${esc(cond.essentialLabel)} · ${esc(cond.label)}</span>
+        <span class="an-sum-meta">${ordinal(p.house)} house | ${esc(cond.essentialLabel)} | ${esc(cond.label)}</span>
         <span class="an-score ${scoreClass(cond.tone)}">${signed(cond.score)}</span>
       </summary>
       <div class="an-card-body">
@@ -158,7 +158,7 @@ function placementsPanel(natal) {
     </details>`;
   }).join('');
 
-  return `<p class="an-intro">Every point read through four filters at once: the planet's function, the sign's style, the house's arena, and the actual condition of the ruler. Open a card for all ten dimensions.</p>
+  return `<p class="an-intro">Every point read through four filters at once: the planet\'s function, the sign\'s style, the house\'s arena, and the actual condition of the ruler. Open a card for all ten dimensions.</p>
   <div class="an-cards">${cards}</div>`;
 }
 
@@ -172,20 +172,20 @@ function housesPanel(natal, sky) {
       <summary>
         <span class="an-sym an-house-glyph">${h.house}</span>
         <span class="an-sum-name">${esc(h.signName)} on the ${ordinal(h.house)}</span>
-        <span class="an-sum-meta">${esc(h.occupantText)} · ruler ${esc(h.ruler)} in ${h.rulerP ? esc(SIGNS[h.rulerP.sign].name) : '—'}</span>
+        <span class="an-sum-meta">${esc(h.occupantText)} | ruler ${esc(h.ruler)} in ${h.rulerP ? esc(SIGNS[h.rulerP.sign].name) : '-'}</span>
         <span class="an-score ${scoreClass(h.strength.tone)}">${h.score}</span>
       </summary>
       <div class="an-card-body">
         <p>${esc(h.reading)}</p>
         <div class="an-facts">
-          <div><span class="an-fact-h">House sign</span>${esc(h.signName)} · ${h.cusp.toFixed(1)}°</div>
+          <div><span class="an-fact-h">House sign</span>${esc(h.signName)} | ${h.cusp.toFixed(1)}°</div>
           <div><span class="an-fact-h">Rulers</span>${esc(h.rulers.traditional)}${h.rulers.modern !== h.rulers.traditional ? ` (modern: ${esc(h.rulers.modern)})` : ''}</div>
-          <div><span class="an-fact-h">Ruler's place</span>${h.rulerP ? `${esc(SIGNS[h.rulerP.sign].name)}, ${ordinal(h.rulerP.house)} house · ${esc(h.rulerCond.label)} (${signed(h.rulerCond.score)})` : '—'}</div>
+          <div><span class="an-fact-h">Ruler\'s place</span>${h.rulerP ? `${esc(SIGNS[h.rulerP.sign].name)}, ${ordinal(h.rulerP.house)} house | ${esc(h.rulerCond.label)} (${signed(h.rulerCond.score)})` : '-'}</div>
           <div><span class="an-fact-h">Occupants</span>${esc(h.occupantText)}</div>
         </div>
         ${h.rulerAspects.length ? `<div class="an-block">
-          <div class="an-fact-h">Ruler's aspects</div>
-          <div class="an-list">${h.rulerAspects.map((a) => `<span class="chip"><span style="color:${a.color}">${a.glyph}</span> ${esc(bodyName(a.other))} ${esc(a.name.toLowerCase())} · ${a.orb.toFixed(1)}°</span>`).join('')}</div>
+          <div class="an-fact-h">Ruler\'s aspects</div>
+          <div class="an-list">${h.rulerAspects.map((a) => `<span class="chip"><span style="color:${a.color}">${a.glyph}</span> ${esc(bodyName(a.other))} ${esc(a.name.toLowerCase())} | ${a.orb.toFixed(1)}°</span>`).join('')}</div>
         </div>` : ''}
         ${h.transits.length ? `<div class="an-block">
           <div class="an-fact-h">Transits now</div>
@@ -200,7 +200,7 @@ function housesPanel(natal, sky) {
         <div class="an-scorebar">
           <span class="an-fact-h">Strength</span>
           ${bar(h.score, h.strength.tone)}
-          <span class="an-val">${h.score}/100 · ${esc(h.strength.label)}</span>
+          <span class="an-val">${h.score}/100 | ${esc(h.strength.label)}</span>
         </div>
       </div>
     </details>`).join('');
@@ -215,16 +215,16 @@ function housesPanel(natal, sky) {
 function dignityPanel(natal) {
   const report = dignityReport(natal);
   const rows = report.rows.map((r) => `<tr>
-    <td class="an-td-name"><span class="an-sym">${PLANETS[r.body]?.glyph || '·'}</span>${esc(bodyName(r.body))}</td>
-    <td>${esc(SIGNS[r.sign].name)} · ${ordinal(r.house)}</td>
+    <td class="an-td-name"><span class="an-sym">${PLANETS[r.body]?.glyph || '|'}</span>${esc(bodyName(r.body))}</td>
+    <td>${esc(SIGNS[r.sign].name)} | ${ordinal(r.house)}</td>
     <td>${esc(r.essentialLabel)}</td>
-    <td>${r.triplicity ? esc(r.triplicity.ruler) + (r.triplicity.holds ? ' ✓' : '') : '—'}</td>
-    <td>${r.term ? esc(r.term.ruler) + (r.term.holds ? ' ✓' : '') : '—'}</td>
-    <td>${r.face ? esc(r.face.ruler) + (r.face.holds ? ' ✓' : '') : '—'}</td>
+    <td>${r.triplicity ? esc(r.triplicity.ruler) + (r.triplicity.holds ? ' (holds)' : '') : '-'}</td>
+    <td>${r.term ? esc(r.term.ruler) + (r.term.holds ? ' (holds)' : '') : '-'}</td>
+    <td>${r.face ? esc(r.face.ruler) + (r.face.holds ? ' (holds)' : '') : '-'}</td>
     <td>${esc(r.sect)}</td>
-    <td>${r.solar ? esc(r.solar.label) : '—'}</td>
+    <td>${r.solar ? esc(r.solar.label) : '-'}</td>
     <td>${esc(r.angularity.label)}</td>
-    <td>${r.receptions.length ? esc(r.receptions.map((x) => x.with).join(', ')) : '—'}</td>
+    <td>${r.receptions.length ? esc(r.receptions.map((x) => x.with).join(', ')) : '-'}</td>
     <td class="an-score ${scoreClass(r.tone)}">${signed(r.score)}</td>
   </tr>`).join('');
 
@@ -234,7 +234,7 @@ function dignityPanel(natal) {
   <div class="card an-table-wrap">
     <table class="an-table">
       <thead><tr>
-        <th>Point</th><th>Sign · house</th><th>Essential</th><th>Triplicity</th><th>Term</th><th>Face</th>
+        <th>Point</th><th>Sign | house</th><th>Essential</th><th>Triplicity</th><th>Term</th><th>Face</th>
         <th>Sect</th><th>Sun</th><th>Angle</th><th>Reception</th><th>Score</th>
       </tr></thead>
       <tbody>${rows}</tbody>
@@ -248,7 +248,7 @@ function dignityPanel(natal) {
       <span class="an-chain-end">${esc(bodyName(final))}</span>
       <span class="an-note">${esc(bodies.map(bodyName).join(', '))} resolve here</span>
     </div>`).join('')}
-    ${report.dispositors.loops.size ? `<p class="an-note">Closed loops: ${[...report.dispositors.loops.values()].map((l) => esc([...new Set(l.chain.map((c) => c.from))].join(' ⇄ '))).join('; ')}</p>` : ''}
+    ${report.dispositors.loops.size ? `<p class="an-note">Closed loops: ${[...report.dispositors.loops.values()].map((l) => esc([...new Set(l.chain.map((c) => c.from))].join(' and '))).join('; ')}</p>` : ''}
   </div>`;
 }
 

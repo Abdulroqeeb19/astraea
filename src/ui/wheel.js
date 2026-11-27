@@ -165,7 +165,7 @@ export function renderWheel(natal) {
     s += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" stroke="rgba(232,213,168,0.6)" stroke-width="1" />`;
     s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="24" fill="#f4eee1" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${PLANETS[p.body]?.glyph ?? ''}</text>`;
     const degTxt = `${Math.floor(p.lon % 30)}°`;
-    s += `<text class="wdeg" x="${dx.toFixed(1)}" y="${(dy + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" letter-spacing="0.2" fill="rgba(224,214,196,0.58)" font-family="Inter, sans-serif">${degTxt}${p.retro ? `<tspan font-size="7.5" fill="rgba(224,140,140,0.9)" dx="2">℞︎</tspan>` : ''}</text>`;
+    s += `<text class="wdeg" x="${dx.toFixed(1)}" y="${(dy + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" letter-spacing="0.2" fill="rgba(224,214,196,0.58)" font-family="Inter, sans-serif">${degTxt}${p.retro ? `<tspan font-size="7.5" fill="rgba(224,140,140,0.9)" dx="2">Rx</tspan>` : ''}</text>`;
   }
 
   /* centre */

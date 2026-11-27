@@ -1,7 +1,8 @@
 /* ============================================================
-   ASTRAEA — visual system
+   ASTRAEA - visual system
    ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&family=Noto+Sans+Symbols+2&display=swap');
+/* Fonts are linked from index.html, not imported here: an @import makes the
+   stylesheet wait for another round trip before the page can paint. */
 
 :root {
   --bg: #07060d;
@@ -82,12 +83,13 @@ a { color: var(--gold-soft); }
 ::selection { background: rgba(201, 168, 106, 0.28); }
 
 /* ---------------- header ---------------- */
+/* Opaque instead of blurred: a backdrop-filter on a sticky element re-blurs the
+   whole strip on every scroll frame, which is the most expensive thing here. */
 header.topbar {
   position: sticky;
   top: 0;
   z-index: 40;
-  backdrop-filter: blur(18px) saturate(120%);
-  background: linear-gradient(180deg, rgba(7, 6, 13, 0.94), rgba(7, 6, 13, 0.72));
+  background: linear-gradient(180deg, rgba(7, 6, 13, 0.98), rgba(7, 6, 13, 0.93));
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -314,7 +316,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 .day.red .num, .day.red .score { color: #f6c7c7; }
 .day.red .state { color: var(--red); }
 .day.selected { box-shadow: 0 0 0 1px var(--gold) inset, 0 14px 30px -18px rgba(201,168,106,.8); }
-.day.today .num::after { content: '•'; margin-left: 4px; color: var(--gold); font-size: 8px; line-height: 0; vertical-align: super; }
+.day.today .num::after { content: ''; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--gold); margin-left: 5px; vertical-align: middle; }
 .day .tops { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; opacity: .85; }
 .day.green .tops { background: var(--green); }
 .day.yellow .tops { background: var(--amber); }
@@ -916,7 +918,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 .db-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .db-sec-note { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted-2); }
 .db-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-/* Single full-width card — used where a page carries only one half of a pair. */
+/* Single full-width card - used where a page carries only one half of a pair. */
 .db-grid-1 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
 
 .db-glyph { font-family: var(--symbol); color: var(--gold); width: 18px; display: inline-block; text-align: center; }
@@ -1011,7 +1013,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
   .db-head-actions { width: 100%; }
 }
 
-/* Calendar → Best dates hand-off */
+/* Calendar -> Best dates hand-off */
 .day-test {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft);
@@ -1025,7 +1027,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 }
 
 /* ------------------------------------------------------------------ */
-/* money & work (financial / career / business intelligence)          */
+/* money and work (financial / career / business intelligence)          */
 /* ------------------------------------------------------------------ */
 .voc-disclaimer {
   border: 1px solid rgba(201,168,106,.28); background: rgba(201,168,106,.055);
@@ -1159,7 +1161,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 /* dashboard pagination */
 /* Sticky under the top bar (its height is measured into --topbar-h), so the pager
    stays in reach however long the current page is. */
-.db-pager { position: sticky; top: var(--topbar-h, 66px); z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); padding: 11px 0; margin-bottom: 26px; background: rgba(7,6,13,.92); backdrop-filter: blur(14px); }
+.db-pager { position: sticky; top: var(--topbar-h, 66px); z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); padding: 11px 0; margin-bottom: 26px; background: rgba(7,6,13,.98); }
 .db-pager-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .db-page { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--muted); font-family: var(--sans); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: .18s; }
 .db-page:hover { color: var(--ivory); background: rgba(255,255,255,.04); }
@@ -1173,4 +1175,32 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 @media (max-width: 640px) {
   .db-page-note { display: none; }
   .db-page { padding: 7px 11px; font-size: 9.5px; gap: 6px; }
+}
+
+/* Marks that were decorative glyphs are drawn with CSS: no character, no font. */
+.db-ev-medal:empty::before,
+.event .medal:empty::before,
+.voc-role-glyph:empty::before {
+  content: '';
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.journal-empty-mark:empty::before {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+.eclipse-mark {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f0b2b2;
 }

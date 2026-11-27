@@ -1,5 +1,5 @@
 /* ============================================================
-   ASTRAEA — chart dominance engine
+   ASTRAEA - chart dominance engine
    Works out which planets, signs and houses actually run the
    chart, then explains how they combine rather than ranking
    them in a vacuum.
@@ -53,7 +53,7 @@ function findConfigurations(natal) {
       for (let k = j + 1; k < PLANETS.length; k++) {
         const [a, b, c] = [PLANETS[i], PLANETS[j], PLANETS[k]];
         if (has(map, a, b, 'trine') && has(map, b, c, 'trine') && has(map, a, c, 'trine')) {
-          add('grand-trine', [a, b, c], 'Three planets in mutual trine — a closed circuit of ease that can run without effort, and therefore without growth.');
+          add('grand-trine', [a, b, c], 'Three planets in mutual trine - a closed circuit of ease that can run without effort, and therefore without growth.');
         }
       }
     }
@@ -67,7 +67,7 @@ function findConfigurations(natal) {
         if (c === a || c === b) continue;
         if (has(map, a, c, 'square') && has(map, b, c, 'square')) {
           const legs = found.some((f) => f.kind === 'grand-cross' && f.bodies.includes(a) && f.bodies.includes(b) && f.bodies.includes(c));
-          if (!legs) add('t-square', [a, b, c], `Two planets oppose across the chart and both square ${c} — the tension has a release valve in ${c}, and the work is to use it rather than endure it.`);
+          if (!legs) add('t-square', [a, b, c], `Two planets oppose across the chart and both square ${c} - the tension has a release valve in ${c}, and the work is to use it rather than endure it.`);
         }
       }
     }
@@ -81,7 +81,7 @@ function findConfigurations(natal) {
       const [a, b] = oppos[i], [c, d] = oppos[j];
       if (new Set([a, b, c, d]).size < 4) continue;
       if (has(map, a, c, 'square') && has(map, a, d, 'square') && has(map, b, c, 'square') && has(map, b, d, 'square')) {
-        add('grand-cross', [a, b, c, d], 'A grand cross — four planets in two oppositions and four squares. High pressure, high achievement, and a life that rarely feels neutral.');
+        add('grand-cross', [a, b, c, d], 'A grand cross - four planets in two oppositions and four squares. High pressure, high achievement, and a life that rarely feels neutral.');
       }
     }
   }
@@ -248,15 +248,15 @@ export function dominance(natal) {
   const paragraphs = [];
   paragraphs.push(
     `${bodyName(planets[0].body)} runs this chart. It carries the most weight because it ${planets[0].why.slice(0, 4).join(', ')}. ` +
-    `${bodyName(planets[1].body)} comes next, and ${bodyName(planets[2].body)} third — and the ranking matters less than the relationship between them. ` +
+    `${bodyName(planets[1].body)} comes next, and ${bodyName(planets[2].body)} third - and the ranking matters less than the relationship between them. ` +
     (links.length
-      ? `${links.join('; ')}. ${links.length > 1 ? 'Those contacts are' : 'That contact is'} where the chart’s main negotiation happens: the functions cannot be run separately, so a decision that serves one will always be felt by the others.`
-      : 'They do not aspect each other tightly, so the chart runs on parallel tracks — you can be excellent in one mode while the other stalls, and the work is to translate between them.')
+      ? `${links.join('; ')}. ${links.length > 1 ? 'Those contacts are' : 'That contact is'} where the chart\'s main negotiation happens: the functions cannot be run separately, so a decision that serves one will always be felt by the others.`
+      : 'They do not aspect each other tightly, so the chart runs on parallel tracks - you can be excellent in one mode while the other stalls, and the work is to translate between them.')
   );
 
   paragraphs.push(
-    `${SIGNS[signs[0].sign].name} is the most heavily populated sign (${signs[0].why.join(', ')}), so the chart’s default style is ${SIGNS[signs[0].sign].keyword}. ` +
-    `The ${ordinal(houses[0].house)} house is the busiest department — ${HOUSES[houses[0].house - 1].theme} — and it keeps demanding attention whether or not you have chosen it. ` +
+    `${SIGNS[signs[0].sign].name} is the most heavily populated sign (${signs[0].why.join(', ')}), so the chart\'s default style is ${SIGNS[signs[0].sign].keyword}. ` +
+    `The ${ordinal(houses[0].house)} house is the busiest department - ${HOUSES[houses[0].house - 1].theme} - and it keeps demanding attention whether or not you have chosen it. ` +
     `Its strongest element is ${ELEMENT_TEXT[elements[0][0]]}; the thinnest is ${elements[3][0]}${missing.length ? `, with no planets at all in ${missing.join(' or ')}` : ''}.`
   );
 
@@ -265,7 +265,7 @@ export function dominance(natal) {
     `Your chart ruler is ${chartRuler}, in ${SIGNS[byBody[chartRuler].sign].name} in the ${ordinal(byBody[chartRuler].house)} house. Its condition is ${rulerCond.label.toLowerCase()} (${rulerCond.score >= 0 ? '+' : ''}${rulerCond.score})` +
     `${rulerCond.retro ? ', and it was retrograde at birth, so its business turns inward before it shows' : ''}. ` +
     (finals.length === 1
-      ? `Every traditional planet funnels into a single final dispositor: ${finals[0].final}, holding ${finals[0].bodies.join(', ')}. That planet is the chart’s last word — when you cannot decide, its sign and house describe what you actually fall back on.`
+      ? `Every traditional planet funnels into a single final dispositor: ${finals[0].final}, holding ${finals[0].bodies.join(', ')}. That planet is the chart\'s last word - when you cannot decide, its sign and house describe what you actually fall back on.`
       : `The chart has ${finals.length} final dispositors (${finals.map((f) => f.final).join(', ')}), so there is no single last word: different parts of life resolve into different authorities, and they can disagree.`)
   );
 

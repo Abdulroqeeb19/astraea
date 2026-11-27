@@ -1,4 +1,4 @@
-/* Numerology — Pythagorean system, kept in the same house style as the astrology. */
+/* Numerology - Pythagorean system, kept in the same house style as the astrology. */
 
 const LETTERS = {
   a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7, h: 8, i: 9,
@@ -157,15 +157,15 @@ export function numerologyForDay(n, dateLocal) {
 
 export function cycleNine(personalYear) {
   const cycle = [
-    'Year 1 — seed. Begin the decade of your life you actually want.',
-    'Year 2 — patience. Partnerships and quiet accumulation.',
-    'Year 3 — expression. Visibility, creativity, social expansion.',
-    'Year 4 — foundation. Work, structure, the unglamorous build.',
-    'Year 5 — movement. Change, travel, the hinge of the cycle.',
-    'Year 6 — responsibility. Home, love, family, service.',
-    'Year 7 — interiority. Study, solitude, the long view.',
-    'Year 8 — harvest. Money, authority, results.',
-    'Year 9 — completion. Release, forgive, clear the ground.',
+    'Year 1 - seed. Begin the decade of your life you actually want.',
+    'Year 2 - patience. Partnerships and quiet accumulation.',
+    'Year 3 - expression. Visibility, creativity, social expansion.',
+    'Year 4 - foundation. Work, structure, the unglamorous build.',
+    'Year 5 - movement. Change, travel, the hinge of the cycle.',
+    'Year 6 - responsibility. Home, love, family, service.',
+    'Year 7 - interiority. Study, solitude, the long view.',
+    'Year 8 - harvest. Money, authority, results.',
+    'Year 9 - completion. Release, forgive, clear the ground.',
   ];
   return cycle[(personalYear - 1) % 9];
 }

@@ -1,8 +1,8 @@
 /* ============================================================
-   ASTRAEA — electional astrology
+   ASTRAEA - electional astrology
    Evaluates the actual chart of the proposed moment at the
    proposed place: Ascendant, its ruler, the Moon, the planetary
-   hour, the activity's own house and significators, and the
+   hour, the activity\'s own house and significators, and the
    transits to the natal chart. A good daily colour is not
    sufficient, so this engine never consults it.
    ============================================================ */
@@ -37,29 +37,29 @@ const signName = (sign) => SIGNS[((sign % 12) + 12) % 12].name;
 /* ------------------------------------------------------------------ */
 
 /**
- * house    — the department the matter belongs to, judged from the Ascendant
- * sig      — the planet that carries the matter (Mercury for words, Venus for love…)
- * moonGood — signs that traditionally support this kind of beginning
- * moonAvoid— signs that work against it
- * phase    — 'waxing' for beginnings, 'waning' for endings and releases
+ * house    - the department the matter belongs to, judged from the Ascendant
+ * sig      - the planet that carries the matter (Mercury for words, Venus for love...)
+ * moonGood - signs that traditionally support this kind of beginning
+ * moonAvoid- signs that work against it
+ * phase    - 'waxing' for beginnings, 'waning' for endings and releases
  */
 export const ACTIVITIES = [
   { key: 'business-registration', label: 'Register a business', category: 'Business', house: 10, sig: ['Mercury', 'Saturn'], moonGood: [1, 9], moonAvoid: [0, 8], phase: 'waxing', contract: true, needs: 'stable structures and a clean paper trail' },
   { key: 'company-launch', label: 'Launch a company', category: 'Business', house: 10, sig: ['Sun', 'Jupiter'], moonGood: [0, 1, 4, 9], moonAvoid: [6, 11], phase: 'waxing', needs: 'visibility, momentum and a strong Midheaven' },
   { key: 'contract-signing', label: 'Sign a contract', category: 'Business', house: 7, sig: ['Mercury', 'Saturn'], moonGood: [1, 9, 10], moonAvoid: [0, 8, 11], phase: 'any', contract: true, needs: 'Mercury direct, a fixed Moon and a dignified Saturn' },
-  { key: 'investment', label: 'Make an investment', category: 'Finance', house: 2, sig: ['Jupiter', 'Venus'], moonGood: [1, 5, 9], moonAvoid: [0, 7], phase: 'waxing', needs: 'a strong Venus and Jupiter and no Moon–Saturn affliction' },
+  { key: 'investment', label: 'Make an investment', category: 'Finance', house: 2, sig: ['Jupiter', 'Venus'], moonGood: [1, 5, 9], moonAvoid: [0, 7], phase: 'waxing', needs: 'a strong Venus and Jupiter and no Moon-Saturn affliction' },
   { key: 'financial-negotiation', label: 'Financial negotiation', category: 'Finance', house: 8, sig: ['Mercury', 'Jupiter'], moonGood: [1, 6, 9], moonAvoid: [0, 7], phase: 'waxing', needs: 'Mercury in good condition and a composed Moon' },
   { key: 'job-application', label: 'Submit a job application', category: 'Career', house: 10, sig: ['Mercury', 'Sun'], moonGood: [0, 2, 5], moonAvoid: [11, 7], phase: 'waxing', contract: true, needs: 'waxing Moon and direct Mercury' },
   { key: 'interview', label: 'Attend an interview', category: 'Career', house: 10, sig: ['Mercury', 'Sun'], moonGood: [0, 2, 4], moonAvoid: [11, 7], phase: 'waxing', needs: 'a dignified Ascendant ruler and a clean Mercury' },
   { key: 'engagement', label: 'Propose or get engaged', category: 'Relationships', house: 7, sig: ['Venus', 'Moon'], moonGood: [1, 6, 11], moonAvoid: [7, 0], phase: 'waxing', needs: 'a strong Venus and an unafflicted Moon' },
-  { key: 'wedding', label: 'Wedding', category: 'Relationships', house: 7, sig: ['Venus', 'Moon'], moonGood: [1, 6, 11], moonAvoid: [7, 9, 0], phase: 'waxing', needs: 'fixed signs, a dignified Venus and no Mars–Moon contact' },
+  { key: 'wedding', label: 'Wedding', category: 'Relationships', house: 7, sig: ['Venus', 'Moon'], moonGood: [1, 6, 11], moonAvoid: [7, 9, 0], phase: 'waxing', needs: 'fixed signs, a dignified Venus and no Mars-Moon contact' },
   { key: 'relationship-talk', label: 'Difficult relationship conversation', category: 'Relationships', house: 7, sig: ['Mercury', 'Venus'], moonGood: [1, 6, 9], moonAvoid: [7, 0, 10], phase: 'any', needs: 'Mercury direct and a Moon that is not void' },
   { key: 'school-registration', label: 'School or course registration', category: 'Education', house: 9, sig: ['Mercury', 'Jupiter'], moonGood: [2, 5, 9], moonAvoid: [11, 7], phase: 'waxing', contract: true, needs: 'Mercury direct and a supportive Jupiter' },
   { key: 'exam', label: 'Sit an examination', category: 'Education', house: 3, sig: ['Mercury', 'Moon'], moonGood: [2, 5, 9], moonAvoid: [8, 11], phase: 'waxing', needs: 'a clear, fast Moon and a strong Mercury' },
   { key: 'academic-application', label: 'Academic application', category: 'Education', house: 9, sig: ['Mercury', 'Jupiter'], moonGood: [2, 5, 9], moonAvoid: [8, 11], phase: 'waxing', contract: true, needs: 'Mercury direct and Jupiter dignified' },
   { key: 'website-launch', label: 'Launch a website', category: 'Technology', house: 3, sig: ['Mercury', 'Uranus'], moonGood: [2, 10, 1], moonAvoid: [11, 7], phase: 'waxing', contract: true, needs: 'waxing Moon and Mercury direct' },
   { key: 'software-release', label: 'Release software', category: 'Technology', house: 3, sig: ['Mercury', 'Mars'], moonGood: [2, 10, 0], moonAvoid: [11, 6], phase: 'waxing', contract: true, needs: 'Mercury direct and a Moon that is not void' },
-  { key: 'travel-start', label: 'Begin a journey', category: 'Travel', house: 9, sig: ['Moon', 'Mercury'], moonGood: [2, 8, 9], moonAvoid: [3, 7], phase: 'waxing', needs: 'a Moon in a moving sign and no Moon–Mars square' },
+  { key: 'travel-start', label: 'Begin a journey', category: 'Travel', house: 9, sig: ['Moon', 'Mercury'], moonGood: [2, 8, 9], moonAvoid: [3, 7], phase: 'waxing', needs: 'a Moon in a moving sign and no Moon-Mars square' },
   { key: 'relocation', label: 'Move house or relocate', category: 'Travel', house: 4, sig: ['Moon', 'Saturn'], moonGood: [1, 3, 9], moonAvoid: [0, 7], phase: 'waning', needs: 'a settled Moon and a dignified Saturn for the foundation' },
   { key: 'meeting', label: 'Important meeting', category: 'Personal', house: 7, sig: ['Mercury', 'Venus'], moonGood: [1, 2, 6], moonAvoid: [0, 7], phase: 'any', needs: 'a clean Mercury and a Moon above the horizon' },
   { key: 'presentation', label: 'Presentation or pitch', category: 'Personal', house: 10, sig: ['Mercury', 'Sun'], moonGood: [0, 2, 4], moonAvoid: [11, 7], phase: 'waxing', needs: 'a strong Midheaven and direct Mercury' },
@@ -244,17 +244,17 @@ export function evaluateMoment({ natal, activity, dateUTC, dateLocal, lat, lon, 
   for (const a of applying.slice(0, 6)) {
     const other = a.body;
     if (BENEFICS.has(other)) {
-      if (a.tone === 'easy' || a.key === 'conjunction') { score += 5; parts.push(`Moon ${a.name} ${other} — a supporting contact`); }
-      else { score += 1; parts.push(`Moon ${a.name} ${other} — friction inside a benefit`); }
+      if (a.tone === 'easy' || a.key === 'conjunction') { score += 5; parts.push(`Moon ${a.name} ${other} - a supporting contact`); }
+      else { score += 1; parts.push(`Moon ${a.name} ${other} - friction inside a benefit`); }
     } else if (MALEFICS.has(other)) {
       if (a.tone === 'hard' || a.key === 'conjunction') {
         score -= 7;
-        parts.push(`Moon ${a.name} ${other} — pressure on the emotional tone`);
+        parts.push(`Moon ${a.name} ${other} - pressure on the emotional tone`);
         if (a.name === 'conjunction' || a.name === 'opposition') flags.push(`Moon ${a.name} ${other}`);
-      } else { score += 2; parts.push(`Moon ${a.name} ${other} — difficulty that can be worked with`); }
+      } else { score += 2; parts.push(`Moon ${a.name} ${other} - difficulty that can be worked with`); }
     } else if (a.tone === 'hard') {
       score -= 2;
-      parts.push(`Moon ${a.name} ${other} — a distractor`);
+      parts.push(`Moon ${a.name} ${other} - a distractor`);
     } else {
       score += 2;
     }
@@ -269,7 +269,7 @@ export function evaluateMoment({ natal, activity, dateUTC, dateLocal, lat, lon, 
   if (rulerCond.points) parts.push(`Ascendant ruler ${ascRuler} is ${rulerCond.label.toLowerCase()}`);
   if (rulerPos.retro) { score -= 4; parts.push(`${ascRuler} retrograde slows the outcome`); }
   if (asc % 30 > 27) { score -= 6; flags.push('late Ascendant'); parts.push('Ascendant in its last degrees: the matter may be already decided'); }
-  if (asc % 30 < 1) { score += 2; parts.push('Ascendant at the first degree of a sign — a clean start'); }
+  if (asc % 30 < 1) { score += 2; parts.push('Ascendant at the first degree of a sign - a clean start'); }
 
   /* --- the activity house and its ruler --- */
   const houseSign = (ascSign + activity.house - 1) % 12;
@@ -277,7 +277,7 @@ export function evaluateMoment({ natal, activity, dateUTC, dateLocal, lat, lon, 
   for (const body of ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']) {
     if (houseOf(positions[body].lon) !== activity.house) continue;
     if (BENEFICS.has(body)) { score += 4; parts.push(`${body} occupies the ${ordinal(activity.house)} house`); }
-    if (MALEFICS.has(body)) { score -= 5; parts.push(`${body} occupies the ${ordinal(activity.house)} house — heaviness there`); }
+    if (MALEFICS.has(body)) { score -= 5; parts.push(`${body} occupies the ${ordinal(activity.house)} house - heaviness there`); }
   }
   const hRulerCond = planetCondition(positions, houseRuler);
   score += clamp(Math.round(hRulerCond.points / 2), -4, 4);
@@ -293,8 +293,8 @@ export function evaluateMoment({ natal, activity, dateUTC, dateLocal, lat, lon, 
       parts.push(`${sig} retrograde at the elected moment`);
       if (sig === 'Mercury' && activity.contract) flags.push('Mercury retrograde for a signed or published matter');
     }
-    if (c.combust) { score -= 5; parts.push(`${sig} is combust — hidden in the Sun`); }
-    if (c.cazimi) { score += 6; parts.push(`${sig} is cazimi — unusually empowered`); }
+    if (c.combust) { score -= 5; parts.push(`${sig} is combust - hidden in the Sun`); }
+    if (c.cazimi) { score += 6; parts.push(`${sig} is cazimi - unusually empowered`); }
     if (houseOf(positions[sig].lon) === activity.house) { score += 3; parts.push(`${sig} sits in the house of the matter`); }
   }
 
@@ -461,7 +461,7 @@ export function findWindows(opts) {
     a.flags.length - b.flags.length ||
     moonPreference(b) - moonPreference(a));
   const clean = ranked.filter((w) => !w.hardVeto);
-  // Prefer windows with no structural warnings at all (late Ascendant, &c.).
+  // Prefer windows with no structural warnings at all (late Ascendant, etc.).
   const pristine = clean.filter((w) => !w.flags.includes('late Ascendant'));
   let chosen = (pristine.length ? pristine : clean.length ? clean : ranked).slice(0, 4);
 
@@ -513,12 +513,12 @@ export function explainWindow(w, natal, activity, offset = 0) {
   return {
     date: fmtDate(w.start),
     weekday: WEEKDAYS[w.start.getDay()],
-    time: `${fmtTime(w.start)}–${fmtTime(w.end)}`,
+    time: `${fmtTime(w.start)}-${fmtTime(w.end)}`,
     suitability: suitability(w.score),
     score: w.score,
     moon: {
       headline: `Moon in ${moonSign}, ${s.moonPhase.name.toLowerCase()}, ${Math.round(s.illumination * 100)}% lit`,
-      body: `The Moon is ${moonState(s.moonSign)} ${moonSign}${s.voc ? ', and void of course — it makes no applying aspect before leaving the sign' : ', with applying contacts before it changes sign'}. ` +
+      body: `The Moon is ${moonState(s.moonSign)} ${moonSign}${s.voc ? ', and void of course - it makes no applying aspect before leaving the sign' : ', with applying contacts before it changes sign'}. ` +
         `${s.waxing ? 'It is waxing, so effort put in now is still building.' : 'It is waning, so the moment favours completion and release more than fresh starts.'}`,
     },
     aspects: aspectList.length ? aspectList.map((a) => a.text) : ['No applying Moon aspects within orb before the next sign change.'],
@@ -550,7 +550,7 @@ export function whyPreferred(best, other, activity) {
     if (goodA && !goodB) {
       reasons.push(`the Moon is in ${signName(a.moonSign)}, a sign that supports this matter, rather than ${signName(b.moonSign)}`);
     } else if (!goodA && goodB) {
-      reasons.push(`the alternative's Moon sign is the stronger one for this matter, so the difference is coming from other factors`);
+      reasons.push(`the alternative\'s Moon sign is the stronger one for this matter, so the difference is coming from other factors`);
     } else {
       reasons.push(`the Moon is in ${signName(a.moonSign)} rather than ${signName(b.moonSign)}, and the other factors decide it`);
     }

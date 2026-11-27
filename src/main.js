@@ -58,6 +58,7 @@ const state = {
   election: null,
   busy: false,
   casting: null,
+  booting: false,
   dbPage: 0,
   journal: {},
 };
@@ -74,7 +75,7 @@ function saveProfile() {
   try { localStorage.setItem(STORE, JSON.stringify(state.profile)); } catch (e) { /* ignore */ }
 }
 
-/** Everything the user types in the birth form — used to skip pointless recasts. */
+/** Everything the user types in the birth form - used to skip pointless recasts. */
 const profileSig = (p) => [p.name, p.date, p.time, Number(p.offset), Number(p.lat), Number(p.lon),
   p.place, p.timezone, p.houseSystem].join('|');
 
@@ -104,15 +105,15 @@ const eventsKey = (p) => `${natalSig(p)}|${new Date().toISOString().slice(0, 7)}
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
-const fmtOffset = (o) => `UTC${o >= 0 ? '+' : '−'}${pad(Math.floor(Math.abs(o)))}:${pad(Math.round((Math.abs(o) % 1) * 60))}`;
+const fmtOffset = (o) => `UTC${o >= 0 ? '+' : '-'}${pad(Math.floor(Math.abs(o)))}:${pad(Math.round((Math.abs(o) % 1) * 60))}`;
 const fmtLong = (v, pos, neg) => `${Math.abs(v).toFixed(2)}° ${v >= 0 ? pos : neg}`;
 const signNameOf = (lon) => SIGNS[Math.floor(norm360(lon) / 30)].name;
 const signGlyphOf = (lon) => SIGNS[Math.floor(norm360(lon) / 30)].glyph;
 const degOf = (lon) => {
   const p = inSignParts(lon);
-  return `${p.deg}°${pad(p.min)}′`;
+  return `${p.deg}°${pad(p.min)}'`;
 };
-const placeLabel = (p) => (p.place ? `${p.place} · ${fmtLong(p.lat, 'N', 'S')} ${fmtLong(p.lon, 'E', 'W')}` : `${fmtLong(p.lat, 'N', 'S')} ${fmtLong(p.lon, 'E', 'W')}`);
+const placeLabel = (p) => (p.place ? `${p.place} | ${fmtLong(p.lat, 'N', 'S')} ${fmtLong(p.lon, 'E', 'W')}` : `${fmtLong(p.lat, 'N', 'S')} ${fmtLong(p.lon, 'E', 'W')}`);
 
 function localNow(offset) {
   const t = new Date(Date.now() + offset * 3600 * 1000);
@@ -125,7 +126,7 @@ function birthUTC(profile) {
   return new Date(Date.UTC(y, m - 1, d, hh || 0, mm || 0) - profile.offset * 3600 * 1000);
 }
 
-/** Offset in force *now* at the birthplace — which is not the offset at birth. */
+/** Offset in force *now* at the birthplace - which is not the offset at birth. */
 function liveOffsetFor(profile) {
   const tz = profile.timezone;
   if (!tz || !isValidZone(tz)) return Number(profile.offset);
@@ -135,7 +136,7 @@ function liveOffsetFor(profile) {
 
 function prettyBirth(profile) {
   const [y, m, d] = profile.date.split('-').map(Number);
-  return `${d} ${MONTHS[m - 1]} ${y} · ${profile.time} · ${fmtOffset(profile.offset)}`;
+  return `${d} ${MONTHS[m - 1]} ${y} | ${profile.time} | ${fmtOffset(profile.offset)}`;
 }
 
 function ageAt(profile, now) {
@@ -193,7 +194,8 @@ function compute() {
 /* ------------------------------------------------------------------ */
 function header() {
   const sky = state.sky;
-  const phaseGlyph = moonDisc(sky.mp.angle, sky.mp.illumination);
+  /* The chrome paints before the sky is computed, so the moon chip waits. */
+  const phaseGlyph = sky ? moonDisc(sky.mp.angle, sky.mp.illumination) : '';
   return `
   <header class="topbar">
     <div class="topbar-inner">
@@ -211,14 +213,14 @@ function header() {
         </span>
       </a>
       <nav class="tabs">
-        ${[['today', 'Dashboard'], ['chart', 'Chart'], ['analysis', 'Analysis'], ['vocation', 'Money & work'], ['calendar', 'Calendar'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['journal', 'Journal']]
+        ${[['today', 'Dashboard'], ['chart', 'Chart'], ['analysis', 'Analysis'], ['vocation', 'Money and work'], ['calendar', 'Calendar'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['journal', 'Journal']]
           .map(([k, label]) => `<button class="tab ${state.view === k ? 'active' : ''}" data-view="${k}">${label}</button>`).join('')}
       </nav>
       <div class="topbar-right">
-        <div class="moon-chip">
+        ${sky ? `<div class="moon-chip">
           <span style="width:26px;height:26px;display:block">${phaseGlyph}</span>
-          <span>Moon in <b>${SIGNS[sky.moonSign].name}</b> · <b>${Math.round(sky.mp.illumination * 100)}%</b> lit</span>
-        </div>
+          <span>Moon in <b>${SIGNS[sky.moonSign].name}</b> | <b>${Math.round(sky.mp.illumination * 100)}%</b> lit</span>
+        </div>` : ''}
         <button class="btn" data-open-birth>Birth data</button>
       </div>
     </div>
@@ -237,7 +239,7 @@ function chartNarrative(natal) {
   const el = natal.balance.dominantElement;
   const mod = natal.balance.dominantModality;
   return `${SIGNS[sun.sign].name} Sun in the ${ordinal(sun.house)} house is the engine: ${SIGNS[sun.sign].essence}. ` +
-    `${SIGNS[moon.sign].name} Moon, also in the ${ordinal(moon.house)}, decides how that engine feels — ${SIGNS[moon.sign].moonMood}. ` +
+    `${SIGNS[moon.sign].name} Moon, also in the ${ordinal(moon.house)}, decides how that engine feels - ${SIGNS[moon.sign].moonMood}. ` +
     `With ${ascSign.name} rising, the world meets you through ${ascSign.keyword}; your chart ruler is ${ruler} in ${SIGNS[rulerP.sign].name} (${ordinal(rulerP.house)} house). ` +
     `The chart leans ${ELEMENT_TEXT[el]} and ${MODALITY_TEXT[mod]}.`;
 }
@@ -268,13 +270,13 @@ function renderChart() {
   return `
   <div class="chart-head">
     <div>
-      <p class="eyebrow">Natal chart · tropical${natal.houseSystem === 'porphyry' ? ' · Porphyry fallback' : ''}</p>
+      <p class="eyebrow">Natal chart | tropical${natal.houseSystem === 'porphyry' ? ' | Porphyry fallback' : ''}</p>
       <h1 class="who">${esc(profile.name || 'Unnamed chart')}</h1>
-      <div class="meta">${birth} · ${esc(profile.place || 'no place set')}</div>
-      <div class="meta meta-2">${fmtLong(Number(profile.lat), 'N', 'S')} ${fmtLong(Number(profile.lon), 'E', 'W')} · age ${ageAt(profile, today)} · ${profile.houseSystem === 'whole' ? 'whole sign' : 'Placidus'} houses</div>
+      <div class="meta">${birth} | ${esc(profile.place || 'no place set')}</div>
+      <div class="meta meta-2">${fmtLong(Number(profile.lat), 'N', 'S')} ${fmtLong(Number(profile.lon), 'E', 'W')} | age ${ageAt(profile, today)} | ${profile.houseSystem === 'whole' ? 'whole sign' : 'Placidus'} houses</div>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      ${profile.sample ? `<span class="sample-flag">◈ Sample chart — enter your own data</span>` : ''}
+      ${profile.sample ? `<span class="sample-flag">Sample chart - enter your own data</span>` : ''}
       <button class="btn" data-open-birth>Edit birth data</button>
     </div>
   </div>
@@ -285,7 +287,7 @@ function renderChart() {
 
       <div class="card" style="margin-top:18px">
         <div class="card-head">
-          <div class="card-title">Aspects in your chart<small>${natal.aspects.length} contacts · tighter orbs weigh heavier</small></div>
+          <div class="card-title">Aspects in your chart<small>${natal.aspects.length} contacts | tighter orbs weigh heavier</small></div>
         </div>
         <div class="aspect-list">
           ${ascpects.map((a) => {
@@ -307,17 +309,17 @@ function renderChart() {
           <div class="bt">
             <div class="lbl">Sun</div>
             <div class="val"><span class="gl">${SIGNS[sun.sign].glyph}</span> ${SIGNS[sun.sign].name}</div>
-            <div class="sub">${degOf(sun.lon)} · ${ordinal(sun.house)} house</div>
+            <div class="sub">${degOf(sun.lon)} | ${ordinal(sun.house)} house</div>
           </div>
           <div class="bt">
             <div class="lbl">Moon</div>
             <div class="val"><span class="gl">${SIGNS[moon.sign].glyph}</span> ${SIGNS[moon.sign].name}</div>
-            <div class="sub">${degOf(moon.lon)} · ${ordinal(moon.house)} house</div>
+            <div class="sub">${degOf(moon.lon)} | ${ordinal(moon.house)} house</div>
           </div>
           <div class="bt">
             <div class="lbl">Rising</div>
             <div class="val"><span class="gl">${ascSign.glyph}</span> ${ascSign.name}</div>
-            <div class="sub">${degOf(natal.asc)} · ruler ${natal.chartRuler}</div>
+            <div class="sub">${degOf(natal.asc)} | ruler ${natal.chartRuler}</div>
           </div>
         </div>
         <p class="small" style="color:#d3ccc0;font-family:var(--serif);font-size:16.5px;line-height:1.55">${chartNarrative(natal)}</p>
@@ -325,14 +327,14 @@ function renderChart() {
 
       <div class="card" style="margin-bottom:18px">
         <div class="card-head">
-          <div class="card-title">The Moon right now<small>live lunar status · your local time ${fmtOffset(liveOffsetFor(profile))}</small></div>
-          <span class="pill ${moonDay.color === 'green' ? 'green' : moonDay.color === 'yellow' ? 'amber' : 'red'}">${moonDay.label} · ${moonDay.score}</span>
+          <div class="card-title">The Moon right now<small>live lunar status | your local time ${fmtOffset(liveOffsetFor(profile))}</small></div>
+          <span class="pill ${moonDay.color === 'green' ? 'green' : moonDay.color === 'yellow' ? 'amber' : 'red'}">${moonDay.label} | ${moonDay.score}</span>
         </div>
         <div class="moon-card">
           <div class="moon-disc">${moonDisc(sky.mp.angle, sky.mp.illumination)}</div>
           <div>
             <div style="font-family:var(--serif);font-size:24px;line-height:1.15">${phase.name} in ${SIGNS[sky.moonSign].name}</div>
-            <div class="small muted" style="margin-top:4px">${degOf(sky.trans.Moon.lon)} · ${ordinal(sky.moonHouse)} house · ${Math.round(sky.mp.illumination * 100)}% illuminated</div>
+            <div class="small muted" style="margin-top:4px">${degOf(sky.trans.Moon.lon)} | ${ordinal(sky.moonHouse)} house | ${Math.round(sky.mp.illumination * 100)}% illuminated</div>
             <div class="small" style="margin-top:8px;color:#cfc9bf">${phase.reading}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
               ${sky.voc ? `<span class="pill red">Void of course</span>` : `<span class="pill green">Not void</span>`}
@@ -342,16 +344,16 @@ function renderChart() {
           </div>
         </div>
         <div class="kv" style="margin-top:18px">
-          <div class="item"><div class="k">Moon's guidance</div><div class="v">${phase.do[0]}.</div></div>
+          <div class="item"><div class="k">Moon\'s guidance</div><div class="v">${phase.do[0]}.</div></div>
           <div class="item"><div class="k">Hold off on</div><div class="v">${phase.dont[0]}.</div></div>
-          <div class="item"><div class="k">Next eclipse</div><div class="v">${sky.eclipse ? `${sky.eclipse.label} · ${sky.eclipse.local.getDate()} ${MONTHS_SHORT[sky.eclipse.local.getMonth()]}` : '—'}</div></div>
+          <div class="item"><div class="k">Next eclipse</div><div class="v">${sky.eclipse ? `${sky.eclipse.label} | ${sky.eclipse.local.getDate()} ${MONTHS_SHORT[sky.eclipse.local.getMonth()]}` : '-'}</div></div>
           <div class="item"><div class="k">Moon sign mood</div><div class="v">${SIGNS[sky.moonSign].moonMood}</div></div>
         </div>
       </div>
 
       <div class="card" style="margin-bottom:18px">
         <div class="card-head">
-          <div class="card-title">Placements<small>twelve bodies · nodes · Part of Fortune</small></div>
+          <div class="card-title">Placements<small>twelve bodies | nodes | Part of Fortune</small></div>
         </div>
         <table class="placements">
           <thead><tr><th></th><th>Body</th><th>Position</th><th>House</th><th>Note</th></tr></thead>
@@ -360,7 +362,7 @@ function renderChart() {
               const dig = dignityOf(p.body, p.sign);
               return `<tr>
                 <td class="glyph">${PLANETS[p.body].glyph}</td>
-                <td>${esc(bodyName(p.body))}${p.retro ? '<span class="retro">℞</span>' : ''}</td>
+                <td>${esc(bodyName(p.body))}${p.retro ? '<span class="retro">Rx</span>' : ''}</td>
                 <td class="deg">${degOf(p.lon)} ${SIGNS[p.sign].name}</td>
                 <td class="deg">${p.house}</td>
                 <td>${dig ? `<span class="dignity">${dig}</span>` : `<span class="tiny muted">${PLANETS[p.body].keyword}</span>`}</td>
@@ -371,14 +373,14 @@ function renderChart() {
       </div>
 
       <div class="card">
-        <div class="card-head"><div class="card-title">Balance<small>element &amp; mode</small></div></div>
+        <div class="card-head"><div class="card-title">Balance<small>element and mode</small></div></div>
         ${balanceRows.map((r) => `
           <div class="balance-row">
             <span class="name">${r.name}</span>
             <span class="bar"><i style="width:${Math.round((r.v / maxBal) * 100)}%"></i></span>
             <span class="num">${r.v}</span>
           </div>`).join('')}
-        <p class="small muted" style="margin-top:12px">${natal.balance.retroCount} natal retrogrades · ${ordinal(Math.floor(natal.birthMoon.angle / 45) + 1)} lunar phase at birth (${Math.round(natal.birthMoon.illumination * 100)}% lit)</p>
+        <p class="small muted" style="margin-top:12px">${natal.balance.retroCount} natal retrogrades | ${ordinal(Math.floor(natal.birthMoon.angle / 45) + 1)} lunar phase at birth (${Math.round(natal.birthMoon.illumination * 100)}% lit)</p>
       </div>
     </div>
   </div>`;
@@ -416,9 +418,9 @@ function dayCell(day, iso, selected, todayIso, isCurrentMonth) {
   if (iso === todayIso) cls.push('today');
   const badges = [];
   for (const b of day.badges.filter((x) => !x.label.startsWith('Moon enters')).slice(0, 2)) badges.push(`<span style="color:#dcc08a" title="${esc(b.label)}">${b.glyph}</span>`);
-  if (day.eclipse) badges.push(`<span title="${esc(day.eclipse.label)}" style="color:#f0b2b2">◉</span>`);
+  if (day.eclipse) badges.push(`<span class="eclipse-mark" title="${esc(day.eclipse.label)}"></span>`);
   const retroShort = day.retro.filter((r) => ['Mercury', 'Venus', 'Mars'].includes(r)).map((r) => r.slice(0, 3));
-  if (retroShort.length) badges.push(`<span title="${retroShort.join(', ')} retrograde" style="color:#b7a9dd">℞</span>`);
+  if (retroShort.length) badges.push(`<span title="${retroShort.join(', ')} retrograde" style="color:#b7a9dd">Rx</span>`);
   const marked = state.journal[iso];
   if (marked) cls.push('journaled');
   return `<button class="${cls.join(' ')}" data-iso="${iso}" ${isCurrentMonth ? '' : 'disabled'} ${marked ? `title="marked in the journal: ${marked.verdict === 'played' ? 'played out' : 'did not play out'}"` : ''}>
@@ -445,7 +447,7 @@ function renderDayDetail(day) {
           ${scoreRing(day.score, day.color)}
           <div>
             <div class="hero-label">${DOW[day.date.getDay()]}, ${day.date.getDate()} ${MONTHS[day.date.getMonth()]}</div>
-            <div class="hero-sub">${day.label} — ${day.sub}</div>
+            <div class="hero-sub">${day.label} - ${day.sub}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
               <span class="pill">${SIGNS[day.moon.sign].glyph} Moon ${SIGNS[day.moon.sign].name} ${day.moon.deg.deg}°</span>
               <span class="pill">${ordinal(day.moon.house)} house</span>
@@ -461,9 +463,9 @@ function renderDayDetail(day) {
             <span>${esc(r.text)}</span>
           </div>`).join('')}
         </div>
-        ${day.eclipse ? `<div class="notice" style="margin-top:16px">${day.eclipse.kind === 'solar' ? '☉' : '☾'}\uFE0E ${esc(day.eclipse.label)} at ${SIGNS[day.eclipse.sign].name} — a fated reset. Keep the day light and do not force an outcome.</div>` : ''}
+        ${day.eclipse ? `<div class="notice" style="margin-top:16px">${day.eclipse.kind === 'solar' ? '☉' : '☾'} ${esc(day.eclipse.label)} at ${SIGNS[day.eclipse.sign].name} - a fated reset. Keep the day light and do not force an outcome.</div>` : ''}
         <div class="day-test">
-          <button class="btn ghost sm" data-test-day="${day.iso}">Test ${day.date.getDate()} ${MONTHS_SHORT[day.date.getMonth()]} in Best dates →</button>
+          <button class="btn ghost sm" data-test-day="${day.iso}">Test ${day.date.getDate()} ${MONTHS_SHORT[day.date.getMonth()]} in Best dates</button>
           <span class="tiny muted">The colour ranks the whole day. The finder builds the chart of each moment inside it.</span>
         </div>
       </div>
@@ -473,7 +475,7 @@ function renderDayDetail(day) {
           <ul>${day.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
         </div>
         <div class="dd dont">
-          <h4>Don't</h4>
+          <h4>Don\'t</h4>
           <ul>${day.dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
         </div>
       </div>
@@ -488,7 +490,7 @@ function renderDayDetail(day) {
           <span>${PLANETS[h.transit]?.glyph ?? ''} ${h.transit} ${h.aspect.name.toLowerCase()} ${h.natalPoint}</span>
           <span class="tag ${h.aspect.tone}">${h.aspect.tone}</span>
           <span class="orb">${h.orb.toFixed(1)}°</span>
-        </div>`).join('') : '<p class="small muted">No major contacts in tight orb — a quiet sky.</p>'}
+        </div>`).join('') : '<p class="small muted">No major contacts in tight orb - a quiet sky.</p>'}
       </div>
 
       <div class="card" style="margin-top:14px">
@@ -496,7 +498,7 @@ function renderDayDetail(day) {
         ${(day.skyNotes || []).map((n) => `<div class="transit-row">
           <span>${esc(n.label)}</span><span class="tag ${n.tone}">${n.tone}</span><span class="orb">${n.orb.toFixed(1)}°</span>
         </div>`).join('') || '<p class="small muted">No major aspect is exact today.</p>'}
-        ${num ? `<p class="small muted" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)">Personal day <b style="color:var(--gold-soft)">${num.personalDay}</b> — ${num.meaning.title}. ${num.meaning.essence}</p>` : ''}
+        ${num ? `<p class="small muted" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)">Personal day <b style="color:var(--gold-soft)">${num.personalDay}</b> - ${num.meaning.title}. ${num.meaning.essence}</p>` : ''}
       </div>
     </div>
   </div>`;
@@ -541,8 +543,8 @@ function renderCalendar() {
   <div class="cal-toolbar">
     <div class="cal-month">${MONTHS[m]} <span>${y}</span></div>
     <div class="nav-btns">
-      <button class="icon-btn" data-action="prev" aria-label="Previous month">‹</button>
-      <button class="icon-btn" data-action="next" aria-label="Next month">›</button>
+      <button class="icon-btn" data-action="prev" aria-label="Previous month"><</button>
+      <button class="icon-btn" data-action="next" aria-label="Next month">></button>
       <button class="btn ghost sm" data-action="today" style="height:36px">Today</button>
     </div>
     <div class="legend">
@@ -557,24 +559,24 @@ function renderCalendar() {
       ${DOW.map((d) => `<div class="dow">${d.slice(0, 3)}</div>`).join('')}
       ${cells.join('')}
     </div>
-    <p class="tiny muted" style="margin:12px 4px 0;line-height:1.7;max-width:980px">Each colour ranks the day against the rest of the month and blends the absolute sky weight: transits to your natal chart, lunar phase, sign and house, void-of-course hours, retrogrades, eclipses and your personal-day number. Green — attempt, ask, sign. Fairy — thin veil, proceed carefully. Non-attempt — protect and withhold.</p>
+    <p class="tiny muted" style="margin:12px 4px 0;line-height:1.7;max-width:980px">Each colour ranks the day against the rest of the month and blends the absolute sky weight: transits to your natal chart, lunar phase, sign and house, void-of-course hours, retrogrades, eclipses and your personal-day number. Green - attempt, ask, sign. Fairy - thin veil, proceed carefully. Non-attempt - protect and withhold.</p>
   </div>
 
   <div class="grid cols-3" style="margin-top:18px">
     <div class="card tight">
       <div class="tiny muted" style="letter-spacing:.18em;text-transform:uppercase">Best window</div>
-      <div style="font-family:var(--serif);font-size:20px;margin-top:6px">${best.date.getDate()} ${MONTHS_SHORT[m]} · ${best.score}</div>
-      <div class="small muted" style="margin-top:4px">${SIGNS[best.moon.sign].name} Moon — ${best.do[0]}.</div>
+      <div style="font-family:var(--serif);font-size:20px;margin-top:6px">${best.date.getDate()} ${MONTHS_SHORT[m]} | ${best.score}</div>
+      <div class="small muted" style="margin-top:4px">${SIGNS[best.moon.sign].name} Moon - ${best.do[0]}.</div>
     </div>
     <div class="card tight">
       <div class="tiny muted" style="letter-spacing:.18em;text-transform:uppercase">Keep it small</div>
-      <div style="font-family:var(--serif);font-size:20px;margin-top:6px">${worst.date.getDate()} ${MONTHS_SHORT[m]} · ${worst.score}</div>
+      <div style="font-family:var(--serif);font-size:20px;margin-top:6px">${worst.date.getDate()} ${MONTHS_SHORT[m]} | ${worst.score}</div>
       <div class="small muted" style="margin-top:4px">${worst.dont[0]}.</div>
     </div>
     <div class="card tight">
       <div class="tiny muted" style="letter-spacing:.18em;text-transform:uppercase">Retrograde now</div>
-      <div style="font-family:var(--serif);font-size:20px;margin-top:6px">${state.sky.retro.length ? state.sky.retro.join(' · ') : 'None'}</div>
-      <div class="small muted" style="margin-top:4px">${state.sky.retro.length ? 'Review, revise, repair — do not launch.' : 'Direct motion across the board: move.'}</div>
+      <div style="font-family:var(--serif);font-size:20px;margin-top:6px">${state.sky.retro.length ? state.sky.retro.join(' | ') : 'None'}</div>
+      <div class="small muted" style="margin-top:4px">${state.sky.retro.length ? 'Review, revise, repair - do not launch.' : 'Direct motion across the board: move.'}</div>
     </div>
   </div>
 
@@ -583,7 +585,7 @@ function renderCalendar() {
   ${monthEvents.length ? `<div class="card" style="margin-top:18px">
     <div class="card-head"><div class="card-title">Cosmic events this month</div><button class="btn ghost sm" data-view="events">All events</button></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      ${monthEvents.slice(0, 8).map((e) => `<span class="chip gold">${e.glyph} ${esc(e.label)} · ${new Date(e.when.getTime() + offset * 3600000).getUTCDate()}</span>`).join('')}
+      ${monthEvents.slice(0, 8).map((e) => `<span class="chip gold">${e.glyph} ${esc(e.label)} | ${new Date(e.when.getTime() + offset * 3600000).getUTCDate()}</span>`).join('')}
     </div>
   </div>` : ''}
 
@@ -615,20 +617,20 @@ function eventDetailText(ev, natal) {
   const house = houseOf(t.Sun.lon, natal.cusps);
   if (ev.type === 'eclipse') {
     const lon = ev.kind === 'solar' ? t.Sun.lon : t.Moon.lon;
-    return `${degOf(lon)} ${signNameOf(lon)} — the eclipse degree falls in your ${ordinal(houseOf(lon, natal.cusps))} house. The nodal axis is on your chart; read the house theme, not the drama.`;
+    return `${degOf(lon)} ${signNameOf(lon)} - the eclipse degree falls in your ${ordinal(houseOf(lon, natal.cusps))} house. The nodal axis is on your chart; read the house theme, not the drama.`;
   }
   if (ev.type === 'phase') {
-    return `${degOf(t.Moon.lon)} ${signNameOf(t.Moon.lon)} · triggers your ${ordinal(houseOf(t.Moon.lon, natal.cusps))} house.`;
+    return `${degOf(t.Moon.lon)} ${signNameOf(t.Moon.lon)} | triggers your ${ordinal(houseOf(t.Moon.lon, natal.cusps))} house.`;
   }
   if (ev.type === 'station') {
-    return `${ev.body} at ${degOf(t[ev.body].lon)} ${signNameOf(t[ev.body].lon)} · in your ${ordinal(houseOf(t[ev.body].lon, natal.cusps))} house.`;
+    return `${ev.body} at ${degOf(t[ev.body].lon)} ${signNameOf(t[ev.body].lon)} | in your ${ordinal(houseOf(t[ev.body].lon, natal.cusps))} house.`;
   }
   if (ev.type === 'aspect') {
     const a = t[ev.bodyA], b = t[ev.bodyB];
-    return `${ev.bodyA} in ${signNameOf(a.lon)} ${ev.aspect.name.toLowerCase()} ${ev.bodyB} in ${signNameOf(b.lon)} — exact. This is a sky-level signature that sets the tone for weeks.`;
+    return `${ev.bodyA} in ${signNameOf(a.lon)} ${ev.aspect.name.toLowerCase()} ${ev.bodyB} in ${signNameOf(b.lon)} - exact. This is a sky-level signature that sets the tone for weeks.`;
   }
   if (ev.type === 'ingress') {
-    return `${ev.body} crosses into ${SIGNS[ev.sign].name} — the themes of your ${ordinal(houseOf(ev.sign * 30, natal.cusps))} house change gear. Read an ingress as a season, not a day.`;
+    return `${ev.body} crosses into ${SIGNS[ev.sign].name} - the themes of your ${ordinal(houseOf(ev.sign * 30, natal.cusps))} house change gear. Read an ingress as a season, not a day.`;
   }
   return '';
 }
@@ -637,7 +639,7 @@ function renderEvents() {
   if (!state.events) {
     setTimeout(() => { getEvents(); render(); }, 40);
     return `<p class="eyebrow">Sky events</p>
-      <div class="loading"><span class="spinner"></span><span>Reading twelve months of sky…</span></div>`;
+      <div class="loading"><span class="spinner"></span><span>Reading twelve months of sky...</span></div>`;
   }
   const offset = liveOffsetFor(state.profile);
   const filters = [
@@ -656,7 +658,7 @@ function renderEvents() {
     }
     rows.push(`<div class="event ${ev.severity === 'major' ? 'major' : ''}">
       <div class="when"><b>${local.getUTCDate()}</b>${MONTHS_SHORT[local.getUTCMonth()]} ${local.getUTCFullYear()}</div>
-      <div class="medal">${ev.glyph || '✧'}</div>
+      <div class="medal">${ev.glyph || ''}</div>
       <div>
         <div class="title">${esc(ev.label)}</div>
         <div class="detail">${esc(eventDetailText(ev, state.natal))}</div>
@@ -665,14 +667,14 @@ function renderEvents() {
         </div>` : ''}
         <div class="dd-inline">
           <div class="do"><div class="h">Do</div><ul>${ev.guidance.dos.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
-          <div class="dont"><div class="h">Don't</div><ul>${ev.guidance.donts.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+          <div class="dont"><div class="h">Don\'t</div><ul>${ev.guidance.donts.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
         </div>
       </div>
     </div>`);
   }
 
   return `
-    <p class="eyebrow">Sky events · next twelve months</p>
+    <p class="eyebrow">Sky events | next twelve months</p>
     <h1 style="margin-bottom:8px">What the sky is about to do</h1>
     <p class="muted" style="max-width:720px;margin-bottom:22px">Every station, eclipse, lunation and exact outer-planet aspect for the coming year, read against your own chart. Dates are shown in your birth-data timezone (${fmtOffset(offset)}).</p>
     <div class="filter-row">
@@ -697,7 +699,7 @@ function renderPlaybook() {
   rules.push(`Saturn in ${SIGNS[saturn.sign].name}, ${ordinal(saturn.house)} house: the lesson is ${SIGNS[saturn.sign].keyword} inside ${HOUSES[saturn.house - 1].theme}. Say no to one thing there every week.`);
   rules.push(`Chiron in ${SIGNS[chiron.sign].name}: the wound runs through ${SIGNS[chiron.sign].keyword}. Do not perform healed; teach from the scar instead.`);
   rules.push(`Lilith in ${SIGNS[lilith.sign].name}, ${ordinal(lilith.house)} house: your refusal lives here. When you feel shame about ${SIGNS[lilith.sign].keyword}, check whose rule you swallowed.`);
-  rules.push(`Dominant element ${natal.balance.dominantElement}, dominant mode ${natal.balance.dominantModality} — ${MODALITY_TEXT[natal.balance.dominantModality]}.`);
+  rules.push(`Dominant element ${natal.balance.dominantElement}, dominant mode ${natal.balance.dominantModality} - ${MODALITY_TEXT[natal.balance.dominantModality]}.`);
 
   const cards = natal.placements.map((p) => {
     const r = placementReading(p.body, p.sign, p.house);
@@ -708,17 +710,17 @@ function renderPlaybook() {
         <div class="g">${PLANETS[p.body].glyph}</div>
         <div>
           <div class="nm">${esc(bodyName(p.body))} in ${SIGNS[p.sign].name}</div>
-          <div class="pos">${degOf(p.lon)} · ${ordinal(p.house)} house${dig ? ` · ${dig}` : ''}${p.retro ? ' · retrograde at birth' : ''}</div>
+          <div class="pos">${degOf(p.lon)} | ${ordinal(p.house)} house${dig ? ` | ${dig}` : ''}${p.retro ? ' | retrograde at birth' : ''}</div>
         </div>
       </div>
-      <div class="read">${r.line} ${r.detail}${p.body === 'Fortune' ? ` Cast for a ${natal.dayChart ? 'day' : 'night'} chart${natal.dayChart ? ' (Ascendant + Moon − Sun)' : ' (Ascendant + Sun − Moon)'}.` : ''}</div>
+      <div class="read">${r.line} ${r.detail}${p.body === 'Fortune' ? ` Cast for a ${natal.dayChart ? 'day' : 'night'} chart${natal.dayChart ? ' (Ascendant + Moon - Sun)' : ' (Ascendant + Sun - Moon)'}.` : ''}</div>
       <div class="line">${PLANETS[p.body].gift}${PLANETS[p.body].retrograde && p.retro ? ` Retrograded at birth: ${PLANETS[p.body].retrograde}` : ''}</div>
       ${nowHits.length ? `<div class="personal" style="margin-top:0">
         ${nowHits.map((h) => `<span class="chip gold">now: ${h.transit} ${h.aspect.name.toLowerCase()}</span>`).join('')}
       </div>` : ''}
       <div class="pb-mini">
         <div class="do"><div class="h">Do</div><ul>${r.do.slice(0, 3).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
-        <div class="dont"><div class="h">Don't</div><ul>${r.dont.slice(0, 3).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+        <div class="dont"><div class="h">Don\'t</div><ul>${r.dont.slice(0, 3).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
       </div>
     </div>`;
   }).join('');
@@ -732,12 +734,12 @@ function renderPlaybook() {
         <div class="top">
           <div class="g" style="color:${a.color}">${a.glyph}</div>
           <div><div class="nm">${esc(bodyName(a.a))} ${a.name.toLowerCase()} ${esc(bodyName(a.b))}</div>
-          <div class="pos">${a.orb.toFixed(1)}° orb · ${a.exactness > 0.7 ? 'exact' : a.exactness > 0.4 ? 'strong' : 'wide'}</div></div>
+          <div class="pos">${a.orb.toFixed(1)}° orb | ${a.exactness > 0.7 ? 'exact' : a.exactness > 0.4 ? 'strong' : 'wide'}</div></div>
         </div>
         <div class="read">${esc(r.line)} <span class="muted">Gift: ${esc(r.gift)}. Cost: ${esc(r.friction)}.</span></div>
         <div class="pb-mini">
           <div class="do"><div class="h">Do</div><ul><li>${esc(ASPECT_MEANING[a.key].do)}</li></ul></div>
-          <div class="dont"><div class="h">Don't</div><ul><li>${esc(ASPECT_MEANING[a.key].dont)}</li></ul></div>
+          <div class="dont"><div class="h">Don\'t</div><ul><li>${esc(ASPECT_MEANING[a.key].dont)}</li></ul></div>
         </div>
       </div>`;
     }).join('');
@@ -804,15 +806,15 @@ function renderNumerology() {
   ];
 
   return `
-    <p class="eyebrow">Numerology · Pythagoras</p>
+    <p class="eyebrow">Numerology | Pythagoras</p>
     <h1 style="margin-bottom:8px">The numbers underneath</h1>
     <p class="muted" style="max-width:720px;margin-bottom:22px">Calculated from the name and birth date on file, then read alongside the calendar. Your personal day number is folded into every daily colour on the Calendar page.</p>
 
     <div class="num-grid" style="margin-bottom:26px">
       ${cards.map(([label, n, m]) => `<div class="num-card">
-        <div class="n">${n ?? '—'}</div>
+        <div class="n">${n ?? '-'}</div>
         <div class="t">${label}</div>
-        <div class="s">${m ? m.title : '—'}</div>
+        <div class="s">${m ? m.title : '-'}</div>
       </div>`).join('')}
     </div>
 
@@ -829,13 +831,13 @@ function renderNumerology() {
         <p style="font-family:var(--serif);font-size:19px;line-height:1.55">${cap(NUMBERS[num.personalDay].essence)}</p>
         <div class="dodont" style="margin-top:14px;grid-template-columns:1fr 1fr">
           <div class="dd do"><h4>Do</h4><ul>${NUMBERS[num.personalDay].do.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
-          <div class="dd dont"><h4>Don't</h4><ul>${NUMBERS[num.personalDay].dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+          <div class="dd dont"><h4>Don\'t</h4><ul>${NUMBERS[num.personalDay].dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-head"><div class="card-title">The next nine days<small>personal day × astrology colour</small></div></div>
+      <div class="card-head"><div class="card-title">The next nine days<small>personal day and astrology colour</small></div></div>
       <div class="nine-strip">
         ${strip.map((s) => `<div class="cell ${s.info ? s.info.color : ''}">
           <div class="d">${s.d.getDate()} ${MONTHS_SHORT[s.d.getMonth()]}</div>
@@ -904,9 +906,9 @@ function wireBirthPlace(root) {
     const r = resolved();
     if (r) {
       offField.value = String(Number(r.hours.toFixed(4)));
-      chosen.innerHTML = `<span class="place-ok">${esc(label)}</span><span class="place-meta">${coords} · ${fmtOffset(r.hours)}${r.abbr ? ` ${esc(r.abbr)}` : ''} at birth</span><button type="button" class="linkish" data-clear-place>change</button>`;
+      chosen.innerHTML = `<span class="place-ok">${esc(label)}</span><span class="place-meta">${coords} | ${fmtOffset(r.hours)}${r.abbr ? ` ${esc(r.abbr)}` : ''} at birth</span><button type="button" class="linkish" data-clear-place>change</button>`;
     } else {
-      chosen.innerHTML = `<span class="place-ok">${esc(label)}</span><span class="place-meta">${coords} · ${fmtOffset(Number(offField.value) || 0)} entered by hand</span><button type="button" class="linkish" data-clear-place>change</button>`;
+      chosen.innerHTML = `<span class="place-ok">${esc(label)}</span><span class="place-meta">${coords} | ${fmtOffset(Number(offField.value) || 0)} entered by hand</span><button type="button" class="linkish" data-clear-place>change</button>`;
     }
   }
 
@@ -931,7 +933,7 @@ function wireBirthPlace(root) {
   async function lookup(q) {
     controller?.abort();
     controller = new AbortController();
-    results.innerHTML = '<div class="place-empty">Looking…</div>';
+    results.innerHTML = '<div class="place-empty">Looking...</div>';
     results.classList.add('open');
     search.setAttribute('aria-expanded', 'true');
     try {
@@ -943,7 +945,7 @@ function wireBirthPlace(root) {
       results.innerHTML = items.map((r, i) => `<button type="button" class="place-item" data-i="${i}" role="option">${esc(r.name)}<span>${esc([r.region, r.country].filter(Boolean).join(', '))}</span></button>`).join('');
     } catch (err) {
       if (err.name === 'AbortError') return;
-      results.innerHTML = '<div class="place-empty">Place lookup is unreachable — enter the coordinates below.</div>';
+      results.innerHTML = '<div class="place-empty">Place lookup is unreachable - enter the coordinates below.</div>';
       manual.open = true;
     }
   }
@@ -1017,12 +1019,12 @@ function openBirthModal() {
             <div class="place-picker">
               <input id="f-place-search" type="text" autocomplete="off" spellcheck="false" role="combobox"
                 aria-expanded="false" aria-controls="place-results" aria-autocomplete="list"
-                placeholder="Start typing a city…" />
+                placeholder="Start typing a city..." />
               <div class="place-results" id="place-results" role="listbox" aria-label="Place results"></div>
             </div>
             <div class="place-chosen" id="place-chosen" aria-live="polite"></div>
             <input type="hidden" name="place" id="f-place" value="${esc(p.place || '')}" />
-            <span class="hint">We look up that place's timezone and work out whether daylight saving was in force at your birth.</span>
+            <span class="hint">We look up that place\'s timezone and work out whether daylight saving was in force at your birth.</span>
           </div>
           <details class="manual" id="manual-place">
             <summary>Coordinates or timezone wrong?</summary>
@@ -1068,7 +1070,7 @@ function openBirthModal() {
     const fd = new FormData(e.target);
     const place = String(fd.get('place') || '').trim();
     if (!place) {
-      root.querySelector('#place-chosen').innerHTML = '<span class="place-err">Pick your birth place first — the houses depend on it.</span>';
+      root.querySelector('#place-chosen').innerHTML = '<span class="place-err">Pick your birth place first - the houses depend on it.</span>';
       root.querySelector('#f-place-search').focus();
       return;
     }
@@ -1098,7 +1100,7 @@ function castProfile(next) {
   saveProfile();
   closeModal();
   state.nextMonth = null;
-  // A cast — first or re-cast — always lands on the personal dashboard.
+  // A cast - first or re-cast - always lands on the personal dashboard.
   state.view = 'today';
   state.dbPage = 0;
   replacePageHash(0);
@@ -1124,11 +1126,12 @@ function closeModal() {
 /* ------------------------------------------------------------------ */
 function render({ scroll = true } = {}) {
   const app = document.getElementById('app');
-  if (state.casting) {
+  if (state.casting || state.booting) {
+    const who = state.casting?.name ?? state.profile.name;
     app.innerHTML = header() + `<main>
       <div class="loading" role="status" aria-live="polite">
         <span class="spinner"></span>
-        <span>Casting the chart${state.casting.name ? ` for ${esc(state.casting.name)}` : ''}…</span>
+        <span>Casting the chart${who ? ` for ${esc(who)}` : ''}...</span>
       </div>
     </main>`;
     window.scrollTo(0, 0);
@@ -1151,8 +1154,8 @@ function render({ scroll = true } = {}) {
   const y = window.scrollY;
   app.innerHTML = header() + `<main>${body()}</main>
   <footer class="foot">
-    <span>ASTRAEA · natal intelligence</span>
-    <span>Tropical zodiac · apparent geocentric longitudes · Placidus houses with automatic Porphyry fallback above the polar circle · Chiron from JPL SBDB orbital elements · Lilith as the mean lunar apogee · lunar nodes as the mean node · Part of Fortune by day/night sect · electional windows judged from the event chart at the chosen place, with whole-sign houses from its Ascendant · eclipses and lunations computed, not copied.</span>
+    <span>ASTRAEA | natal intelligence</span>
+    <span>Tropical zodiac | apparent geocentric longitudes | Placidus houses with automatic Porphyry fallback above the polar circle | Chiron from JPL SBDB orbital elements | Lilith as the mean lunar apogee | lunar nodes as the mean node | Part of Fortune by day/night sect | electional windows judged from the event chart at the chosen place, with whole-sign houses from its Ascendant | eclipses and lunations computed, not copied.</span>
     <span>A timing tool, not a verdict. Nothing here overrides your own judgement.</span>
   </footer>`;
   const electionForm = app.querySelector('#el-form');
@@ -1187,7 +1190,7 @@ function pushPageHash(i) {
   window.history.pushState(null, '', pageUrl(i));
 }
 
-/* Used when the page is reset rather than chosen — no extra history entry. */
+/* Used when the page is reset rather than chosen - no extra history entry. */
 function replacePageHash(i) {
   window.history.replaceState(null, '', pageUrl(i));
 }
@@ -1315,5 +1318,14 @@ document.addEventListener('keydown', (e) => {
 /* ------------------------------------------------------------------ */
 const bootPage = pageFromHash();
 if (bootPage >= 0) state.dbPage = bootPage;
-compute();
+/* Paint the chrome and a loader in the first frame, then cast the chart. The
+   ephemeris work is heavy enough that waiting for it leaves the page blank. */
+state.booting = true;
 render();
+/* A frame callback runs before the paint, so the compute goes into the task
+   queued after it - the loader is on screen while the chart is cast. */
+requestAnimationFrame(() => setTimeout(() => {
+  compute();
+  state.booting = false;
+  render({ scroll: false });
+}, 0));

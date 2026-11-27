@@ -60,8 +60,8 @@ export function buildNatalChart(input) {
   points.NorthNode = asPoint('NorthNode', nodes.north);
   points.SouthNode = asPoint('SouthNode', nodes.south);
 
-  // Sect: the Sun in houses 7–12 is above the horizon, so the chart is diurnal.
-  // Day: Asc + Moon − Sun. Night: Asc + Sun − Moon.
+  // Sect: the Sun in houses 7-12 is above the horizon, so the chart is diurnal.
+  // Day: Asc + Moon - Sun. Night: Asc + Sun - Moon.
   const sunAboveHorizon = houseOf(points.Sun.lon, cusps) >= 7;
   points.Fortune = asPoint(
     'Fortune',

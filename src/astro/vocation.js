@@ -1,5 +1,5 @@
 /* ============================================================
-   ASTRAEA — financial, career and business intelligence
+   ASTRAEA - financial, career and business intelligence
    Three readings built from the same ephemeris as the rest of
    the app: the money houses and their rulers, the career axis
    and its significators, and a business calendar that builds
@@ -77,14 +77,14 @@ const MONEY_ROUTE = {
   9: 'income follows study, travel and publishing',
   10: 'money follows reputation and position',
   11: 'income comes through networks and groups',
-  12: 'money leaks into the invisible — care, retreat, charity',
+  12: 'money leaks into the invisible - care, retreat, charity',
 };
 
 const MONEY_HOUSE = {
-  2: { title: 'Income & resources', role: 'what you earn, own, and believe you deserve' },
-  8: { title: 'Shared money & debt', role: 'loans, investments, inheritance, other people’s money' },
-  10: { title: 'Career income & standing', role: 'what your reputation pays you' },
-  11: { title: 'Networks & gains', role: 'income through groups, allies and the future you are building' },
+  2: { title: 'Income and resources', role: 'what you earn, own, and believe you deserve' },
+  8: { title: 'Shared money and debt', role: 'loans, investments, inheritance, other people\'s money' },
+  10: { title: 'Career income and standing', role: 'what your reputation pays you' },
+  11: { title: 'Networks and gains', role: 'income through groups, allies and the future you are building' },
 };
 
 function houseState(natal, trans, n) {
@@ -124,7 +124,7 @@ function houseState(natal, trans, n) {
   const b = band(value);
   return {
     n,
-    title: (HOUSES[n - 1].title.split('—')[1] || HOUSES[n - 1].title).trim(),
+    title: (HOUSES[n - 1].title.split('-')[1] || HOUSES[n - 1].title).trim(),
     theme: HOUSES[n - 1].theme,
     money: MONEY_HOUSE[n] || null,
     cusp,
@@ -252,13 +252,13 @@ function houseIngresses(natal, body, targetHouses, now, days) {
 /* A. financial astrology                                             */
 /* ------------------------------------------------------------------ */
 const MONEY_ADVICE = {
-  2: { easy: 'money can be asked for and raised — quote, invoice, reprice in writing', hard: 'income is being tested: audit the leak before adding anything new' },
-  8: { easy: 'shared money, debt and agreements can be renegotiated cleanly', hard: 'debt and shared money come up for review — read every clause twice' },
-  10: { easy: 'the public side of the work pays; pitch, publish, put the number in writing', hard: 'reputation is under pressure — protect the work rather than the image' },
-  11: { easy: 'the network opens: ask for the introduction, join the room, pool the resources', hard: 'group money and promises need checking — no handshake deals' },
-  value: { easy: 'value is being clarified — price what you actually do', hard: 'worth and money are tangled; separate them before deciding' },
-  expansion: { easy: 'appetite for growth is high — expand what already works', hard: 'overreach risk: cap the commitment and keep a reserve' },
-  discipline: { easy: 'discipline is available — build the boring system that holds', hard: 'limits are being set for you: cut before you are cut' },
+  2: { easy: 'money can be asked for and raised - quote, invoice, reprice in writing', hard: 'income is being tested: audit the leak before adding anything new' },
+  8: { easy: 'shared money, debt and agreements can be renegotiated cleanly', hard: 'debt and shared money come up for review - read every clause twice' },
+  10: { easy: 'the public side of the work pays; pitch, publish, put the number in writing', hard: 'reputation is under pressure - protect the work rather than the image' },
+  11: { easy: 'the network opens: ask for the introduction, join the room, pool the resources', hard: 'group money and promises need checking - no handshake deals' },
+  value: { easy: 'value is being clarified - price what you actually do', hard: 'worth and money are tangled; separate them before deciding' },
+  expansion: { easy: 'appetite for growth is high - expand what already works', hard: 'overreach risk: cap the commitment and keep a reserve' },
+  discipline: { easy: 'discipline is available - build the boring system that holds', hard: 'limits are being set for you: cut before you are cut' },
 };
 const PARTNER_ROUTE = {
   1: 'alliances arrive through your own visibility',
@@ -267,7 +267,7 @@ const PARTNER_ROUTE = {
   4: 'partnership is tied to home, family and the private base',
   5: 'partners arrive through creative work, risk and things you enjoy',
   6: 'partners arrive through service, skill and shared routine',
-  7: 'partnership is the central subject — one-to-one work is the natural form',
+  7: 'partnership is the central subject - one-to-one work is the natural form',
   8: 'partnership runs through shared money, intimacy and what is not said publicly',
   9: 'partners come through study, travel, publishing or belief',
   10: 'partnership is public and tied to your reputation',
@@ -281,14 +281,14 @@ const MONEY_CHIP = {
 
 const PLAN_PERIOD = {
   Jupiter: {
-    2: 'a year of growth in what you earn and own — build the earning engine rather than lifestyle',
-    8: 'shared money expands: investment, credit, inheritance or a partner’s resources move',
+    2: 'a year of growth in what you earn and own - build the earning engine rather than lifestyle',
+    8: 'shared money expands: investment, credit, inheritance or a partner\'s resources move',
     10: 'visibility expands and the market opens; the work gets a public audience',
-    11: 'the network compounds — referrals, alliances and group ventures grow',
+    11: 'the network compounds - referrals, alliances and group ventures grow',
   },
   Saturn: {
     2: 'a slow structural rebuild of income and self-worth: consolidate, cut, save, learn the ledger',
-    8: 'debt and shared obligations are restructured — fewer entanglements, clearer terms',
+    8: 'debt and shared obligations are restructured - fewer entanglements, clearer terms',
     10: 'the career is asked to earn its reputation through endurance; the unearned part falls away',
     11: 'the network is pruned: fewer, deeper alliances and a smaller, truer circle',
   },
@@ -326,13 +326,13 @@ function decorateMoneyHit(hit) {
     iso: isoOf(hit.when),
     dateLabel: shortDate(hit.when),
     body: hit.body,
-    bodyGlyph: PLANETS[hit.body]?.glyph || '·',
+    bodyGlyph: PLANETS[hit.body]?.glyph || '|',
     aspect: hit.aspect.name,
     targetLabel: hit.target.label,
     chip: MONEY_CHIP[cat] || 'money',
     tone: supported ? 'easy' : 'hard',
     supported,
-    text: `${cap(hit.body)} ${VERB[hit.aspect.key]} ${hit.target.label} — ${adv}.`,
+    text: `${cap(hit.body)} ${VERB[hit.aspect.key]} ${hit.target.label} - ${adv}.`,
     daysAhead: hit.daysAhead,
   };
 }
@@ -350,10 +350,10 @@ function moneyPlanet(body, natal, trans) {
   }[body];
   return {
     body,
-    glyph: PLANETS[body]?.glyph || '·',
+    glyph: PLANETS[body]?.glyph || '|',
     role,
-    natal: `${SIGNS[p.sign].name}, ${ordinal(p.house)} house${p.retro ? ' · retrograde at birth' : ''}${nd.label !== 'peregrine' ? ` · ${nd.label}` : ''}`,
-    now: `${SIGNS[signIndex(t.lon)].name}${t.retro ? ' retrograde' : ', direct'} · ${ordinal(hNow)} house${cd.label !== 'peregrine' ? ` · ${cd.label}` : ''}`,
+    natal: `${SIGNS[p.sign].name}, ${ordinal(p.house)} house${p.retro ? ' | retrograde at birth' : ''}${nd.label !== 'peregrine' ? ` | ${nd.label}` : ''}`,
+    now: `${SIGNS[signIndex(t.lon)].name}${t.retro ? ' retrograde' : ', direct'} | ${ordinal(hNow)} house${cd.label !== 'peregrine' ? ` | ${cd.label}` : ''}`,
     natalText: `Your natal ${body} carries ${role}: it sits in ${SIGNS[p.sign].name} in the ${ordinal(p.house)} house, where ${HOUSES[p.house - 1].theme}.`,
     nowText: `Right now it is moving through your ${ordinal(hNow)} house, where ${MONEY_ROUTE[hNow]}.`,
     score: Math.round(clamp(50 + nd.points * 2 + cd.points * 2 - (t.retro ? 8 : 0) + ([2, 8, 10, 11].includes(hNow) ? 5 : 0), 10, 95)),
@@ -387,7 +387,7 @@ function financialReport({ natal, sky, trans, now }) {
         iso: isoOf(ev.when),
         dateLabel: shortDate(ev.when),
         body,
-        bodyGlyph: PLANETS[body]?.glyph || '·',
+        bodyGlyph: PLANETS[body]?.glyph || '|',
         title: `${body} enters your ${ordinal(ev.house)} house`,
         text: `${cap(PLAN_PERIOD[body][ev.house])}.`,
         chip: MONEY_CHIP[ev.house],
@@ -458,13 +458,13 @@ function partnershipIndicators(natal, trans, now) {
   if (rp7) {
     const d = dignity(ruler7, rp7.lon);
     score += d.points;
-    lines.push(`Your 7th house of partnership is ${SIGNS[sign7].name}, ruled by ${ruler7} in the ${ordinal(rp7.house)} house — ${PARTNER_ROUTE[rp7.house]}`);
+    lines.push(`Your 7th house of partnership is ${SIGNS[sign7].name}, ruled by ${ruler7} in the ${ordinal(rp7.house)} house - ${PARTNER_ROUTE[rp7.house]}`);
     if (d.label !== 'peregrine') lines.push(`${ruler7} is ${d.label} in ${SIGNS[rp7.sign].name}, so the terms of a partnership are ${d.points > 0 ? 'usually clear and workable when put in writing' : 'easy to blur, and need to be written down early'}`);
   }
   if (rp8) {
     const d = dignity(ruler8, rp8.lon);
     score += Math.round(d.points * 0.7);
-    lines.push(`Shared money sits in your ${SIGNS[sign8].name} 8th house, ruled by ${ruler8} — capital, profit splits and debt are read there, not in the 2nd`);
+    lines.push(`Shared money sits in your ${SIGNS[sign8].name} 8th house, ruled by ${ruler8} - capital, profit splits and debt are read there, not in the 2nd`);
   }
   const vd = dignity('Venus', venus.lon);
   score += Math.round(vd.points * 0.5);
@@ -488,7 +488,7 @@ function partnershipIndicators(natal, trans, now) {
     when: h.when,
     iso: isoOf(h.when),
     dateLabel: shortDate(h.when),
-    text: `${cap(h.body)} ${VERB[h.aspect.key]} ${h.target.label} — ${EASY.has(h.aspect.key) || h.aspect.key === 'conjunction'
+    text: `${cap(h.body)} ${VERB[h.aspect.key]} ${h.target.label} - ${EASY.has(h.aspect.key) || h.aspect.key === 'conjunction'
       ? 'a clean moment to put a partnership or profit split in writing'
       : 'a partnership question is being pressed: negotiate the terms rather than the feeling'}.`,
     tone: EASY.has(h.aspect.key) || h.aspect.key === 'conjunction' ? 'easy' : 'hard',
@@ -510,14 +510,14 @@ function partnershipIndicators(natal, trans, now) {
 /* B. career intelligence                                             */
 /* ------------------------------------------------------------------ */
 const CAREER_ROUTE = {
-  1: 'you are the product — visibility itself is the career move',
+  1: 'you are the product - visibility itself is the career move',
   2: 'you are paid for what you can reliably produce',
   3: 'the work is communication, writing, teaching or trade',
   4: 'the work is behind the scenes or built from home',
   5: 'the work needs creative risk and an audience',
   6: 'the work is craft, service, health or process',
   7: 'the work happens through clients and one-to-one deals',
-  8: 'the work involves other people’s money or secrets',
+  8: 'the work involves other people\'s money or secrets',
   9: 'the work is teaching, publishing, law, travel or belief',
   10: 'the work is public and carries your name',
   11: 'the work comes through the network and collective projects',
@@ -525,10 +525,10 @@ const CAREER_ROUTE = {
 };
 
 const CULTURE = {
-  fire: 'competitive, visible, driven by momentum and appetite — you need a stage and a scoreboard',
-  earth: 'tangible and results-led — you need to see, touch and count the outcome',
-  air: 'idea-led, communicative, networked — you need conversation and intellectual movement',
-  water: 'relationship-led and intuitive — you need care, trust and emotional read of the room',
+  fire: 'competitive, visible, driven by momentum and appetite - you need a stage and a scoreboard',
+  earth: 'tangible and results-led - you need to see, touch and count the outcome',
+  air: 'idea-led, communicative, networked - you need conversation and intellectual movement',
+  water: 'relationship-led and intuitive - you need care, trust and emotional read of the room',
 };
 const PACE = {
   cardinal: 'you do best starting things: launches, openings, new mandates',
@@ -544,23 +544,23 @@ const DAILY_TEXTURE = {
 
 const CAREER_TRANSIT = {
   Jupiter: {
-    easy: 'doors open faster than usual — apply, pitch, ask for the bigger role, name the ambition',
-    hard: 'growth outruns structure — take the opening, but write the scope down',
+    easy: 'doors open faster than usual - apply, pitch, ask for the bigger role, name the ambition',
+    hard: 'growth outruns structure - take the opening, but write the scope down',
   },
   Saturn: {
     easy: 'a structure you can rely on is being built: commit to the long apprenticeship',
     hard: 'the career is being tested: drop what is not load-bearing and keep the craft',
   },
   Uranus: {
-    easy: 'an unusual route forward becomes available — say yes to the unexpected',
+    easy: 'an unusual route forward becomes available - say yes to the unexpected',
     hard: 'the career container cracks: change is being forced, so choose the change',
   },
   Neptune: {
-    easy: 'the work gains meaning; visibility softens — follow the image, verify the facts',
+    easy: 'the work gains meaning; visibility softens - follow the image, verify the facts',
     hard: 'clarity is foggy: do not sign what you cannot read twice',
   },
   Pluto: {
-    easy: 'power is being rebuilt quietly — consolidate, then re-emerge',
+    easy: 'power is being rebuilt quietly - consolidate, then re-emerge',
     hard: 'a professional death and rebirth: let the old role go before it is taken',
   },
 };
@@ -585,12 +585,12 @@ function careerReport({ natal, sky, trans, now, launchDays }) {
   strengths.push({
     glyph: '♑',
     title: `The public mark: ${SIGNS[mcSign].name} Midheaven`,
-    text: `Your Midheaven sits in ${SIGNS[mcSign].name} at ${(natal.mc % 30).toFixed(0)}°. That sign describes the reputation you grow into — ${SIGNS[mcSign].essence}. Its ruler ${mcRuler} is in ${SIGNS[mcPlace.sign].name} (${ordinal(mcPlace.house)} house)${mcDignity && mcDignity.label !== 'peregrine' ? `, ${mcDignity.label}` : ''}, so ${CAREER_ROUTE[mcPlace.house]}.`,
+    text: `Your Midheaven sits in ${SIGNS[mcSign].name} at ${(natal.mc % 30).toFixed(0)}°. That sign describes the reputation you grow into - ${SIGNS[mcSign].essence}. Its ruler ${mcRuler} is in ${SIGNS[mcPlace.sign].name} (${ordinal(mcPlace.house)} house)${mcDignity && mcDignity.label !== 'peregrine' ? `, ${mcDignity.label}` : ''}, so ${CAREER_ROUTE[mcPlace.house]}.`,
   });
   strengths.push({
     glyph: '♄',
     title: 'The craft: how the daily work gets done',
-    text: `Your 6th house is ${SIGNS[signIndex(natal.cusps[6])].name}, ruled by ${h6.ruler}${h6.rulerPlace ? ` in your ${ordinal(h6.rulerPlace.house)} house` : ''}. The work you can sustain needs ${DAILY_TEXTURE[SIGNS[signIndex(natal.cusps[6])].element]} — ${h6.rulerPlace ? CAREER_ROUTE[h6.rulerPlace.house] : 'built through routine'}.`,
+    text: `Your 6th house is ${SIGNS[signIndex(natal.cusps[6])].name}, ruled by ${h6.ruler}${h6.rulerPlace ? ` in your ${ordinal(h6.rulerPlace.house)} house` : ''}. The work you can sustain needs ${DAILY_TEXTURE[SIGNS[signIndex(natal.cusps[6])].element]} - ${h6.rulerPlace ? CAREER_ROUTE[h6.rulerPlace.house] : 'built through routine'}.`,
   });
   strengths.push({
     glyph: '☿',
@@ -600,12 +600,12 @@ function careerReport({ natal, sky, trans, now, launchDays }) {
   strengths.push({
     glyph: '♃',
     title: 'Where growth arrives',
-    text: `Jupiter in ${SIGNS[jupiter.sign].name}, ${ordinal(jupiter.house)} house, is where opportunity tends to find you — ${HOUSES[jupiter.house - 1].theme}.`,
+    text: `Jupiter in ${SIGNS[jupiter.sign].name}, ${ordinal(jupiter.house)} house, is where opportunity tends to find you - ${HOUSES[jupiter.house - 1].theme}.`,
   });
   strengths.push({
     glyph: '☊',
     title: 'The direction of travel: North Node',
-    text: `Your North Node is in ${SIGNS[node.sign].name}, ${ordinal(node.house)} house. The work that feels slightly unfamiliar — ${SIGNS[node.sign].keyword} in the arena of ${HOUSES[node.house - 1].theme} — is the work that grows you.`,
+    text: `Your North Node is in ${SIGNS[node.sign].name}, ${ordinal(node.house)} house. The work that feels slightly unfamiliar - ${SIGNS[node.sign].keyword} in the arena of ${HOUSES[node.house - 1].theme} - is the work that grows you.`,
   });
 
   const satD = dignity('Saturn', saturn.lon);
@@ -637,17 +637,17 @@ function careerReport({ natal, sky, trans, now, launchDays }) {
   if (mcPlace) {
     const md = dignity(mcRuler, mcPlace.lon);
     ent += Math.round(md.points * 1.2);
-    if (md.points > 0) drivers.push(`${mcRuler}, ruler of your Midheaven, is ${md.label} — you can carry public responsibility`);
-    if (md.points < 0) drivers.push(`${mcRuler} is ${md.label} — you work better with a structure around you than entirely alone`);
+    if (md.points > 0) drivers.push(`${mcRuler}, ruler of your Midheaven, is ${md.label} - you can carry public responsibility`);
+    if (md.points < 0) drivers.push(`${mcRuler} is ${md.label} - you work better with a structure around you than entirely alone`);
   }
-  if ([1, 5, 10].includes(h2.rulerPlace?.house)) { ent += 7; drivers.push(`your income ruler sits in the ${ordinal(h2.rulerPlace.house)} house — resources already point at self-directed work`); }
+  if ([1, 5, 10].includes(h2.rulerPlace?.house)) { ent += 7; drivers.push(`your income ruler sits in the ${ordinal(h2.rulerPlace.house)} house - resources already point at self-directed work`); }
   if ([1, 6, 10].includes(natal.placements.find((p) => p.body === 'Mars').house)) { ent += 5; drivers.push('Mars in an angular house gives you the drive to start without permission'); }
   if ([1, 2, 10, 11].includes(jupiter.house)) { ent += 6; drivers.push(`Jupiter in the ${ordinal(jupiter.house)} house enlarges what you build yourself`); }
   const uranus = natal.placements.find((p) => p.body === 'Uranus');
   const uranusToMc = natal.aspects.find((a) => (a.a === 'Uranus' && (a.b === 'Midheaven' || a.b === mcRuler)) || (a.b === 'Uranus' && (a.a === 'Midheaven' || a.a === mcRuler)));
-  if (uranusToMc || [1, 10, 11].includes(uranus.house)) { ent += 8; drivers.push('Uranus touches your career axis — autonomy is not a preference, it is a requirement'); }
+  if (uranusToMc || [1, 10, 11].includes(uranus.house)) { ent += 8; drivers.push('Uranus touches your career axis - autonomy is not a preference, it is a requirement'); }
   if ([10, 6].includes(saturn.house) && satD.points > 0) { ent += 4; drivers.push('Saturn is dignified in a work house: you can build the boring structure a business needs'); }
-  if ([6, 12].includes(h2.rulerPlace?.house)) { ent -= 4; drivers.push('your income ruler is in a house of service or retreat — a steady salary may suit you better than a solo venture'); }
+  if ([6, 12].includes(h2.rulerPlace?.house)) { ent -= 4; drivers.push('your income ruler is in a house of service or retreat - a steady salary may suit you better than a solo venture'); }
   const entValue = Math.round(clamp(ent, 12, 92));
   const entBand = entValue >= 66 ? { key: 'good', label: 'Strong indicators' } : entValue >= 52 ? { key: 'mixed', label: 'Mixed indicators' } : { key: 'hold', label: 'Structured employment fits better' };
   const entrepreneurship = {
@@ -655,7 +655,7 @@ function careerReport({ natal, sky, trans, now, launchDays }) {
     band: entBand.key,
     rating: entBand.label,
     drivers: drivers.slice(0, 4),
-    note: 'This describes appetite, temperament and tolerance for risk — not market conditions, and not a recommendation to start or leave anything.',
+    note: 'This describes appetite, temperament and tolerance for risk - not market conditions, and not a recommendation to start or leave anything.',
   };
 
   /* transition periods: outer planets to the career axis */
@@ -681,12 +681,12 @@ function careerReport({ natal, sky, trans, now, launchDays }) {
       iso: isoOf(h.when),
       dateLabel: shortDate(h.when),
       body: h.body,
-      bodyGlyph: PLANETS[h.body]?.glyph || '·',
+      bodyGlyph: PLANETS[h.body]?.glyph || '|',
       aspect: h.aspect.name,
       target: h.target.label,
       tone: supported ? 'easy' : 'hard',
       kind,
-      text: `${cap(h.body)} ${VERB[h.aspect.key]} ${h.target.label} — ${CAREER_TRANSIT[h.body][supported ? 'easy' : 'hard']}.`,
+      text: `${cap(h.body)} ${VERB[h.aspect.key]} ${h.target.label} - ${CAREER_TRANSIT[h.body][supported ? 'easy' : 'hard']}.`,
     };
   });
 
@@ -706,9 +706,9 @@ function careerReport({ natal, sky, trans, now, launchDays }) {
     iso: isoOf(h.when),
     dateLabel: shortDate(h.when),
     body: h.body,
-    bodyGlyph: PLANETS[h.body]?.glyph || '·',
+    bodyGlyph: PLANETS[h.body]?.glyph || '|',
     tone: EASY.has(h.aspect.key) ? 'easy' : 'hard',
-    text: `${cap(h.body)} ${VERB[h.aspect.key]} ${h.target.label} — ${EASY.has(h.aspect.key)
+    text: `${cap(h.body)} ${VERB[h.aspect.key]} ${h.target.label} - ${EASY.has(h.aspect.key)
       ? 'ask for the introduction, organise the room, make the collaboration explicit'
       : 'the group is testing you: clarify who does what before committing'}.`,
   })).slice(0, 5);
@@ -738,20 +738,20 @@ function careerReport({ natal, sky, trans, now, launchDays }) {
 /* C. business intelligence                                           */
 /* ------------------------------------------------------------------ */
 export const BUSINESS_ROLES = [
-  { key: 'company-launch', label: 'Company launch', glyph: '◈', blurb: 'the moment the business becomes public' },
-  { key: 'business-registration', label: 'Registration', glyph: '▤', blurb: 'the legal birth of the entity' },
-  { key: 'contract-signing', label: 'Contract signing', glyph: '✎', blurb: 'agreements, terms and signature' },
-  { key: 'website-launch', label: 'Product or site launch', glyph: '⬢', blurb: 'releasing the thing into the world' },
-  { key: 'presentation', label: 'Marketing & pitch', glyph: '◉', blurb: 'the message going out to an audience' },
-  { key: 'financial-negotiation', label: 'Pricing & negotiation', glyph: '⇄', blurb: 'money terms, quotes and terms of trade' },
-  { key: 'meeting', label: 'Partnership talks', glyph: '⚭', blurb: 'the conversation that decides an alliance' },
+  { key: 'company-launch', label: 'Company launch', glyph: '', blurb: 'the moment the business becomes public' },
+  { key: 'business-registration', label: 'Registration', glyph: '', blurb: 'the legal birth of the entity' },
+  { key: 'contract-signing', label: 'Contract signing', glyph: '', blurb: 'agreements, terms and signature' },
+  { key: 'website-launch', label: 'Product or site launch', glyph: '', blurb: 'releasing the thing into the world' },
+  { key: 'presentation', label: 'Marketing and pitch', glyph: '', blurb: 'the message going out to an audience' },
+  { key: 'financial-negotiation', label: 'Pricing and negotiation', glyph: '', blurb: 'money terms, quotes and terms of trade' },
+  { key: 'meeting', label: 'Partnership talks', glyph: '', blurb: 'the conversation that decides an alliance' },
 ];
 
 const EXPANSION = {
   Jupiter: {
     2: 'a year of growth in what the business earns and owns',
     10: 'visibility expands and the market opens',
-    11: 'the network compounds — referrals and alliances expand the business',
+    11: 'the network compounds - referrals and alliances expand the business',
   },
   Saturn: {
     2: 'a slow, structural rebuild of the balance sheet',
@@ -844,7 +844,7 @@ export function businessScan({ natal, now = new Date(), offset = 0, lat, lon, da
         iso: isoOf(ev.when),
         dateLabel: shortDate(ev.when),
         body,
-        bodyGlyph: PLANETS[body]?.glyph || '·',
+        bodyGlyph: PLANETS[body]?.glyph || '|',
         title: `${body} enters your ${ordinal(ev.house)} house`,
         text: `${cap(EXPANSION[body][ev.house])}.`,
         tone: body === 'Jupiter' ? 'easy' : 'hard',

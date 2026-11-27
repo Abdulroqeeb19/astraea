@@ -22,7 +22,7 @@ export const BODIES = [
 export const POINTS = [...BODIES, 'Ascendant', 'Midheaven'];
 
 /* ------------------------------------------------------------------ */
-/* Chiron — JPL SBDB osculating elements, epoch JD 2461200.5 (2026)    */
+/* Chiron - JPL SBDB osculating elements, epoch JD 2461200.5 (2026)    */
 /* ------------------------------------------------------------------ */
 const CHIRON = {
   epoch: 2461200.5,
@@ -93,7 +93,7 @@ export function meanNode(dateUTC) {
   return { north, south: norm360(north + 180) };
 }
 
-/** Mean Black Moon Lilith — mean lunar apogee (Meeus, Astronomical Algorithms). */
+/** Mean Black Moon Lilith - mean lunar apogee (Meeus, Astronomical Algorithms). */
 function lilithLongitude(time) {
   const T = time.tt / 36525.0;
   const perigee =

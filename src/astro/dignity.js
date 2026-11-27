@@ -1,5 +1,5 @@
 /* ============================================================
-   ASTRAEA — planetary dignity and condition
+   ASTRAEA - planetary dignity and condition
    Traditional assessment: essential dignity, triplicity, terms,
    faces, sect, solar condition, angularity, reception and
    dispositor chains.
@@ -8,7 +8,7 @@
 import { norm360 } from './astronomy.js';
 import { DIGNITIES } from '../data/content.js';
 
-/** Traditional (seven-planet) sign rulers — the basis for dispositors. */
+/** Traditional (seven-planet) sign rulers - the basis for dispositors. */
 export const TRAD_RULERS = [
   'Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury',
   'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter',
@@ -93,7 +93,7 @@ export function termFor(sign, lon, body) {
   let start = 0;
   for (const [ruler, end] of row) {
     if (deg < end) {
-      return { ruler, start, end, holds: ruler === body, label: `${ruler} ${start}–${end}°` };
+      return { ruler, start, end, holds: ruler === body, label: `${ruler} ${start}-${end}°` };
     }
     start = end;
   }
@@ -104,16 +104,16 @@ export function faceFor(sign, lon, body) {
   const deg = degInSign(lon);
   const idx = sign * 3 + Math.floor(deg / 10);
   const ruler = FACES[idx % 7];
-  return { ruler, holds: ruler === body, label: `${ruler} ${Math.floor(deg / 10) * 10}–${Math.floor(deg / 10) * 10 + 10}°` };
+  return { ruler, holds: ruler === body, label: `${ruler} ${Math.floor(deg / 10) * 10}-${Math.floor(deg / 10) * 10 + 10}°` };
 }
 
 /** Distance from the Sun and the resulting solar condition. */
 export function solarState(body, lon, sunLon) {
   if (body === 'Sun' || !isTraditional(body)) return null;
   const dist = Math.abs(((norm360(lon - sunLon) + 540) % 360) - 180);
-  if (dist <= 0.283) return { key: 'cazimi', label: 'Cazimi', dist, weight: 5, note: 'in the heart of the Sun — unusually empowered' };
-  if (dist <= 8.5) return { key: 'combust', label: 'Combust', dist, weight: -4, note: 'burned by the Sun — the planet acts through the ego' };
-  if (dist <= 17) return { key: 'beams', label: 'Under the beams', dist, weight: -2, note: 'hidden in the Sun’s light — the function works below the surface' };
+  if (dist <= 0.283) return { key: 'cazimi', label: 'Cazimi', dist, weight: 5, note: 'in the heart of the Sun - unusually empowered' };
+  if (dist <= 8.5) return { key: 'combust', label: 'Combust', dist, weight: -4, note: 'burned by the Sun - the planet acts through the ego' };
+  if (dist <= 17) return { key: 'beams', label: 'Under the beams', dist, weight: -2, note: 'hidden in the Sun\'s light - the function works below the surface' };
   return { key: 'free', label: 'Free of the Sun', dist, weight: 0, note: '' };
 }
 
@@ -248,31 +248,31 @@ export function placementCondition(natal, p) {
 
   for (const d of ess) {
     score += ESSENTIAL_POINTS[d.kind] || 0;
-    if (d.kind === 'domicile') notes.push('at home in its own sign — operates on its own terms');
-    if (d.kind === 'exaltation') notes.push('honoured here — a guest with unusual authority');
-    if (d.kind === 'detriment') notes.push('in the sign of its opposite — the function is asked to work against its grain');
-    if (d.kind === 'fall') notes.push('in fall — the function is humbled and learns by being underestimated');
+    if (d.kind === 'domicile') notes.push('at home in its own sign - operates on its own terms');
+    if (d.kind === 'exaltation') notes.push('honoured here - a guest with unusual authority');
+    if (d.kind === 'detriment') notes.push('in the sign of its opposite - the function is asked to work against its grain');
+    if (d.kind === 'fall') notes.push('in fall - the function is humbled and learns by being underestimated');
   }
-  if (hasDignityTable && !ess.length) notes.push('peregrine — no essential dignity, so it borrows its power from placement and aspects');
+  if (hasDignityTable && !ess.length) notes.push('peregrine - no essential dignity, so it borrows its power from placement and aspects');
 
-  if (tri?.holds) { score += 3; notes.push(`triplicity ruler by ${tri.role} — a supporting hand in this element`); }
-  else if (tri?.participates) { score += 1; notes.push('participating triplicity ruler — a secondary support'); }
+  if (tri?.holds) { score += 3; notes.push(`triplicity ruler by ${tri.role} - a supporting hand in this element`); }
+  else if (tri?.participates) { score += 1; notes.push('participating triplicity ruler - a secondary support'); }
   if (term?.holds) score += 2;
   if (face?.holds) score += 1;
 
-  if (sect === 'in sect') { score += 2; notes.push('in sect — working with the chart’s natural light'); }
-  if (sect === 'out of sect') { score -= 2; notes.push('out of sect — effective, but it has to work harder to be heard'); }
+  if (sect === 'in sect') { score += 2; notes.push('in sect - working with the chart\'s natural light'); }
+  if (sect === 'out of sect') { score -= 2; notes.push('out of sect - effective, but it has to work harder to be heard'); }
 
   if (solar) {
     score += solar.weight;
-    if (solar.key !== 'free') notes.push(`${solar.label.toLowerCase()} — ${solar.note}`);
+    if (solar.key !== 'free') notes.push(`${solar.label.toLowerCase()} - ${solar.note}`);
   }
 
   score += angle.weight;
-  if (angle.key === 'angular') notes.push('angular — its business is visible and consequential');
-  if (angle.key === 'cadent') notes.push('cadent — it works behind the scenes rather than on the main stage');
+  if (angle.key === 'angular') notes.push('angular - its business is visible and consequential');
+  if (angle.key === 'cadent') notes.push('cadent - it works behind the scenes rather than on the main stage');
 
-  if (p.retro) { score -= 2; notes.push('retrograde at birth — the function turns inward before it turns outward'); }
+  if (p.retro) { score -= 2; notes.push('retrograde at birth - the function turns inward before it turns outward'); }
 
   if (receptions.length) {
     score += 3;

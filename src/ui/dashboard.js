@@ -100,7 +100,7 @@ function windowRow(domain, windows) {
   if (!windows) {
     return `<div class="db-rec-window">
       <span class="db-rw-label">Next window</span>
-      <span class="db-rw-text">checking the ephemeris…</span>
+      <span class="db-rw-text">checking the ephemeris...</span>
       <button class="btn ghost sm" data-voc-election="${activity}">Best dates</button>
     </div>`;
   }
@@ -115,14 +115,14 @@ function windowRow(domain, windows) {
   if (w.weak) {
     return `<div class="db-rec-window weak">
       <span class="db-rw-label">Next window</span>
-      <span class="db-rw-text">no strong day this week — best is <b>${esc(w.dateLabel)}</b> · ${esc(w.time)}, rated ${w.score}</span>
-      <button class="btn ghost sm" data-voc-election="${activity}:${w.iso}">Best dates →</button>
+      <span class="db-rw-text">no strong day this week - best is <b>${esc(w.dateLabel)}</b> | ${esc(w.time)}, rated ${w.score}</span>
+      <button class="btn ghost sm" data-voc-election="${activity}:${w.iso}">Best dates</button>
     </div>`;
   }
   return `<div class="db-rec-window">
     <span class="db-rw-label">Next window</span>
-    <span class="db-rw-text"><b>${esc(w.dateLabel)}</b> · ${esc(w.time)} · rates ${w.score} for “${esc(w.label.toLowerCase())}”</span>
-    <button class="btn ghost sm" data-voc-election="${activity}:${w.iso}">Best dates →</button>
+    <span class="db-rw-text"><b>${esc(w.dateLabel)}</b> | ${esc(w.time)} | rates ${w.score} for "${esc(w.label.toLowerCase())}"</span>
+    <button class="btn ghost sm" data-voc-election="${activity}:${w.iso}">Best dates</button>
   </div>`;
 }
 
@@ -133,7 +133,7 @@ function scoreRing(score, color) {
   const c = 2 * Math.PI * 40;
   const off = c * (1 - score / 100);
   const col = { green: '#58c993', yellow: '#e2b455', red: '#e06f6f' }[color];
-  return `<svg class="db-ring" viewBox="0 0 104 104" width="104" height="104" aria-label="Today's score ${score} out of 100">
+  return `<svg class="db-ring" viewBox="0 0 104 104" width="104" height="104" aria-label="Today\'s score ${score} out of 100">
     <circle cx="52" cy="52" r="40" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4"/>
     <circle cx="52" cy="52" r="40" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"
       stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 52 52)"/>
@@ -200,15 +200,15 @@ function overviewSection(d) {
         <div>
           <div class="db-fact-k">The Moon</div>
           <div class="db-fact-v">${esc(m.phase)} in ${esc(m.signName)}</div>
-          <div class="db-fact-n">${ordinal(m.house)} house — ${esc(m.houseTheme)}. ${esc(m.waxing ? 'Waxing: build.' : 'Waning: release.')} ${esc(cap(ingress))}.</div>
+          <div class="db-fact-n">${ordinal(m.house)} house - ${esc(m.houseTheme)}. ${esc(m.waxing ? 'Waxing: build.' : 'Waning: release.')} ${esc(cap(ingress))}.</div>
         </div>
       </div>
       <div class="db-fact db-fact-wide">
         <div class="db-fact-k">Retrograde now</div>
-        <div class="db-fact-v">${o.retro.length ? o.retro.map((r) => `${r.glyph} ${esc(r.body)}`).join(' · ') : 'Nothing retrograde'}</div>
+        <div class="db-fact-v">${o.retro.length ? o.retro.map((r) => `${r.glyph} ${esc(r.body)}`).join(' | ') : 'Nothing retrograde'}</div>
         <div class="db-fact-n">${o.retro.length
-          ? o.retro.map((r) => `${esc(r.body)} ${r.deg} ${esc(r.sign)}`).join(' · ') + '. Review the departments these planets rule; do not launch what cannot be revised.'
-          : 'All planets direct — momentum is available and agreements hold.'}</div>
+          ? o.retro.map((r) => `${esc(r.body)} ${r.deg} ${esc(r.sign)}`).join(' | ') + '. Review the departments these planets rule; do not launch what cannot be revised.'
+          : 'All planets direct - momentum is available and agreements hold.'}</div>
       </div>
     </div>
   </section>
@@ -235,7 +235,7 @@ function alertsSection(d) {
           ? a.active.map((h) => `<div class="transit-row">
         <span class="db-glyph">${PLANETS[h.transit]?.glyph || ''}</span>
         <span>${esc(h.transit)} ${esc(h.aspect.name.toLowerCase())} your ${esc(h.natalPoint)}
-          <span class="db-orb-end">${h.ends ? `orb closes ${esc(h.ends.date)} · ${esc(h.ends.when)}` : 'orb runs beyond the search window'}</span>
+          <span class="db-orb-end">${h.ends ? `orb closes ${esc(h.ends.date)} | ${esc(h.ends.when)}` : 'orb runs beyond the search window'}</span>
         </span>
         <span class="tag ${tagClass(h.aspect.tone)}">${esc(h.phase)}</span>
         <span class="orb">${h.orb.toFixed(1)}°</span>
@@ -309,7 +309,7 @@ function recommendationsSection(d, windows) {
         <span class="db-rec-glyph">${r.glyph}</span>
         <div class="db-rec-titles">
           <div class="db-rec-title">${esc(r.title)}</div>
-          <div class="db-rec-house">${ordinal(r.house)} house · ${esc(r.houseTheme)}</div>
+          <div class="db-rec-house">${ordinal(r.house)} house | ${esc(r.houseTheme)}</div>
         </div>
         <span class="db-rec-badge">${esc(r.rating)}</span>
       </div>
@@ -339,10 +339,10 @@ function eventRow(e, offset, compact = false) {
   const dt = localDate(e.when, offset);
   return `<div class="db-ev-row">
     <div class="db-ev-date"><b>${dt.day}</b><span>${dt.month}</span></div>
-    <div class="db-ev-medal ${e.kind}">${e.glyph || '✧'}</div>
+    <div class="db-ev-medal ${e.kind}">${e.glyph || ''}</div>
     <div>
       <div class="db-ev-title">${esc(e.label)}</div>
-      <div class="db-ev-note">${esc(compact ? `${dt.dow} · ${localTime(e.when, offset)}` : (e.detail || `${dt.dow} · ${localTime(e.when, offset)}`))}</div>
+      <div class="db-ev-note">${esc(compact ? `${dt.dow} | ${localTime(e.when, offset)}` : (e.detail || `${dt.dow} | ${localTime(e.when, offset)}`))}</div>
     </div>
   </div>`;
 }
@@ -353,7 +353,7 @@ function eventsSection(d, part = 'all') {
   const rest = thirty.slice(seven.length);
   const sevenCard = `<div class="card">
         <div class="card-head"><div class="card-title">Next seven days<small>what is actually imminent</small></div><span class="pill">${seven.length}</span></div>
-        ${seven.length ? seven.map((e) => eventRow(e, d.offset)).join('') : '<p class="small muted">Nothing exact lands this week — a stretch of ordinary days.</p>'}
+        ${seven.length ? seven.map((e) => eventRow(e, d.offset)).join('') : '<p class="small muted">Nothing exact lands this week - a stretch of ordinary days.</p>'}
       </div>`;
   const thirtyCard = `<div class="card">
         <div class="card-head"><div class="card-title">Next thirty days<small>the shape of the month</small></div><span class="pill">${thirty.length}</span></div>
@@ -414,19 +414,19 @@ function nineYearCard(c) {
         </div>
         <div class="db-nine">
           ${c.nine.map((y) => `<div class="db-nine-cell ${y.active ? 'active' : ''}" title="${esc(y.text)}">
-            <b>${y.year}</b><span>${esc(y.text.split('—')[1] ? y.text.split('—')[1].trim().split('.')[0] : '')}</span>
+            <b>${y.year}</b><span>${esc(y.text.split('-')[1] ? y.text.split('-')[1].trim().split('.')[0] : '')}</span>
           </div>`).join('')}
         </div>
         <div class="db-cycle-meter" role="img" aria-label="Nine-year cycle year ${c.cycleYear} of 9"><span style="width:${(Math.max(0, Math.min(1, c.nineProgress || 0)) * 100).toFixed(1)}%"></span></div>
-        <div class="db-cycle-next">Year ${c.cycleYear} of 9 · the personal year turns ${esc(c.nineTurn?.date || '')} (${esc(c.nineTurn?.when || '')})</div>
+        <div class="db-cycle-next">Year ${c.cycleYear} of 9 | the personal year turns ${esc(c.nineTurn?.date || '')} (${esc(c.nineTurn?.when || '')})</div>
         <p class="db-cycle-line">${esc(c.cycleLine)}</p>
-        <p class="small muted" style="margin-top:8px">Personal day ${c.personalDay} — ${esc(c.day.essence)} ${esc(cap(c.day.do[0]))}.</p>
+        <p class="small muted" style="margin-top:8px">Personal day ${c.personalDay} - ${esc(c.day.essence)} ${esc(cap(c.day.do[0]))}.</p>
       </div>`;
 }
 
 function longCyclesCard(c) {
   return `<div class="card">
-        <div class="card-head"><div class="card-title">Astrological cycles<small>age ${c.age} · the long clocks</small></div></div>
+        <div class="card-head"><div class="card-title">Astrological cycles<small>age ${c.age} | the long clocks</small></div></div>
         ${c.rows.map((r) => `<div class="db-cycle-row ${r.active ? 'active' : ''}">
           <div class="db-cycle-head"><span>${esc(r.label)}</span><b>${esc(r.headline)}</b></div>
           <div class="db-cycle-meter" role="img" aria-label="${esc(r.label)} ${Math.round(Math.max(0, Math.min(1, r.progress || 0)) * 100)} per cent complete"><span style="width:${(Math.max(0, Math.min(1, r.progress || 0)) * 100).toFixed(1)}%"></span></div>
@@ -453,7 +453,7 @@ function cycleSection(d, part = 'all') {
   <section class="db-block">
     <div class="db-sec-head">
       <h2>Astrological cycles</h2>
-      <span class="db-sec-note">age ${c.age} · the long clocks</span>
+      <span class="db-sec-note">age ${c.age} | the long clocks</span>
     </div>
     <div class="db-grid-1">${longCyclesCard(c)}</div>
   </section>`;
@@ -498,9 +498,9 @@ function pager(page) {
     <div class="db-pager-meta">
       <span class="db-page-note">${esc(PAGES[page].note)}</span>
       <div class="db-pager-nav">
-        ${step(page - 1, '← Prev')}
+        ${step(page - 1, 'Previous')}
         <span class="db-page-count">${page + 1} / ${PAGES.length}</span>
-        ${step(page + 1, 'Next →')}
+        ${step(page + 1, 'Next')}
       </div>
     </div>
   </nav>`;
@@ -510,7 +510,7 @@ export function dashboardView(state, { onUpdate } = {}) {
   const d = dashboardFor(state);
   const windows = recommendationWindows(state, onUpdate);
   const name = state.profile.name ? state.profile.name.split(' ')[0] : 'you';
-  const caveat = `<p class="db-caveat">Everything in this dashboard is computed from the ephemeris for ${esc(state.profile.place || 'your place')} on ${esc(d.dateLabel.toLowerCase())}: the Moon's sign, phase and void-of-course hours; every transiting planet's contact with your natal points; the house each planet is crossing; and your personal numbers. A colour is a summary, not a command — the detailed readings live in the Calendar, Analysis and Best dates pages.</p>`;
+  const caveat = `<p class="db-caveat">Everything in this dashboard is computed from the ephemeris for ${esc(state.profile.place || 'your place')} on ${esc(d.dateLabel.toLowerCase())}: the Moon\'s sign, phase and void-of-course hours; every transiting planet\'s contact with your natal points; the house each planet is crossing; and your personal numbers. A colour is a summary, not a command - the detailed readings live in the Calendar, Analysis and Best dates pages.</p>`;
   const bodies = [
     () => overviewSection(d) + cycleSection(d, 'nine'),
     () => alertsSection(d) + eventsSection(d, 'seven'),
@@ -522,9 +522,9 @@ export function dashboardView(state, { onUpdate } = {}) {
   return `
   <div class="db-head">
     <div>
-      <p class="eyebrow">Today · ${esc(d.dateLabel)}</p>
+      <p class="eyebrow">Today | ${esc(d.dateLabel)}</p>
       <h1>${esc(cap(name))}, here is your sky</h1>
-      <p class="muted db-lead">Today's colour, the strongest influence on your chart, what is coming, and what each part of your life should do about it.</p>
+      <p class="muted db-lead">Today\'s colour, the strongest influence on your chart, what is coming, and what each part of your life should do about it.</p>
     </div>
     <div class="db-head-actions">
       <button class="btn ghost sm" data-view="calendar">Calendar</button>
