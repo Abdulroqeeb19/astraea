@@ -10,6 +10,11 @@ const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 /* A "suitable" window is a slot the electional engine rates at least this well,
    with no hard veto and a Moon that is not void of course. */
 const WINDOW_DAYS = 7;
+
+/* Matches the phone breakpoint in styles.css. jsdom (the smoke test) has no
+   matchMedia, hence the guard. */
+const isPhone = () => !!(typeof window !== 'undefined' && window.matchMedia
+  && window.matchMedia('(max-width: 700px)').matches);
 const WINDOW_MIN = 55;
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -303,6 +308,10 @@ function alertsSection(d) {
 /* C. recommendations                                                 */
 /* ------------------------------------------------------------------ */
 function recommendationsSection(d, windows) {
+  /* On a phone the seven cards stack, and their Do/Avoid blocks alone made this
+     page half again as tall as the others. The blocks fold into a disclosure
+     there; on wider screens they stay open and the summary is hidden. */
+  const open = isPhone() ? '' : ' open';
   const cards = d.recommendations.map((r) => `
     <div class="db-rec ${r.band}">
       <div class="db-rec-top">
@@ -315,11 +324,14 @@ function recommendationsSection(d, windows) {
       </div>
       <div class="db-scorebar"><span style="width:${r.score}%"></span></div>
       <p class="db-rec-why">${esc(cap(r.summary))}</p>
-      <div class="db-rec-lists">
-        <div class="db-rec-do"><span>Do</span><ul>${r.do.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
-        <div class="db-rec-avoid"><span>Avoid</span><ul>${r.avoid.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
-      </div>
-      ${windowRow(r.key, windows)}
+      <details class="db-rec-more"${open}>
+        <summary>Do, avoid and next window</summary>
+        <div class="db-rec-lists">
+          <div class="db-rec-do"><span>Do</span><ul>${r.do.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+          <div class="db-rec-avoid"><span>Avoid</span><ul>${r.avoid.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        </div>
+        ${windowRow(r.key, windows)}
+      </details>
     </div>`).join('');
 
   return `

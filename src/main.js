@@ -1214,6 +1214,17 @@ function measureTopbar() {
 }
 window.addEventListener('resize', measureTopbar);
 
+/* The recommendation cards fold their lists at phone width, so crossing that
+   breakpoint has to re-render them in the right state. */
+const phoneLayout = () => !!(window.matchMedia && window.matchMedia('(max-width: 700px)').matches);
+let wasPhone = phoneLayout();
+window.addEventListener('resize', () => {
+  const now = phoneLayout();
+  if (now === wasPhone) return;
+  wasPhone = now;
+  if (state.view === 'today') render({ scroll: false });
+});
+
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage]');
   if (!t) return;
