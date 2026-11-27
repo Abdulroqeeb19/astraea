@@ -1,7 +1,7 @@
 {
-  "name": "c2656b69ef937a84084d3714",
+  "name": "astraea",
   "version": "1.0.0",
-  "description": "",
+  "description": "Browser-based astrology app with natal charts, current-sky forecast and an optional daily email digest.",
   "main": "index.js",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,14 @@
     "digest": "node server/digest.js",
     "digest:dry": "node server/digest.js --dry-run"
   },
-  "keywords": [],
+  "keywords": [
+    "astrology",
+    "natal-chart",
+    "horoscope",
+    "ephemeris",
+    "forecast",
+    "numerology"
+  ],
   "author": "",
   "license": "ISC",
   "type": "module",
