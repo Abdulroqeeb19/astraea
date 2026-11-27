@@ -1155,9 +1155,11 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 }
 
 /* dashboard pagination */
-.db-pager { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); padding: 11px 0; margin-bottom: 26px; }
+/* Sticky under the top bar (its height is measured into --topbar-h), so the pager
+   stays in reach however long the current page is. */
+.db-pager { position: sticky; top: var(--topbar-h, 66px); z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); padding: 11px 0; margin-bottom: 26px; background: rgba(7,6,13,.92); backdrop-filter: blur(14px); }
 .db-pager-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.db-page { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--muted); font-family: var(--sans); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: .18s; }
+.db-page { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--muted); font-family: var(--sans); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: .18s; }
 .db-page:hover { color: var(--ivory); background: rgba(255,255,255,.04); }
 .db-page.active { color: var(--gold-soft); border-color: rgba(201,168,106,.28); background: rgba(201,168,106,.10); }
 .db-page-n { font-variant-numeric: tabular-nums; font-size: 9px; opacity: .62; }
@@ -1165,7 +1167,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 .db-page-note { font-family: var(--serif); font-style: italic; font-size: 13px; color: var(--muted-2); }
 .db-pager-nav { display: flex; align-items: center; gap: 8px; }
 .db-page-count { font-size: 9.5px; letter-spacing: .16em; color: var(--muted); font-variant-numeric: tabular-nums; }
-.db-pager-nav .btn:disabled { opacity: .3; cursor: default; }
+.db-pager-nav .btn:disabled, .db-pager-nav .btn.is-off { opacity: .3; cursor: default; }
 @media (max-width: 640px) {
   .db-page-note { display: none; }
   .db-page { padding: 7px 11px; font-size: 9.5px; gap: 6px; }

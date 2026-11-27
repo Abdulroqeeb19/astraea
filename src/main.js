@@ -8,7 +8,7 @@ import {
 } from './data/content.js';
 import { dignityReport } from './astro/dignity.js';
 import { analysisView } from './ui/analysis.js';
-import { dashboardView } from './ui/dashboard.js';
+import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
 import { vocationView } from './ui/vocation.js';
 import { electionView, wireElection, defaultElection } from './ui/election.js';
 import { renderWheel, moonDisc } from './ui/wheel.js';
@@ -1101,6 +1101,7 @@ function castProfile(next) {
   // A cast — first or re-cast — always lands on the personal dashboard.
   state.view = 'today';
   state.dbPage = 0;
+  syncPageHash(0);
   if (!changed) {
     render({ scroll: false });
     return;
@@ -1163,17 +1164,48 @@ function render({ scroll = true } = {}) {
   const journalViewEl = app.querySelector('#journal-view');
   if (journalViewEl) wireJournalView(journalViewEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
   window.scrollTo(0, scroll ? 0 : y);
+  measureTopbar();
 }
 
 /* ------------------------------------------------------------------ */
 /* events / routing                                                    */
 /* ------------------------------------------------------------------ */
+/* Dashboard pages are linkable: #today, #transits, #guidance, #timing. */
+function pageFromHash() {
+  const slug = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+  return DB_PAGES.findIndex((p) => p.slug === slug);
+}
+
+function syncPageHash(i) {
+  const page = DB_PAGES[i];
+  const { pathname, search } = window.location;
+  window.history.replaceState(null, '', page ? `#${page.slug}` : pathname + search);
+}
+
+/* Back/forward or a hand-edited hash lands on that page. */
+window.addEventListener('hashchange', () => {
+  const i = pageFromHash();
+  if (i < 0) return;
+  state.view = 'today';
+  state.dbPage = i;
+  render();
+});
+
+/* The header is sticky, so the pager sits under its measured height. */
+function measureTopbar() {
+  const bar = document.querySelector('header.topbar');
+  if (bar) document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`);
+}
+window.addEventListener('resize', measureTopbar);
+
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage]');
   if (!t) return;
 
   if (t.dataset.dbpage !== undefined) {
+    e.preventDefault();
     state.dbPage = Math.max(0, Number(t.dataset.dbpage) || 0);
+    syncPageHash(state.dbPage);
     render();
     return;
   }
@@ -1264,5 +1296,7 @@ document.addEventListener('keydown', (e) => {
 /* ------------------------------------------------------------------ */
 /* boot                                                                */
 /* ------------------------------------------------------------------ */
+const bootPage = pageFromHash();
+if (bootPage >= 0) state.dbPage = bootPage;
 compute();
 render();

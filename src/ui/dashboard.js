@@ -424,27 +424,31 @@ function cycleSection(d) {
 /* ------------------------------------------------------------------ */
 /* The dashboard is the landing page, so it is paged rather than one long scroll:
    one theme per page, with the pager pinned above the content. */
-const PAGES = [
-  { label: 'Today', note: 'the colour of the day and the sky behind it' },
-  { label: 'Transits', note: 'what the sky is doing to your natal chart' },
-  { label: 'Guidance', note: 'what each life area should do, and when' },
-  { label: 'Timing', note: 'what is coming, and the clocks you are inside' },
+/* Each page has a slug, so `#transits` links and refreshes land on it. */
+export const PAGES = [
+  { slug: 'today', label: 'Today', note: 'the colour of the day and the sky behind it' },
+  { slug: 'transits', label: 'Transits', note: 'what the sky is doing to your natal chart' },
+  { slug: 'guidance', label: 'Guidance', note: 'what each life area should do, and when' },
+  { slug: 'timing', label: 'Timing', note: 'what is coming, and the clocks you are inside' },
 ];
 
 function pager(page) {
   const last = PAGES.length - 1;
+  const step = (i, label) => (i < 0 || i > last
+    ? `<span class="btn ghost sm is-off" aria-disabled="true">${label}</span>`
+    : `<a class="btn ghost sm" href="#${PAGES[i].slug}" data-dbpage="${i}">${label}</a>`);
   return `<nav class="db-pager" aria-label="Dashboard pages">
     <div class="db-pager-tabs">
-      ${PAGES.map((p, i) => `<button class="db-page ${i === page ? 'active' : ''}" data-dbpage="${i}"${i === page ? ' aria-current="page"' : ''}>
+      ${PAGES.map((p, i) => `<a class="db-page ${i === page ? 'active' : ''}" href="#${p.slug}" data-dbpage="${i}"${i === page ? ' aria-current="page"' : ''}>
         <span class="db-page-n">${pad(i + 1)}</span>${p.label}
-      </button>`).join('')}
+      </a>`).join('')}
     </div>
     <div class="db-pager-meta">
       <span class="db-page-note">${esc(PAGES[page].note)}</span>
       <div class="db-pager-nav">
-        <button class="btn ghost sm" data-dbpage="${page - 1}"${page === 0 ? ' disabled' : ''}>← Prev</button>
+        ${step(page - 1, '← Prev')}
         <span class="db-page-count">${page + 1} / ${PAGES.length}</span>
-        <button class="btn ghost sm" data-dbpage="${page + 1}"${page === last ? ' disabled' : ''}>Next →</button>
+        ${step(page + 1, 'Next →')}
       </div>
     </div>
   </nav>`;
