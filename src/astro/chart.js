@@ -160,7 +160,7 @@ export function transitsToNatal(natal, transPositions, orb = 2.5) {
       if (asp.orb > allowOrb) continue;
       out.push({
         transit: body, natalPoint: target, aspect: asp,
-        orb: asp.orb, applying: tp.speed * -1 * Math.sign(norm180(np.lon - tp.lon)) > 0,
+        orb: asp.orb, allowOrb, applying: tp.speed * -1 * Math.sign(norm180(np.lon - tp.lon)) > 0,
         strength: 1 - asp.orb / allowOrb,
       });
     }

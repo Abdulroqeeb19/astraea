@@ -11,13 +11,14 @@
 
 import {
   positionsAt, longitudeAt, signIndex, norm180, norm360, houseOf, moonPhase,
-  nextMoonIngress, searchMoonPhase, Astronomy,
+  nextMoonIngress, searchMoonPhase, meanNode, Astronomy,
 } from './astronomy.js';
 import { transitsToNatal } from './chart.js';
 import {
   buildMonth, findStations, findIngresses, collectEclipses, isoDay,
 } from './forecast.js';
 import { solarState } from './dignity.js';
+import { evaluateMoment, activityByKey } from './election.js';
 import { numerologyForDay, cycleNine, NUMBERS } from './numerology.js';
 import {
   SIGNS, PLANETS, HOUSES, ASPECT_MEANING, ordinal, bodyName, dignityOf,
@@ -59,6 +60,48 @@ const lower = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 const fmtShortDate = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const fmtLongDate = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 const fmtDeg = (lon) => `${Math.floor(norm360(lon) % 30)}°`;
+/* ------------------------------------------------------------------ */
+/* crossing search                                                    */
+/* ------------------------------------------------------------------ */
+/**
+ * The one ephemeris search in this module: sample `f(ms)` from `fromMs` to `toMs`
+ * and bisect the first sign change. `guard` rejects near-180° wraparound jumps,
+ * so a longitude that flips sign across the circle is not mistaken for a crossing.
+ * Every dated milestone in the dashboard — cycle thresholds and transit orb
+ * closures — goes through here.
+ */
+function findZero(f, fromMs, toMs, stepDays, guard = 20) {
+  let prevMs = fromMs;
+  let prev = f(fromMs);
+  const step = stepDays * DAY;
+  for (let ms = fromMs + step; ms <= toMs; ms += step) {
+    const cur = f(ms);
+    if (Math.sign(cur) !== Math.sign(prev) && Math.abs(prev) < guard && Math.abs(cur) < guard) {
+      let a = prevMs;
+      let b = ms;
+      for (let k = 0; k < 32; k++) {
+        const mid = (a + b) / 2;
+        if (Math.sign(f(mid)) === Math.sign(prev)) a = mid; else b = mid;
+      }
+      return new Date((a + b) / 2);
+    }
+    prevMs = ms;
+    prev = cur;
+  }
+  return null;
+}
+
+/** Signed separation of `body` from `targetLon`, as a function of time in ms. */
+const separationFrom = (body, targetLon) => (ms) =>
+  norm180(norm360(longitudeAt(body, Astronomy.MakeTime(new Date(ms))) - norm360(targetLon)));
+
+const shortWait = (when, now) => {
+  const days = Math.round((when - now) / DAY);
+  if (days <= 0) return 'today';
+  if (days < 60) return `in ${days} day${days === 1 ? '' : 's'}`;
+  const months = Math.round(days / 30.44);
+  return months < 24 ? `in ${months} months` : `in ${(days / 365.2425).toFixed(1)} years`;
+};
 
 /* ------------------------------------------------------------------ */
 /* the strongest thing in the sky for you right now                   */
@@ -143,6 +186,83 @@ export function upcomingExactAspects(natal, now, days = 45, limit = 6) {
     .sort((a, b) => a.when - b.when)
     .filter((row, i, arr) => arr.findIndex((r) => r.body === row.body && r.natalPoint === row.natalPoint && r.aspect.key === row.aspect.key) === i)
     .slice(0, limit);
+}
+
+/* ------------------------------------------------------------------ */
+/* next suitable window per life area                                 */
+/* ------------------------------------------------------------------ */
+/* Each recommendation is judged by the electional engine under the activity
+   that stands for the domain, so the date it offers is the date Best dates
+   would give for the same question. */
+export const DOMAIN_ACTIVITIES = {
+  career: 'job-application',
+  finance: 'investment',
+  business: 'business-registration',
+  communication: 'meeting',
+  relationships: 'relationship-talk',
+  education: 'academic-application',
+  development: 'personal-project',
+};
+
+/**
+ * Judge one local day for every domain, at the two hours people actually act in.
+ * Returns `{ domain: { score, hour, veto, voc } }` for the best hour of that day.
+ * Kept synchronous and day-scoped so the caller can spread the work over frames.
+ */
+export function judgeDomainDay(natal, profile, y, m, d, offset, { hours = [10, 16], after = 0 } = {}) {
+  const noonUtc = new Date(Date.UTC(y, m, d, 12) - offset * HOUR);
+  let ingress = null;
+  try { ingress = nextMoonIngress(noonUtc); } catch { ingress = null; }
+  const lat = Number(profile.lat);
+  const lon = Number(profile.lon);
+  const out = {};
+
+  for (const [domain, activityKey] of Object.entries(DOMAIN_ACTIVITIES)) {
+    const activity = activityByKey(activityKey);
+    let best = null;
+    for (const hour of hours) {
+      const dateLocal = new Date(y, m, d, hour, 0);
+      const dateUTC = new Date(Date.UTC(y, m, d, hour, 0) - offset * HOUR);
+      if (dateUTC.getTime() <= after) continue; // a slot that has already passed is not a window
+      const ev = evaluateMoment({ natal, activity, dateUTC, dateLocal, lat, lon, offset, ingress });
+      if (!best || ev.score > best.score) {
+        best = { score: ev.score, hour, veto: !!ev.hardVeto, voc: !!ev.voc };
+      }
+    }
+    out[domain] = best
+      ? { ...best, activity: activityKey, label: activity.label }
+      : { score: 0, hour: hours[hours.length - 1], veto: true, voc: true, activity: activityKey, label: activity.label, passed: true };
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* when a transit leaves its orb                                      */
+/* ------------------------------------------------------------------ */
+/**
+ * The day an active transit stops being a hit: the first moment its separation
+ * from the exact aspect reaches the orb limit that put it on the list. Sampled
+ * from the ephemeris and bisected, with the body's own daily speed only sizing
+ * the search window — a station or a retrograde loop still resolves correctly
+ * because the sampling follows the real longitude.
+ */
+export function orbClosesAt(natal, hit, trans, now) {
+  const np = natal.points[hit.natalPoint];
+  if (!np) return null;
+  const target = norm360(np.lon + hit.aspect.angle);
+  const body = hit.transit;
+  const threshold = hit.allowOrb ?? hit.orb + 0.01;
+  const speed = Math.abs(trans?.[body]?.speed || 0.05) || 0.05;
+  const separation = separationFrom(body, target);
+  // Zero of this function is the moment the separation reaches the orb limit.
+  const outsideOrb = (ms) => Math.abs(separation(ms)) - threshold;
+
+  const estimate = (threshold + hit.orb) / speed;
+  const horizon = Math.max(30, Math.min(900, Math.round(estimate * 2.5 + 40)));
+  const stepDays = Math.max(1, Math.round(horizon / 90));
+  const fromMs = now.getTime();
+  if (outsideOrb(fromMs) >= 0) return new Date(fromMs);
+  return findZero(outsideOrb, fromMs, fromMs + horizon * DAY, stepDays);
 }
 
 /* ------------------------------------------------------------------ */
@@ -541,7 +661,7 @@ export function personalCycles(natal, num, sky, now, offset) {
   const saturnSep = norm360(sky.trans.Saturn.lon - natalSaturn.lon);
   const saturnNext = SATURN_MILESTONES.find((m) => m.angle > saturnSep) || SATURN_MILESTONES[3];
   const saturnDegrees = saturnNext.angle - saturnSep;
-  const saturnYears = saturnDegrees / 12.2;
+  const saturnYears = saturnDegrees / 12.46;
   const saturnNear = saturnDegrees <= 36;
   const saturnPhase = saturnSep < 90 ? 'building phase' : saturnSep < 180 ? 'testing phase'
     : saturnSep < 270 ? 'releasing phase' : 'closing phase';
@@ -549,19 +669,17 @@ export function personalCycles(natal, num, sky, now, offset) {
     ? `You are inside the window of your ${saturnNext.name}${saturnNext.name === 'Saturn return' ? ' — the 29-year rebuilding' : ''}.`
     : `Your next threshold is the ${saturnNext.name}, ${saturnDegrees.toFixed(0)}° and about ${Math.max(1, Math.round(saturnYears))} year${Math.max(1, Math.round(saturnYears)) === 1 ? '' : 's'} away.`;
 
-  // Jupiter and the nodes are read from where the transit actually stands, so the
-  // headline, the meter and the date all agree with each other.
+  // Jupiter and the nodes are read from where the transit actually stands.
   const jupSep = norm360(sky.trans.Jupiter.lon - natalJupiter.lon);
-  const jupYears = jupSep / 30.35;
+  const jupToReturn = (360 - jupSep) / 30.35; // years until the next return
   const nodeReturn = 18.6 * Math.ceil(age / 18.6);
   const nodeYears = Math.max(0, nodeReturn - age);
   const jupiterLine = `Year ${Math.min(12, Math.max(1, Math.ceil(jupSep / 30.35)))} of the twelve-year Jupiter cycle. Jupiter is crossing your ${ordinal(jupiterHouse)} house — ${HOUSES[jupiterHouse - 1].theme}.`;
-  const nodeLine = `Nodal return at about ${Math.round(nodeReturn)} — the next recalibration of direction, in roughly ${Math.max(1, Math.round(nodeReturn - age))} year${Math.round(nodeReturn - age) === 1 ? '' : 's'}.`;
+  const nodeLine = `Nodal return at about ${Math.round(nodeReturn)} — the next recalibration of direction.`;
 
   /* Every clock below reports not just its phase but the date it turns, and
      how far through the cycle it stands, so "about 4 years away" becomes a
      calendar entry. */
-  const addYears = (years) => new Date(now.getTime() + years * 365.2425 * DAY);
   const fmtDay = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const until = (d) => {
     const days = Math.round((d - now) / DAY);
@@ -579,8 +697,32 @@ export function personalCycles(natal, num, sky, now, offset) {
     return thisYear > now ? thisYear : new Date(Date.UTC(ty + 1, bm, bd, 12) - offset * HOUR);
   })();
   const intoSolarYear = ((monthsSince % 12) + 12) % 12;
-  const jupReturnDate = addYears(jupYears);
-  const nodeReturnDate = addYears(nodeYears);
+
+  /* --- the milestone dates, searched in the ephemeris -------------------
+     Mean motion is used only to place the search window. The date itself is
+     the bisected crossing of the body's real longitude, so it is computed
+     the same way every other timing in the app is. When the search finds no
+     crossing the mean estimate is kept and the row says "approximate". */
+  const meanYears = (years) => now.getTime() + years * 365.2425 * DAY;
+  const seeded = (f, seedMs, halfWindowDays, stepDays) =>
+    findZero(f, seedMs - halfWindowDays * DAY, seedMs + halfWindowDays * DAY, stepDays);
+
+  const saturnTarget = norm360(natalSaturn.lon + saturnNext.angle);
+  const saturnSeed = meanYears(saturnYears);
+  const saturnCross = seeded(separationFrom('Saturn', saturnTarget), saturnSeed, 420, 10);
+  const saturnDate = saturnCross || new Date(saturnSeed);
+
+  const jupSeed = meanYears(jupToReturn);
+  const jupCross = seeded(separationFrom('Jupiter', natalJupiter.lon), jupSeed, 300, 5);
+  const jupReturnDate = jupCross || new Date(jupSeed);
+
+  const nodeSeed = meanYears(nodeYears);
+  const nodeCross = seeded((ms) => norm180(norm360(meanNode(new Date(ms)).north - norm360(natalNode.lon))), nodeSeed, 420, 10);
+  const nodeReturnDate = nodeCross || new Date(nodeSeed);
+
+  const jupDays = (jupReturnDate - now) / DAY;
+  const nodeDays = (nodeReturnDate - now) / DAY;
+  const approx = (crossed) => (crossed ? '' : ' · approximate');
   const nodeProgress = ((age % 18.6) + 18.6) % 18.6 / 18.6;
 
   const rows = [
@@ -598,23 +740,23 @@ export function personalCycles(natal, num, sky, now, offset) {
       detail: `${saturnLine} Transiting Saturn sits ${saturnSep.toFixed(0)}° past your natal Saturn in ${SIGNS[natalSaturn.sign].name} (${ordinal(natalSaturn.house)} house), in the ${saturnPhase} of the cycle.`,
       active: saturnNear,
       progress: saturnSep / 360,
-      next: `${cap(saturnNext.name)} ${fmtDay(addYears(saturnDegrees / 12.46))} — ${until(addYears(saturnDegrees / 12.46))}`,
+      next: `${cap(saturnNext.name)} ${fmtDay(saturnDate)} — ${until(saturnDate)}${approx(saturnCross)}`,
     },
     {
       label: 'Jupiter cycle',
-      headline: jupYears < 1.5 ? `Return ${until(jupReturnDate)}` : `${Math.round(jupYears)} years to the return`,
+      headline: jupDays < 550 ? `Return ${until(jupReturnDate)}` : `${Math.max(1, Math.round(jupDays / 365.2425))} years to the return`,
       detail: jupiterLine,
-      active: jupYears <= 1,
+      active: jupDays <= 365,
       progress: jupSep / 360,
-      next: `Jupiter return ${fmtDay(jupReturnDate)} — ${until(jupReturnDate)}`,
+      next: `Jupiter return ${fmtDay(jupReturnDate)} — ${until(jupReturnDate)}${approx(jupCross)}`,
     },
     {
       label: 'Lunar nodes',
       headline: `North Node in ${SIGNS[natalNode.sign].name}`,
       detail: `${nodeLine} Your nodal axis sits on the ${ordinal(natalNode.house)}/${ordinal(((natalNode.house + 5) % 12) + 1)} axis.`,
-      active: nodeYears <= 1,
+      active: nodeDays <= 365,
       progress: nodeProgress,
-      next: `Nodal return ${fmtDay(nodeReturnDate)} — ${until(nodeReturnDate)}`,
+      next: `Nodal return ${fmtDay(nodeReturnDate)} — ${until(nodeReturnDate)}${approx(nodeCross)}`,
     },
   ];
 
@@ -683,11 +825,15 @@ export function buildDashboard({ natal, sky, num, offset, now = new Date() }) {
   ].slice(0, 5);
 
   const alerts = {
-    active: (sky.hits || []).map((h) => ({
-      ...h,
-      label: `${h.transit} ${h.aspect.name.toLowerCase()} your natal ${bodyName(h.natalPoint)}`,
-      phase: h.applying ? 'applying' : 'separating',
-    })),
+    active: (sky.hits || []).map((h) => {
+      const ends = orbClosesAt(natal, h, trans, now);
+      return {
+        ...h,
+        label: `${h.transit} ${h.aspect.name.toLowerCase()} your natal ${bodyName(h.natalPoint)}`,
+        phase: h.applying ? 'applying' : 'separating',
+        ends: ends ? { date: fmtShortDate(ends), when: shortWait(ends, now) } : null,
+      };
+    }),
     exact: upcomingExactAspects(natal, now, 45, 6),
     stations: stationsSoon(now, 45),
     houses: houseActivations(natal, trans, now, 45),

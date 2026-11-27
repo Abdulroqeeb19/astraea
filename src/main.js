@@ -58,6 +58,7 @@ const state = {
   election: null,
   busy: false,
   casting: null,
+  dbPage: 0,
   journal: {},
 };
 
@@ -1099,6 +1100,7 @@ function castProfile(next) {
   state.nextMonth = null;
   // A cast — first or re-cast — always lands on the personal dashboard.
   state.view = 'today';
+  state.dbPage = 0;
   if (!changed) {
     render({ scroll: false });
     return;
@@ -1133,7 +1135,7 @@ function render({ scroll = true } = {}) {
   }
   state.journal = entriesFor(state.profile);
   const body = {
-    today: () => dashboardView(state),
+    today: () => dashboardView(state, { onUpdate: () => render({ scroll: false }) }),
     chart: renderChart,
     analysis: () => analysisView(state.natal, state.sky, state.analysis),
     vocation: () => vocationView(state),
@@ -1167,9 +1169,14 @@ function render({ scroll = true } = {}) {
 /* events / routing                                                    */
 /* ------------------------------------------------------------------ */
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election]');
+  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage]');
   if (!t) return;
 
+  if (t.dataset.dbpage !== undefined) {
+    state.dbPage = Math.max(0, Number(t.dataset.dbpage) || 0);
+    render();
+    return;
+  }
   if (t.dataset.an) {
     state.analysis = t.dataset.an;
     render({ scroll: false });

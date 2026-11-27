@@ -1,4 +1,4 @@
-import { buildDashboard } from '../astro/dashboard.js';
+import { buildDashboard, judgeDomainDay, DOMAIN_ACTIVITIES } from '../astro/dashboard.js';
 import { moonDisc } from './wheel.js';
 import { SIGNS, PLANETS, ordinal } from '../data/content.js';
 
@@ -6,6 +6,11 @@ const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/* A "suitable" window is a slot the electional engine rates at least this well,
+   with no hard veto and a Moon that is not void of course. */
+const WINDOW_DAYS = 7;
+const WINDOW_MIN = 55;
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 function dashboardFor(state) {
@@ -22,6 +27,103 @@ function dashboardFor(state) {
   });
   state.dashboard = { key, data };
   return data;
+}
+
+/* ------------------------------------------------------------------ */
+/* next suitable window per domain                                    */
+/* ------------------------------------------------------------------ */
+/* Judged by the electional engine, one local day per frame, so the page paints
+   first and the seven scans never block it. Cached per profile per day. */
+const windowsKey = (state) => [state.profile.date, state.profile.time, state.profile.lat,
+  state.profile.lon, state.profile.houseSystem, new Date().toDateString()].join('|');
+
+function recommendationWindows(state, onUpdate) {
+  const key = windowsKey(state);
+  if (state.recWindows && state.recWindows.key === key) return state.recWindows.data;
+  if (state.recWindowsBusy) return null;
+
+  state.recWindowsBusy = true;
+  const profile = state.profile;
+  const offset = Number.isFinite(state.liveOffset) ? state.liveOffset : Number(profile.offset);
+  const base = new Date(Date.now() + offset * 3600000);
+  const days = Array.from({ length: WINDOW_DAYS }, (_, i) => {
+    const dt = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() + i));
+    return { y: dt.getUTCFullYear(), m: dt.getUTCMonth(), d: dt.getUTCDate() };
+  });
+  const data = {};
+  const fallback = {};
+  const startedAt = Date.now();
+  let i = 0;
+
+  const step = () => {
+    try {
+      if (i < days.length) {
+        const { y, m, d } = days[i++];
+        const judged = judgeDomainDay(state.natal, profile, y, m, d, offset, { after: startedAt });
+        for (const [domain, row] of Object.entries(judged)) {
+          if (row.passed) continue;
+          const candidate = {
+            iso: `${y}-${pad(m + 1)}-${pad(d)}`,
+            dateLabel: new Date(Date.UTC(y, m, d, 12)).toLocaleDateString('en-GB',
+              { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
+            time: `${pad(row.hour)}:00`,
+            score: Math.round(row.score),
+            activity: row.activity,
+            label: row.label,
+          };
+          const clean = !row.veto && !row.voc && row.score >= WINDOW_MIN;
+          if (clean) {
+            if (data[domain] === undefined) data[domain] = candidate;
+          } else if (!fallback[domain] || candidate.score > fallback[domain].score) {
+            fallback[domain] = candidate;
+          }
+        }
+        setTimeout(step, 0);
+        return;
+      }
+    } catch (e) { /* a failed scan must not leave the card spinning forever */ }
+    for (const domain of Object.keys(DOMAIN_ACTIVITIES)) {
+      if (data[domain] === undefined) {
+        data[domain] = fallback[domain] ? { ...fallback[domain], weak: true } : null;
+      }
+    }
+    state.recWindows = { key, data };
+    state.recWindowsBusy = false;
+    if (onUpdate) onUpdate();
+  };
+  setTimeout(step, 0);
+  return null;
+}
+
+function windowRow(domain, windows) {
+  const activity = DOMAIN_ACTIVITIES[domain];
+  if (!windows) {
+    return `<div class="db-rec-window">
+      <span class="db-rw-label">Next window</span>
+      <span class="db-rw-text">checking the ephemeris…</span>
+      <button class="btn ghost sm" data-voc-election="${activity}">Best dates</button>
+    </div>`;
+  }
+  const w = windows[domain];
+  if (!w) {
+    return `<div class="db-rec-window">
+      <span class="db-rw-label">Next window</span>
+      <span class="db-rw-text">no clean day in the next ${WINDOW_DAYS} days</span>
+      <button class="btn ghost sm" data-voc-election="${activity}">Best dates</button>
+    </div>`;
+  }
+  if (w.weak) {
+    return `<div class="db-rec-window weak">
+      <span class="db-rw-label">Next window</span>
+      <span class="db-rw-text">no strong day this week — best is <b>${esc(w.dateLabel)}</b> · ${esc(w.time)}, rated ${w.score}</span>
+      <button class="btn ghost sm" data-voc-election="${activity}:${w.iso}">Best dates →</button>
+    </div>`;
+  }
+  return `<div class="db-rec-window">
+    <span class="db-rw-label">Next window</span>
+    <span class="db-rw-text"><b>${esc(w.dateLabel)}</b> · ${esc(w.time)} · rates ${w.score} for “${esc(w.label.toLowerCase())}”</span>
+    <button class="btn ghost sm" data-voc-election="${activity}:${w.iso}">Best dates →</button>
+  </div>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -130,9 +232,11 @@ function overviewSection(d) {
 function alertsSection(d) {
   const a = d.alerts;
   const transitRows = a.active.length
-    ? a.active.map((h) => `<div class="transit-row">
+          ? a.active.map((h) => `<div class="transit-row">
         <span class="db-glyph">${PLANETS[h.transit]?.glyph || ''}</span>
-        <span>${esc(h.transit)} ${esc(h.aspect.name.toLowerCase())} your ${esc(h.natalPoint)}</span>
+        <span>${esc(h.transit)} ${esc(h.aspect.name.toLowerCase())} your ${esc(h.natalPoint)}
+          <span class="db-orb-end">${h.ends ? `orb closes ${esc(h.ends.date)} · ${esc(h.ends.when)}` : 'orb runs beyond the search window'}</span>
+        </span>
         <span class="tag ${tagClass(h.aspect.tone)}">${esc(h.phase)}</span>
         <span class="orb">${h.orb.toFixed(1)}°</span>
       </div>`).join('')
@@ -198,7 +302,7 @@ function alertsSection(d) {
 /* ------------------------------------------------------------------ */
 /* C. recommendations                                                 */
 /* ------------------------------------------------------------------ */
-function recommendationsSection(d) {
+function recommendationsSection(d, windows) {
   const cards = d.recommendations.map((r) => `
     <div class="db-rec ${r.band}">
       <div class="db-rec-top">
@@ -215,6 +319,7 @@ function recommendationsSection(d) {
         <div class="db-rec-do"><span>Do</span><ul>${r.do.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
         <div class="db-rec-avoid"><span>Avoid</span><ul>${r.avoid.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
       </div>
+      ${windowRow(r.key, windows)}
     </div>`).join('');
 
   return `
@@ -317,9 +422,45 @@ function cycleSection(d) {
 /* ------------------------------------------------------------------ */
 /* view                                                               */
 /* ------------------------------------------------------------------ */
-export function dashboardView(state) {
+/* The dashboard is the landing page, so it is paged rather than one long scroll:
+   one theme per page, with the pager pinned above the content. */
+const PAGES = [
+  { label: 'Today', note: 'the colour of the day and the sky behind it' },
+  { label: 'Transits', note: 'what the sky is doing to your natal chart' },
+  { label: 'Guidance', note: 'what each life area should do, and when' },
+  { label: 'Timing', note: 'what is coming, and the clocks you are inside' },
+];
+
+function pager(page) {
+  const last = PAGES.length - 1;
+  return `<nav class="db-pager" aria-label="Dashboard pages">
+    <div class="db-pager-tabs">
+      ${PAGES.map((p, i) => `<button class="db-page ${i === page ? 'active' : ''}" data-dbpage="${i}"${i === page ? ' aria-current="page"' : ''}>
+        <span class="db-page-n">${pad(i + 1)}</span>${p.label}
+      </button>`).join('')}
+    </div>
+    <div class="db-pager-meta">
+      <span class="db-page-note">${esc(PAGES[page].note)}</span>
+      <div class="db-pager-nav">
+        <button class="btn ghost sm" data-dbpage="${page - 1}"${page === 0 ? ' disabled' : ''}>← Prev</button>
+        <span class="db-page-count">${page + 1} / ${PAGES.length}</span>
+        <button class="btn ghost sm" data-dbpage="${page + 1}"${page === last ? ' disabled' : ''}>Next →</button>
+      </div>
+    </div>
+  </nav>`;
+}
+
+export function dashboardView(state, { onUpdate } = {}) {
   const d = dashboardFor(state);
+  const windows = recommendationWindows(state, onUpdate);
   const name = state.profile.name ? state.profile.name.split(' ')[0] : 'you';
+  const bodies = [
+    () => overviewSection(d),
+    () => alertsSection(d),
+    () => recommendationsSection(d, windows),
+    () => eventsSection(d) + cycleSection(d),
+  ];
+  const page = Math.max(0, Math.min(bodies.length - 1, Number(state.dbPage) || 0));
   return `
   <div class="db-head">
     <div>
@@ -333,11 +474,9 @@ export function dashboardView(state) {
     </div>
   </div>
 
-  ${overviewSection(d)}
-  ${alertsSection(d)}
-  ${recommendationsSection(d)}
-  ${eventsSection(d)}
-  ${cycleSection(d)}
+  ${pager(page)}
 
-  <p class="db-caveat">Everything on this page is computed from the ephemeris for ${esc(state.profile.place || 'your place')} on ${esc(d.dateLabel.toLowerCase())}: the Moon's sign, phase and void-of-course hours; every transiting planet's contact with your natal points; the house each planet is crossing; and your personal numbers. A colour is a summary, not a command — the detailed readings live in the Calendar, Analysis and Best dates pages.</p>`;
+  ${bodies[page]()}
+
+  ${page === bodies.length - 1 ? `<p class="db-caveat">Everything on this page is computed from the ephemeris for ${esc(state.profile.place || 'your place')} on ${esc(d.dateLabel.toLowerCase())}: the Moon's sign, phase and void-of-course hours; every transiting planet's contact with your natal points; the house each planet is crossing; and your personal numbers. A colour is a summary, not a command — the detailed readings live in the Calendar, Analysis and Best dates pages.</p>` : ''}`;
 }
