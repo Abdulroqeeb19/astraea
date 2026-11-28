@@ -870,6 +870,13 @@ function wireBirthPlace(root) {
   const dateField = root.querySelector('#f-date');
   const timeField = root.querySelector('#f-time');
   const manual = root.querySelector('#manual-place');
+  const form = root.querySelector('#birth-form');
+  /* Coordinates typed by hand are as good as a looked-up place, so the form
+     remembers that they were entered when the place lookup is unreachable or
+     the city simply is not in the geocoder. */
+  const manualEntry = () => form.dataset.manual === '1';
+  const hasCoords = () => latField.value.trim() !== '' && lonField.value.trim() !== ''
+    && Number.isFinite(Number(latField.value)) && Number.isFinite(Number(lonField.value));
 
   let items = [];
   let timer = null;
@@ -896,11 +903,14 @@ function wireBirthPlace(root) {
 
   function paint() {
     const label = placeField.value.trim();
+    const coords = `${fmtLong(Number(latField.value), 'N', 'S')} ${fmtLong(Number(lonField.value), 'E', 'W')}`;
     if (!label) {
-      chosen.innerHTML = '<span class="place-meta">Search for the city you were born in.</span>';
+      const typed = search.value.trim();
+      chosen.innerHTML = manualEntry() && hasCoords()
+        ? `<span class="place-ok">${esc(typed || 'Coordinates entered by hand')}</span><span class="place-meta">${coords} | ${fmtOffset(Number(offField.value) || 0)} entered by hand</span>`
+        : '<span class="place-meta">Search for the city you were born in, or enter the coordinates below.</span>';
       return;
     }
-    const coords = `${fmtLong(Number(latField.value), 'N', 'S')} ${fmtLong(Number(lonField.value), 'E', 'W')}`;
     const r = resolved();
     if (r) {
       offField.value = String(Number(r.hours.toFixed(4)));
@@ -919,6 +929,7 @@ function wireBirthPlace(root) {
 
   function choose(place) {
     if (!place) return;
+    form.dataset.manual = '0';
     placeField.value = place.label;
     latField.value = String(place.lat);
     lonField.value = String(place.lon);
@@ -979,9 +990,16 @@ function wireBirthPlace(root) {
     paint();
   });
 
-  // Editing coordinates or the offset by hand detaches the place's timezone.
+  // Editing coordinates or the offset by hand detaches the place's timezone and
+  // makes the chart cast from those numbers instead of a looked-up place.
   for (const field of [latField, lonField, offField]) {
-    field.addEventListener('input', () => { tzField.value = ''; paint(); });
+    field.addEventListener('input', () => {
+      tzField.value = '';
+      form.dataset.manual = '1';
+      // The looked-up place no longer describes these numbers.
+      placeField.value = '';
+      paint();
+    });
   }
   for (const field of [dateField, timeField]) field.addEventListener('input', paint);
 
@@ -1066,9 +1084,13 @@ function openBirthModal() {
   root.querySelector('#birth-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const place = String(fd.get('place') || '').trim();
+    const looked = String(fd.get('place') || '').trim();
+    const typed = root.querySelector('#f-place-search').value.trim();
+    const hand = e.target.dataset.manual === '1';
+    const place = looked || (hand ? (typed ? `${typed} (by hand)` : 'Coordinates entered by hand') : '');
     if (!place) {
-      root.querySelector('#place-chosen').innerHTML = '<span class="place-err">Pick your birth place first - the houses depend on it.</span>';
+      root.querySelector('#place-chosen').innerHTML = '<span class="place-err">Pick your birth place from the list, or enter its coordinates by hand - the houses depend on them.</span>';
+      root.querySelector('#manual-place').open = true;
       root.querySelector('#f-place-search').focus();
       return;
     }
