@@ -47,10 +47,10 @@ export function stubPlaces(results = [PARIS]) {
   };
 }
 
-export function resetDom() {
+export function resetDom(url = 'http://localhost/') {
   const dom = new JSDOM(
     '<!doctype html><html><body><div id="app"></div><div id="modal-root"></div></body></html>',
-    { url: 'http://localhost/', pretendToBeVisual: true },
+    { url, pretendToBeVisual: true },
   );
   const w = dom.window;
   global.window = w;
@@ -69,9 +69,9 @@ export function resetDom() {
   return dom;
 }
 
-/** Boot the app, optionally from a profile already in localStorage. */
-export async function bootApp({ profile } = {}) {
-  resetDom();
+/** Boot the app, optionally from a profile already in localStorage and a URL. */
+export async function bootApp({ profile, url } = {}) {
+  resetDom(url);
   stubPlaces();
   if (profile) localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   boots += 1;

@@ -1251,3 +1251,18 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 /* The timezone that sets the day boundary, named where the day is read. */
 .db-zone { margin-top: 10px; }
 .cal-zone { margin: 8px 4px 0; }
+
+/* ---------------- share links ---------------- */
+.chart-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.share-status {
+  margin: 0; max-width: 320px; text-align: right;
+  font-size: 10.5px; letter-spacing: .04em; color: var(--gold-soft);
+  overflow-wrap: anywhere;
+}
+.share-status:empty { display: none; }
+.share-status.bad { color: var(--red); }
+.shared-note { margin: 10px 0 0; font-size: 11px; letter-spacing: .04em; color: var(--gold-soft); }
+@media (max-width: 700px) {
+  .chart-side { align-items: flex-start; }
+  .share-status { text-align: left; }
+}

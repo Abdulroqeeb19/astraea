@@ -14,6 +14,7 @@ import { searchPlaces } from './ui/place-search.js';
 import {
   offsetForLocal, zoneAbbr, isValidZone, todayIn, dayZone, dayZoneNote,
 } from './lib/timezone.js';
+import { shareUrl, profileFromHash } from './lib/share.js';
 import { subscribeCard, wireSubscribe } from './ui/subscribe.js';
 import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } from './ui/journal.js';
 
@@ -62,6 +63,7 @@ const state = {
   booting: false,
   dbPage: 0,
   journal: {},
+  shared: false,
 };
 
 function loadProfile() {
@@ -259,6 +261,47 @@ function chartNarrative(natal) {
     `The chart leans ${ELEMENT_TEXT[el]} and ${MODALITY_TEXT[mod]}.`;
 }
 
+/* Copy the chart's link. The clipboard API needs a secure context and a
+   permission the browser may refuse, so the old selection trick is the backup;
+   if both fail the link is shown as selectable text instead. */
+async function copyShareLink(button) {
+  const url = shareUrl(state.profile, window.location.href);
+  const status = document.getElementById('share-status');
+  let copied = false;
+
+  try {
+    if (window.navigator?.clipboard?.writeText) {
+      await window.navigator.clipboard.writeText(url);
+      copied = true;
+    }
+  } catch { /* fall through to the manual path */ }
+
+  if (!copied) {
+    const field = document.createElement('textarea');
+    field.value = url;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.top = '-1000px';
+    document.body.appendChild(field);
+    field.select();
+    try { copied = !!(document.execCommand && document.execCommand('copy')); } catch { copied = false; }
+    field.remove();
+  }
+
+  if (status) {
+    status.textContent = copied
+      ? 'Link copied. It opens this chart in any browser.'
+      : `Copy this link: ${url}`;
+    status.classList.toggle('bad', !copied);
+  }
+  if (button) {
+    button.textContent = copied ? 'Link copied' : 'Copy failed';
+    setTimeout(() => {
+      if (button.isConnected) button.textContent = 'Copy link';
+    }, 2400);
+  }
+}
+
 function renderChart() {
   const natal = state.natal;
   const profile = state.profile;
@@ -289,10 +332,15 @@ function renderChart() {
       <h1 class="who">${esc(profile.name || 'Unnamed chart')}</h1>
       <div class="meta">${birth} | ${esc(profile.place || 'no place set')}</div>
       <div class="meta meta-2">${fmtLong(Number(profile.lat), 'N', 'S')} ${fmtLong(Number(profile.lon), 'E', 'W')} | age ${ageAt(profile, today)} | ${profile.houseSystem === 'whole' ? 'whole sign' : 'Placidus'} houses</div>
+      ${state.shared ? '<p class="shared-note">Opened from a share link. Your own saved chart stays on this device; casting a chart replaces it.</p>' : ''}
     </div>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      ${profile.sample ? `<span class="sample-flag">Sample chart - enter your own data</span>` : ''}
-      <button class="btn" data-open-birth>Edit birth data</button>
+    <div class="chart-side">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        ${profile.sample ? `<span class="sample-flag">Sample chart - enter your own data</span>` : ''}
+        <button class="btn" data-share-link>Copy link</button>
+        <button class="btn" data-open-birth>Edit birth data</button>
+      </div>
+      <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
     </div>
   </div>
 
@@ -1184,6 +1232,7 @@ function openBirthModal() {
 function castProfile(next) {
   const changed = profileSig(next) !== profileSig(state.profile);
   state.profile = next;
+  state.shared = false;
   saveProfile();
   closeModal();
   state.nextMonth = null;
@@ -1318,9 +1367,29 @@ function replacePageHash(i) {
   window.history.replaceState(null, '', pageUrl(i));
 }
 
+/* A share link pasted into the address bar opens that chart, without touching
+   the profile saved on this device. */
+function openSharedChart(profile) {
+  state.profile = profile;
+  state.shared = true;
+  state.view = 'chart';
+  state.dbPage = 0;
+  state.month = null;
+  state.events = null;
+  state.casting = { name: profile.name };
+  render({ scroll: false });
+  setTimeout(() => {
+    compute();
+    state.casting = null;
+    render({ scroll: false });
+  }, 16);
+}
+
 /* Back/forward or a hand-edited hash lands on that page. Popstate covers
    pushed entries; hashchange covers typed hashes and older browsers. */
 function pageFromHistory() {
+  const sharedProfile = profileFromHash(window.location.hash);
+  if (sharedProfile) { openSharedChart(sharedProfile); return; }
   const i = Math.max(0, pageFromHash());
   if (i === state.dbPage && state.view === 'today') return;
   state.view = 'today';
@@ -1349,9 +1418,10 @@ window.addEventListener('resize', () => {
 });
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage]');
+  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-share-link],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage]');
   if (!t) return;
 
+  if (t.hasAttribute('data-share-link')) { e.preventDefault(); copyShareLink(t); return; }
   if (t.dataset.dbpage !== undefined) {
     e.preventDefault();
     const next = Math.max(0, Number(t.dataset.dbpage) || 0);
@@ -1450,8 +1520,16 @@ document.addEventListener('keydown', (e) => {
 /* ------------------------------------------------------------------ */
 /* boot                                                                */
 /* ------------------------------------------------------------------ */
+/* A shared chart wins over the dashboard hash and over the saved profile: the
+   link is what the reader asked to see. Nothing is written to localStorage. */
+const bootShared = profileFromHash(window.location.hash);
+if (bootShared) {
+  state.profile = bootShared;
+  state.shared = true;
+  state.view = 'chart';
+}
 const bootPage = pageFromHash();
-if (bootPage >= 0) state.dbPage = bootPage;
+if (!bootShared && bootPage >= 0) state.dbPage = bootPage;
 /* Paint the chrome and a loader in the first frame, then cast the chart. The
    ephemeris work is heavy enough that waiting for it leaves the page blank. */
 state.booting = true;
