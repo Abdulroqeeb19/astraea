@@ -758,7 +758,14 @@ function eventGuidance(ev, natal, trans, offset) {
 /* ------------------------------------------------------------------ */
 export function currentSky(natal, now, offset, num) {
   const localNow = new Date(now.getTime() + offset * HOUR);
-  const dayCtx = buildMonthContext(localNow.getFullYear(), localNow.getMonth(), offset);
+  // localNow carries the local civil time in its UTC fields. Read it that way:
+  // the local-time getters shift it by the device's own zone, which at a month
+  // boundary picks a different month than buildMonth() and makes the expensive
+  // monthly context be built twice.
+  const y = localNow.getUTCFullYear();
+  const m = localNow.getUTCMonth();
+  const d = localNow.getUTCDate();
+  const dayCtx = buildMonthContext(y, m, offset);
   const trans = positionsAt(now);
   const mp = moonPhase(now);
   const phase = moonPhaseInfo(mp.angle);
@@ -766,13 +773,24 @@ export function currentSky(natal, now, offset, num) {
   const moonHouse = houseOf(trans.Moon.lon, natal.cusps);
   const voc = vocAt(dayCtx, now);
   const ingress = nextMoonIngress(now);
-  const day = analyseDay(natal, new Date(localNow.getFullYear(), localNow.getMonth(), localNow.getDate(), 12), offset, num, dayCtx);
   const hits = transitsToNatal(natal, trans, 2.4).sort((a, b) => b.strength - a.strength).slice(0, 4);
 
   const sky = {
-    trans, mp, phase, moonSign, moonHouse, voc, ingress, day, hits,
+    trans, mp, phase, moonSign, moonHouse, voc, ingress, hits,
     retro: BODIES.filter((b) => trans[b].retro),
   };
+  // A full chart pass for today. The dashboard reads the same day from the month
+  // it already ranks, so only the Chart page asks for it here - on demand.
+  let dayCache;
+  Object.defineProperty(sky, 'day', {
+    enumerable: true,
+    get() {
+      if (dayCache === undefined) {
+        dayCache = analyseDay(natal, new Date(y, m, d, 12), offset, num, dayCtx);
+      }
+      return dayCache;
+    },
+  });
   // The next eclipse is only read on the Chart page, so don't pay for the
   // six-month search on every boot. Memoise on first access instead.
   let eclipseCache;

@@ -57,8 +57,15 @@ const POINT_WEIGHT = {
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const lower = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-const fmtShortDate = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-const fmtLongDate = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+/* toLocaleDateString builds a fresh Intl.DateTimeFormat on every call, and the
+   cycle rows ask for dates dozens of times per boot. Build each one once. */
+const dateFmt = (opts) => {
+  const f = new Intl.DateTimeFormat('en-GB', opts);
+  return (d) => f.format(d);
+};
+const fmtShortDate = dateFmt({ day: 'numeric', month: 'short' });
+const fmtLongDate = dateFmt({ weekday: 'long', day: 'numeric', month: 'long' });
+const fmtDay = dateFmt({ day: 'numeric', month: 'short', year: 'numeric' });
 const fmtDeg = (lon) => `${Math.floor(norm360(lon) % 30)}°`;
 /* ------------------------------------------------------------------ */
 /* crossing search                                                    */
@@ -681,7 +688,6 @@ export function personalCycles(natal, num, sky, now, offset, options = {}) {
   /* Every clock below reports not just its phase but the date it turns, and
      how far through the cycle it stands, so "about 4 years away" becomes a
      calendar entry. */
-  const fmtDay = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const until = (d) => {
     const days = Math.round((d - now) / DAY);
     if (days <= 0) return 'today';
@@ -830,7 +836,9 @@ export function buildDashboard({ natal, sky, num, offset, now = new Date() }, pa
       deg: fmtDeg(trans[body].lon),
     }));
     const aspects = [
-      ...(sky.day.skyNotes || []).map((n) => ({ label: n.label, tone: n.tone, orb: n.orb, scope: 'sky' })),
+      // 'today' is the same day currentSky() would analyse, read from the month
+      // that was just built for this page instead of analysing it a second time.
+      ...(today.skyNotes || []).map((n) => ({ label: n.label, tone: n.tone, orb: n.orb, scope: 'sky' })),
       ...(sky.hits || []).slice(0, 3).map((h) => ({
         label: `${h.transit} ${h.aspect.name.toLowerCase()} your ${bodyName(h.natalPoint)}`,
         tone: h.aspect.tone,
