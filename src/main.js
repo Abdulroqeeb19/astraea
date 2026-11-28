@@ -985,6 +985,8 @@ function wireBirthPlace(root) {
   chosen.addEventListener('click', (e) => {
     if (!e.target.closest('[data-clear-place]')) return;
     placeField.value = '';
+    // The place is gone, so its timezone must not survive it.
+    tzField.value = '';
     search.value = '';
     search.focus();
     paint();
@@ -996,8 +998,9 @@ function wireBirthPlace(root) {
     field.addEventListener('input', () => {
       tzField.value = '';
       form.dataset.manual = '1';
-      // The looked-up place no longer describes these numbers.
-      placeField.value = '';
+      // Moving the coordinates detaches them from the picked place, but a
+      // corrected UTC offset is still the same city, so keep its name.
+      if (field !== offField) placeField.value = '';
       paint();
     });
   }
