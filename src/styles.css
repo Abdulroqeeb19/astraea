@@ -1241,3 +1241,9 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
   border-radius: 50%;
   background: #f0b2b2;
 }
+
+/* Birth form: the "I don't know my birth time" opt-out. */
+.check { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: .01em; color: #e8e2d6; cursor: pointer; }
+.check input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: #c9a86a; }
+.check input:focus-visible { outline: 2px solid #c9a86a; outline-offset: 2px; }
+.wheel-note { margin-top: 12px; line-height: 1.55; }

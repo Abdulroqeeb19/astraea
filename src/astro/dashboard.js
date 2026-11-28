@@ -522,8 +522,8 @@ function domainAdvice(domain, { natal, trans, sky, today }) {
     title: domain.title,
     short: domain.short,
     glyph: domain.glyph,
-    house: domain.house,
-    houseTheme: HOUSES[domain.house - 1].theme,
+    house: natal.approx ? null : domain.house,
+    houseTheme: natal.approx ? null : HOUSES[domain.house - 1].theme,
     score,
     band,
     rating: BAND_LABEL[band],
@@ -682,7 +682,8 @@ export function personalCycles(natal, num, sky, now, offset, options = {}) {
   const jupToReturn = (360 - jupSep) / 30.35; // years until the next return
   const nodeReturn = 18.6 * Math.ceil(age / 18.6);
   const nodeYears = Math.max(0, nodeReturn - age);
-  const jupiterLine = `Year ${Math.min(12, Math.max(1, Math.ceil(jupSep / 30.35)))} of the twelve-year Jupiter cycle. Jupiter is crossing your ${ordinal(jupiterHouse)} house - ${HOUSES[jupiterHouse - 1].theme}.`;
+  const jupiterLine = `Year ${Math.min(12, Math.max(1, Math.ceil(jupSep / 30.35)))} of the twelve-year Jupiter cycle.`
+    + (natal.approx ? '' : ` Jupiter is crossing your ${ordinal(jupiterHouse)} house - ${HOUSES[jupiterHouse - 1].theme}.`);
   const nodeLine = `Nodal return at about ${Math.round(nodeReturn)} - the next recalibration of direction.`;
 
   /* Every clock below reports not just its phase but the date it turns, and
@@ -736,7 +737,9 @@ export function personalCycles(natal, num, sky, now, offset, options = {}) {
     {
       label: 'Solar year',
       headline: `Month ${solarMonth} of 12`,
-      detail: `The Sun is travelling through your ${ordinal(sunHouse)} house, so the annual work is ${HOUSES[sunHouse - 1].theme}. The solar month turns at your birthday.`,
+      detail: natal.approx
+        ? 'The solar month turns at your birthday. The house it is crossing needs a birth time.'
+        : `The Sun is travelling through your ${ordinal(sunHouse)} house, so the annual work is ${HOUSES[sunHouse - 1].theme}. The solar month turns at your birthday.`,
       active: true,
       progress: (solarMonth - 0.5) / 12,
       next: `Solar return ${fmtDay(nextBirthday)} - ${until(nextBirthday)}`,
@@ -864,7 +867,7 @@ export function buildDashboard({ natal, sky, num, offset, now = new Date() }, pa
         illum: sky.mp.illumination,
         angle: sky.mp.angle,
         house: sky.moonHouse,
-        houseTheme: HOUSES[sky.moonHouse - 1].theme,
+        houseTheme: sky.moonHouse ? HOUSES[sky.moonHouse - 1].theme : null,
         voc: sky.voc,
         ingress: sky.ingress,
         waxing: sky.mp.angle < 180,
@@ -888,7 +891,7 @@ export function buildDashboard({ natal, sky, num, offset, now = new Date() }, pa
       }),
       exact: upcomingExactAspects(natal, now, 45, 6),
       stations: stationsSoon(now, 45),
-      houses: houseActivations(natal, trans, now, 45),
+      houses: natal.approx ? [] : houseActivations(natal, trans, now, 45),
     };
   }
 
@@ -910,6 +913,7 @@ export function buildDashboard({ natal, sky, num, offset, now = new Date() }, pa
   return {
     date: dateLocal,
     dateLabel: fmtLongDate(dateLocal),
+    approx: !!natal.approx,
     offset,
     today,
     overview,

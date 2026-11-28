@@ -262,6 +262,7 @@ export function analysisView(natal, sky, sub = 'overview') {
         : overviewPanel(natal, dom);
 
   return `
+    ${natal.approx ? '<p class="db-caveat"><b>Birth time unknown:</b> this chart is cast for noon, so the house panels and anything read from the Ascendant are approximate. Signs, degrees, dignities and aspects are not.</p>' : ''}
     <p class="eyebrow">Chart intelligence</p>
     <h1 style="margin-bottom:8px">The chart underneath the chart</h1>
     <p class="muted" style="max-width:760px;margin-bottom:18px">The same fifteen points, read technically: which planets actually run the chart, what each placement means in ten dimensions, what each house is carrying, and how dignified every point is.</p>

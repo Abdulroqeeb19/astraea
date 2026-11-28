@@ -248,17 +248,22 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
   }
 
   /* --- moon house --- */
+  /* The cusps are a guess when the birth time is, so the house reading and its
+     score are dropped rather than shown with false precision. */
+  const approx = !!natal.approx;
   const moonHouse = houseOf(trans.Moon.lon, natal.cusps);
-  const houseDelta = MOON_HOUSE_SCORE[moonHouse - 1];
-  score += houseDelta;
-  components.house = houseDelta;
-  reasons.push({ text: `Moon crosses your ${ordinal(moonHouse)} house - ${HOUSES[moonHouse - 1].theme}.`, delta: houseDelta });
+  if (!approx) {
+    const houseDelta = MOON_HOUSE_SCORE[moonHouse - 1];
+    score += houseDelta;
+    components.house = houseDelta;
+    reasons.push({ text: `Moon crosses your ${ordinal(moonHouse)} house - ${HOUSES[moonHouse - 1].theme}.`, delta: houseDelta });
+  }
 
   /* --- void of course --- */
   const dayStart = new Date(Date.UTC(y, m, d) - offset * HOUR);
   const dayEnd = new Date(dayStart.getTime() + DAY);
   let vocPct = 0;
-  if (ctx) vocPct = vocFractionOfDay(ctx, dayStart, dayEnd);
+  if (ctx && !approx) vocPct = vocFractionOfDay(ctx, dayStart, dayEnd);
   const vocPenalty = -Math.round(vocPct * 11 * 10) / 10;
   components.voc = vocPenalty;
   if (vocPenalty < -1) {
@@ -386,8 +391,10 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
   const color = colorFor(score);
 
   /* --- guidance --- */
-  const doList = [...phase.do.slice(0, 1), ...SIGNS[moonSign].do.slice(0, 2), ...HOUSES[moonHouse - 1].do.slice(0, 1)];
-  const dontList = [...phase.dont.slice(0, 1), ...SIGNS[moonSign].dont.slice(0, 1), ...HOUSES[moonHouse - 1].dont.slice(0, 1)];
+  const houseDo = approx ? [] : HOUSES[moonHouse - 1].do.slice(0, 1);
+  const houseDont = approx ? [] : HOUSES[moonHouse - 1].dont.slice(0, 1);
+  const doList = [...phase.do.slice(0, 1), ...SIGNS[moonSign].do.slice(0, 2), ...houseDo];
+  const dontList = [...phase.dont.slice(0, 1), ...SIGNS[moonSign].dont.slice(0, 1), ...houseDont];
 
   for (const hit of scoredSlow.slice(0, 3)) {
     const tk = PLANETS[hit.transit]?.keyword ?? hit.transit;
@@ -799,7 +806,7 @@ export function currentSky(natal, now, offset, num) {
   const mp = moonPhase(now);
   const phase = moonPhaseInfo(mp.angle);
   const moonSign = signIndex(trans.Moon.lon);
-  const moonHouse = houseOf(trans.Moon.lon, natal.cusps);
+  const moonHouse = natal.approx ? null : houseOf(trans.Moon.lon, natal.cusps);
   const voc = vocAt(dayCtx, now);
   const ingress = nextMoonIngress(now);
   const hits = transitsToNatal(natal, trans, 2.4).sort((a, b) => b.strength - a.strength).slice(0, 4);

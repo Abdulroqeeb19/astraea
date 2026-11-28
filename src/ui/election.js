@@ -129,6 +129,17 @@ function resultSection(state, natal) {
 /* view                                                               */
 /* ------------------------------------------------------------------ */
 export function electionView(state) {
+  /* A window is judged against the Ascendant, which moves about a degree every
+     four minutes - so without a birth time there is nothing honest to show. */
+  if (state.profile && state.profile.timeUnknown) {
+    return `
+  <p class="eyebrow">Electional astrology</p>
+  <h1 style="margin-bottom:8px">Find the moment</h1>
+  <div class="card el-empty">
+    <p class="el-empty-h">This page needs a birth time</p>
+    <p class="muted small">Election windows are judged from the Ascendant and the house cusps of your own chart, and those shift by roughly a degree every four minutes. With a noon guess the windows would be fiction, so they are left out. Enter a birth time under Birth data and this page opens.</p>
+  </div>`;
+  }
   const e = state.election;
   const natal = state.natal;
 

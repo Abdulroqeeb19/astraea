@@ -34,6 +34,7 @@ const DEFAULT_PROFILE = {
   place: 'New York, NY',
   timezone: 'America/New_York',
   houseSystem: 'placidus',
+  timeUnknown: false,
   sample: true,
 };
 
@@ -75,7 +76,7 @@ function saveProfile() {
 
 /** Everything the user types in the birth form - used to skip pointless recasts. */
 const profileSig = (p) => [p.name, p.date, p.time, Number(p.offset), Number(p.lat), Number(p.lon),
-  p.place, p.timezone, p.houseSystem].join('|');
+  p.place, p.timezone, p.houseSystem, p.timeUnknown ? 'unknown' : 'timed'].join('|');
 
 /** Only these fields move the sky; a renamed user keeps the same chart and the same ephemeris work. */
 const natalSig = (p) => [p.date, p.time, Number(p.offset), Number(p.lat), Number(p.lon),
@@ -86,7 +87,9 @@ const natalSig = (p) => [p.date, p.time, Number(p.offset), Number(p.lat), Number
    only re-reads the month it is standing on. */
 const monthCache = new Map();
 const monthFor = (p, natal, num, y, m) => {
-  const key = `${natalSig(p)}|${y}-${m}|${p.name}`;
+  // A noon chart and a chart for 12:00 sharp share a natal signature but score
+  // their days differently, so the flag belongs in the key.
+  const key = `${natalSig(p)}|${y}-${m}|${p.name}|${p.timeUnknown ? 'noon' : 'timed'}`;
   const hit = monthCache.get(key);
   if (hit) return hit;
   const data = F.buildMonth(natal, y, m, liveOffsetFor(p), num);
@@ -159,6 +162,9 @@ function compute() {
     place: profile.place,
     houseSystem: profile.houseSystem || 'placidus',
   });
+  // Everything that leans on the cusps is a guess when the birth time is one,
+  // so the flag travels with the chart and the readers below honour it.
+  state.natal.approx = !!profile.timeUnknown;
   state.natal.conditions = Object.fromEntries(
     dignityReport(state.natal).rows.map((r) => [r.body, r]),
   );
@@ -229,6 +235,7 @@ function header() {
 /* chart view                                                          */
 /* ------------------------------------------------------------------ */
 function chartNarrative(natal) {
+  const approx = !!natal.approx;
   const sun = natal.placements.find((p) => p.body === 'Sun');
   const moon = natal.placements.find((p) => p.body === 'Moon');
   const ascSign = SIGNS[Math.floor(natal.asc / 30)];
@@ -236,9 +243,10 @@ function chartNarrative(natal) {
   const rulerP = natal.placements.find((p) => p.body === ruler);
   const el = natal.balance.dominantElement;
   const mod = natal.balance.dominantModality;
-  return `${SIGNS[sun.sign].name} Sun in the ${ordinal(sun.house)} house is the engine: ${SIGNS[sun.sign].essence}. ` +
-    `${SIGNS[moon.sign].name} Moon, also in the ${ordinal(moon.house)}, decides how that engine feels - ${SIGNS[moon.sign].moonMood}. ` +
-    `With ${ascSign.name} rising, the world meets you through ${ascSign.keyword}; your chart ruler is ${ruler} in ${SIGNS[rulerP.sign].name} (${ordinal(rulerP.house)} house). ` +
+  const inHouse = (p) => (approx ? '' : ` in the ${ordinal(p.house)} house`);
+  return `${SIGNS[sun.sign].name} Sun${inHouse(sun)} is the engine: ${SIGNS[sun.sign].essence}. ` +
+    `${SIGNS[moon.sign].name} Moon${approx ? '' : `, also in the ${ordinal(moon.house)},`} decides how that engine feels - ${SIGNS[moon.sign].moonMood}. ` +
+    `With ${ascSign.name} rising${approx ? ' (approximate - cast for noon)' : ''}, the world meets you through ${ascSign.keyword}; your chart ruler is ${ruler} in ${SIGNS[rulerP.sign].name}${approx ? '' : ` (${ordinal(rulerP.house)} house)`}. ` +
     `The chart leans ${ELEMENT_TEXT[el]} and ${MODALITY_TEXT[mod]}.`;
 }
 
@@ -268,7 +276,7 @@ function renderChart() {
   return `
   <div class="chart-head">
     <div>
-      <p class="eyebrow">Natal chart | tropical${natal.houseSystem === 'porphyry' ? ' | Porphyry fallback' : ''}</p>
+      <p class="eyebrow">Natal chart | tropical${natal.houseSystem === 'porphyry' ? ' | Porphyry fallback' : ''}${natal.approx ? ' | noon chart, angles approximate' : ''}</p>
       <h1 class="who">${esc(profile.name || 'Unnamed chart')}</h1>
       <div class="meta">${birth} | ${esc(profile.place || 'no place set')}</div>
       <div class="meta meta-2">${fmtLong(Number(profile.lat), 'N', 'S')} ${fmtLong(Number(profile.lon), 'E', 'W')} | age ${ageAt(profile, today)} | ${profile.houseSystem === 'whole' ? 'whole sign' : 'Placidus'} houses</div>
@@ -282,6 +290,7 @@ function renderChart() {
   <div class="chart-layout">
     <div class="sec">
       <div class="card wheel-wrap">${renderWheel(natal)}</div>
+      ${natal.approx ? '<p class="small muted wheel-note">Birth time unknown: the chart is cast for 12:00 local. The Ascendant, Midheaven and house cusps drawn here are approximate; the signs, degrees and aspects are not.</p>' : ''}
 
       <div class="card" style="margin-top:18px">
         <div class="card-head">
@@ -317,7 +326,7 @@ function renderChart() {
           <div class="bt">
             <div class="lbl">Rising</div>
             <div class="val"><span class="gl">${ascSign.glyph}</span> ${ascSign.name}</div>
-            <div class="sub">${degOf(natal.asc)} | ruler ${natal.chartRuler}</div>
+            <div class="sub">${degOf(natal.asc)}${natal.approx ? ' approximate' : ''} | ruler ${natal.chartRuler}</div>
           </div>
         </div>
         <p class="small" style="color:#d3ccc0;font-family:var(--serif);font-size:16.5px;line-height:1.55">${chartNarrative(natal)}</p>
@@ -332,7 +341,7 @@ function renderChart() {
           <div class="moon-disc">${moonDisc(sky.mp.angle, sky.mp.illumination)}</div>
           <div>
             <div style="font-family:var(--serif);font-size:24px;line-height:1.15">${phase.name} in ${SIGNS[sky.moonSign].name}</div>
-            <div class="small muted" style="margin-top:4px">${degOf(sky.trans.Moon.lon)} | ${ordinal(sky.moonHouse)} house | ${Math.round(sky.mp.illumination * 100)}% illuminated</div>
+            <div class="small muted" style="margin-top:4px">${degOf(sky.trans.Moon.lon)}${sky.moonHouse ? ` | ${ordinal(sky.moonHouse)} house` : ''} | ${Math.round(sky.mp.illumination * 100)}% illuminated</div>
             <div class="small" style="margin-top:8px;color:#cfc9bf">${phase.reading}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
               ${sky.voc ? `<span class="pill red">Void of course</span>` : `<span class="pill green">Not void</span>`}
@@ -354,7 +363,7 @@ function renderChart() {
           <div class="card-title">Placements<small>twelve bodies | nodes | Part of Fortune</small></div>
         </div>
         <table class="placements">
-          <thead><tr><th></th><th>Body</th><th>Position</th><th>House</th><th>Note</th></tr></thead>
+          <thead><tr><th></th><th>Body</th><th>Position</th><th>House${natal.approx ? ' (approx)' : ''}</th><th>Note</th></tr></thead>
           <tbody>
             ${natal.placements.map((p) => {
               const dig = dignityOf(p.body, p.sign);
@@ -362,7 +371,7 @@ function renderChart() {
                 <td class="glyph">${PLANETS[p.body].glyph}</td>
                 <td>${esc(bodyName(p.body))}${p.retro ? '<span class="retro">Rx</span>' : ''}</td>
                 <td class="deg">${degOf(p.lon)} ${SIGNS[p.sign].name}</td>
-                <td class="deg">${p.house}</td>
+                <td class="deg">${natal.approx ? '~' : ''}${p.house}</td>
                 <td>${dig ? `<span class="dignity">${dig}</span>` : `<span class="tiny muted">${PLANETS[p.body].keyword}</span>`}</td>
               </tr>`;
             }).join('')}
@@ -870,6 +879,16 @@ function wireBirthPlace(root) {
   const dateField = root.querySelector('#f-date');
   const timeField = root.querySelector('#f-time');
   const manual = root.querySelector('#manual-place');
+  const unknownField = root.querySelector('#f-unknown');
+
+  /* An unknown birth time is cast at local noon: the clock field is frozen so
+     the two cannot disagree. */
+  function syncUnknown() {
+    const on = unknownField.checked;
+    if (on) timeField.value = '12:00';
+    timeField.disabled = on;
+    paint();
+  }
   const form = root.querySelector('#birth-form');
   /* Coordinates typed by hand are as good as a looked-up place, so the form
      remembers that they were entered when the place lookup is unreachable or
@@ -1005,8 +1024,10 @@ function wireBirthPlace(root) {
     });
   }
   for (const field of [dateField, timeField]) field.addEventListener('input', paint);
+  unknownField.addEventListener('change', syncUnknown);
 
   paint();
+  syncUnknown();
 }
 
 function openBirthModal() {
@@ -1032,6 +1053,13 @@ function openBirthModal() {
             <label for="f-time">Birth time (local)</label>
             <input id="f-time" name="time" type="time" value="${esc(p.time)}" required />
             <span class="hint">Clock time at the birthplace</span>
+          </div>
+          <div class="field" style="grid-column:1/-1">
+            <label class="check" for="f-unknown">
+              <input type="checkbox" id="f-unknown" name="timeUnknown" ${p.timeUnknown ? 'checked' : ''} />
+              <span>I don't know my birth time</span>
+            </label>
+            <span class="hint">Cast for 12:00 local. Signs, aspects and the calendar stay accurate; the Ascendant, houses, Moon house and the election windows are marked approximate or left out.</span>
           </div>
           <div class="field" style="grid-column:1/-1">
             <label for="f-place-search">Birth place</label>
@@ -1100,7 +1128,8 @@ function openBirthModal() {
     // The manual fields sit inside a closed details block, where the browser
     // cannot show its own validation bubble - so check them here and say so.
     const date = String(fd.get('date') || '').trim();
-    const time = String(fd.get('time') || '').trim();
+    const unknown = root.querySelector('#f-unknown').checked;
+    const time = unknown ? '12:00' : String(fd.get('time') || '').trim();
     // An empty number field reads as 0 through Number(), which would place the
     // chart on the equator, so reject blanks before converting.
     const num = (key) => {
@@ -1112,7 +1141,7 @@ function openBirthModal() {
     const off = num('offset');
     const missing = [];
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) missing.push('a birth date');
-    if (!/^\d{2}:\d{2}/.test(time)) missing.push('a birth time');
+    if (!unknown && !/^\d{2}:\d{2}/.test(time)) missing.push('a birth time');
     if (!Number.isFinite(lat) || Math.abs(lat) > 89.9) missing.push('a latitude between -89.9 and 89.9');
     if (!Number.isFinite(lon) || Math.abs(lon) > 180) missing.push('a longitude between -180 and 180');
     if (!Number.isFinite(off) || Math.abs(off) > 14) missing.push('a UTC offset between -14 and +14');
@@ -1131,6 +1160,7 @@ function openBirthModal() {
       timezone: String(fd.get('timezone') || ''),
       place,
       houseSystem: String(fd.get('houseSystem')),
+      timeUnknown: unknown,
       sample: false,
     });
   });

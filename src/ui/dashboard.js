@@ -23,7 +23,8 @@ const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 function dashboardFor(state, page = 0) {
   const offset = Number.isFinite(state.liveOffset) ? state.liveOffset : Number(state.profile.offset);
   const p = state.profile;
-  const key = [p.date, p.time, p.lat, p.lon, p.name, p.houseSystem, offset, new Date().toDateString()].join('|');
+  const key = [p.date, p.time, p.lat, p.lon, p.name, p.houseSystem, offset, new Date().toDateString(),
+    p.timeUnknown ? 'noon' : 'timed'].join('|');
   if (!state.dashboardPages || state.dashboardPages.key !== key) {
     state.dashboardPages = { key, pages: new Map() };
   }
@@ -106,8 +107,14 @@ function recommendationWindows(state, onUpdate) {
   return null;
 }
 
-function windowRow(domain, windows) {
+function windowRow(domain, windows, timed = true) {
   const activity = DOMAIN_ACTIVITIES[domain];
+  if (!timed) {
+    return `<div class="db-rec-window weak">
+      <span class="db-rw-label">Next window</span>
+      <span class="db-rw-text">needs a birth time - election windows turn on the exact Ascendant</span>
+    </div>`;
+  }
   if (!windows) {
     return `<div class="db-rec-window">
       <span class="db-rw-label">Next window</span>
@@ -211,7 +218,7 @@ function overviewSection(d) {
         <div>
           <div class="db-fact-k">The Moon</div>
           <div class="db-fact-v">${esc(m.phase)} in ${esc(m.signName)}</div>
-          <div class="db-fact-n">${ordinal(m.house)} house - ${esc(m.houseTheme)}. ${esc(m.waxing ? 'Waxing: build.' : 'Waning: release.')} ${esc(cap(ingress))}.</div>
+          <div class="db-fact-n">${m.house ? `${ordinal(m.house)} house - ${esc(m.houseTheme)}. ` : ''}${esc(m.waxing ? 'Waxing: build.' : 'Waning: release.')} ${esc(cap(ingress))}.</div>
         </div>
       </div>
       <div class="db-fact db-fact-wide">
@@ -275,7 +282,9 @@ function alertsSection(d) {
     }).join('')
     : '<p class="small muted">No station in the next six weeks.</p>';
 
-  const houseRows = a.houses.map((h) => `<div class="db-house-row">
+  const houseRows = a.houses.length === 0
+    ? '<p class="small muted">House activations need a birth time; the transits, aspects and stations above do not.</p>'
+    : a.houses.map((h) => `<div class="db-house-row">
       <span class="db-glyph">${PLANETS[h.body]?.glyph || ''}</span>
       <div>
         <div class="db-house-title">${esc(h.body)} in your ${ordinal(h.house)} house</div>
@@ -324,7 +333,7 @@ function recommendationsSection(d, windows) {
         <span class="db-rec-glyph">${r.glyph}</span>
         <div class="db-rec-titles">
           <div class="db-rec-title">${esc(r.title)}</div>
-          <div class="db-rec-house">${ordinal(r.house)} house | ${esc(r.houseTheme)}</div>
+          <div class="db-rec-house">${r.house ? `${ordinal(r.house)} house | ${esc(r.houseTheme)}` : 'houses need a birth time'}</div>
         </div>
         <span class="db-rec-badge">${esc(r.rating)}</span>
       </div>
@@ -336,7 +345,7 @@ function recommendationsSection(d, windows) {
           <div class="db-rec-do"><span>Do</span><ul>${r.do.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
           <div class="db-rec-avoid"><span>Avoid</span><ul>${r.avoid.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
         </div>
-        ${windowRow(r.key, windows)}
+        ${windowRow(r.key, windows, !d.approx)}
       </details>
     </div>`).join('');
 
@@ -529,11 +538,16 @@ export function dashboardView(state, { onUpdate } = {}) {
   const d = dashboardFor(state, page);
   // The seven-day scan behind the window rows is only shown on Guidance, so it
   // starts when that page opens rather than on every dashboard paint.
-  const windows = page === 2 ? recommendationWindows(state, onUpdate) : null;
+  const windows = page === 2 && !state.profile.timeUnknown ? recommendationWindows(state, onUpdate) : null;
   const name = state.profile.name ? state.profile.name.split(' ')[0] : 'you';
-  const caveat = `<p class="db-caveat">Everything in this dashboard is computed from the ephemeris for ${esc(state.profile.place || 'your place')} on ${esc(d.dateLabel.toLowerCase())}: the Moon\'s sign, phase and void-of-course hours; every transiting planet\'s contact with your natal points; the house each planet is crossing; and your personal numbers. A colour is a summary, not a command - the detailed readings live in the Calendar, Analysis and Best dates pages.</p>`;
+  const caveat = `<p class="db-caveat">Everything in this dashboard is computed from the ephemeris for ${esc(state.profile.place || 'your place')} on ${esc(d.dateLabel.toLowerCase())}: the Moon\'s sign, phase and void-of-course hours; every transiting planet\'s contact with your natal points; the house each planet is crossing; and your personal numbers. A colour is a summary, not a command - the detailed readings live in the Calendar, Analysis and Best dates pages.${state.profile.timeUnknown ? ' <b>Birth time unknown:</b> this chart is cast for noon, so the Ascendant, the houses and the void-of-course share are approximate and left out of the scores.' : ''}</p>`;
+  /* The landing page carries its own short version of the caveat, because that
+     is where the Moon's house and the day's score are read first. */
+  const noonNote = state.profile.timeUnknown
+    ? '<p class="db-caveat"><b>Birth time unknown:</b> this chart is cast for 12:00 local. Signs, aspects and the calendar are exact; the Ascendant, the houses, the Moon\'s house and the void-of-course share are approximate and left out of the scores.</p>'
+    : '';
   const bodies = [
-    () => overviewSection(d) + cycleSection(d, 'nine'),
+    () => overviewSection(d) + cycleSection(d, 'nine') + noonNote,
     () => alertsSection(d) + eventsSection(d, 'seven'),
     () => recommendationsSection(d, windows) + caveat,
     () => eventsSection(d, 'thirty') + cycleSection(d, 'long'),
