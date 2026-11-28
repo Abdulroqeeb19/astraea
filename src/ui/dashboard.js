@@ -1,6 +1,7 @@
 import { buildDashboard, judgeDomainDay, DOMAIN_ACTIVITIES } from '../astro/dashboard.js';
 import { moonDisc } from './wheel.js';
 import { SIGNS, PLANETS, ordinal } from '../data/content.js';
+import { dayZoneNote } from '../lib/timezone.js';
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -559,6 +560,7 @@ export function dashboardView(state, { onUpdate } = {}) {
       <p class="eyebrow">Today | ${esc(d.dateLabel)}</p>
       <h1>${esc(cap(name))}, here is your sky</h1>
       <p class="muted db-lead">Today\'s colour, the strongest influence on your chart, what is coming, and what each part of your life should do about it.</p>
+      <p class="db-zone tiny muted">${esc(dayZoneNote(state.dayZone))}</p>
     </div>
     <div class="db-head-actions">
       <button class="btn ghost sm" data-view="calendar">Calendar</button>

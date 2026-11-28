@@ -11,7 +11,9 @@ import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
 import { electionView, wireElection, defaultElection } from './ui/election.js';
 import { renderWheel, moonDisc } from './ui/wheel.js';
 import { searchPlaces } from './ui/place-search.js';
-import { offsetForLocal, zoneAbbr, isValidZone, todayIn } from './lib/timezone.js';
+import {
+  offsetForLocal, zoneAbbr, isValidZone, todayIn, dayZone, dayZoneNote,
+} from './lib/timezone.js';
 import { subscribeCard, wireSubscribe } from './ui/subscribe.js';
 import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } from './ui/journal.js';
 
@@ -88,17 +90,19 @@ const natalSig = (p) => [p.date, p.time, Number(p.offset), Number(p.lat), Number
 const monthCache = new Map();
 const monthFor = (p, natal, num, y, m) => {
   // A noon chart and a chart for 12:00 sharp share a natal signature but score
-  // their days differently, so the flag belongs in the key.
-  const key = `${natalSig(p)}|${y}-${m}|${p.name}|${p.timeUnknown ? 'noon' : 'timed'}`;
+  // their days differently, so the flag belongs in the key. The offset does too:
+  // a month scored in Lagos is not the month scored in London.
+  const offset = dayOffsetFor(p);
+  const key = `${natalSig(p)}|${y}-${m}|${p.name}|${p.timeUnknown ? 'noon' : 'timed'}|${offset}`;
   const hit = monthCache.get(key);
   if (hit) return hit;
-  const data = F.buildMonth(natal, y, m, liveOffsetFor(p), num);
+  const data = F.buildMonth(natal, y, m, offset, num);
   monthCache.set(key, data);
   if (monthCache.size > 8) monthCache.delete(monthCache.keys().next().value);
   return data;
 };
 let eventsCache = null;
-const eventsKey = (p) => `${natalSig(p)}|${new Date().toISOString().slice(0, 7)}`;
+const eventsKey = (p) => `${natalSig(p)}|${dayOffsetFor(p)}|${new Date().toISOString().slice(0, 7)}`;
 
 /* ------------------------------------------------------------------ */
 /* small utilities                                                     */
@@ -127,12 +131,16 @@ function birthUTC(profile) {
   return new Date(Date.UTC(y, m - 1, d, hh || 0, mm || 0) - profile.offset * 3600 * 1000);
 }
 
-/** Offset in force *now* at the birthplace - which is not the offset at birth. */
-function liveOffsetFor(profile) {
-  const tz = profile.timezone;
-  if (!tz || !isValidZone(tz)) return Number(profile.offset);
-  const w = todayIn(tz);
-  return offsetForLocal(tz, w.year, w.month, w.day, w.hour, w.minute);
+/**
+ * Offset in force *now* where the reader lives. Days follow the device's own
+ * zone, so a chart cast in Lagos still turns over at London midnight; the birth
+ * place is the fallback when the runtime cannot name a device zone.
+ */
+function dayOffsetFor(profile) {
+  const zone = dayZone(profile);
+  if (!zone.tz) return Number(profile.offset);
+  const w = todayIn(zone.tz);
+  return offsetForLocal(zone.tz, w.year, w.month, w.day, w.hour, w.minute);
 }
 
 function prettyBirth(profile) {
@@ -174,8 +182,9 @@ function compute() {
     offset: Number(profile.offset),
     currentDate: new Date(),
   });
-  const liveOff = liveOffsetFor(profile);
+  const liveOff = dayOffsetFor(profile);
   state.liveOffset = liveOff;
+  state.dayZone = dayZone(profile);
   state.dashboardPages = null;
   state.vocation = null;
   state.sky = F.currentSky(state.natal, new Date(), liveOff, state.num);
@@ -254,7 +263,7 @@ function renderChart() {
   const natal = state.natal;
   const profile = state.profile;
   const sky = state.sky;
-  const today = localNow(liveOffsetFor(profile));
+  const today = localNow(dayOffsetFor(profile));
   const birth = prettyBirth(profile);
   const sun = natal.placements.find((p) => p.body === 'Sun');
   const moon = natal.placements.find((p) => p.body === 'Moon');
@@ -334,7 +343,7 @@ function renderChart() {
 
       <div class="card" style="margin-bottom:18px">
         <div class="card-head">
-          <div class="card-title">The Moon right now<small>live lunar status | your local time ${fmtOffset(liveOffsetFor(profile))}</small></div>
+          <div class="card-title">The Moon right now<small>live lunar status | your local time ${fmtOffset(dayOffsetFor(profile))}</small></div>
           <span class="pill ${moonDay.color === 'green' ? 'green' : moonDay.color === 'yellow' ? 'amber' : 'red'}">${moonDay.label} | ${moonDay.score}</span>
         </div>
         <div class="moon-card">
@@ -345,7 +354,7 @@ function renderChart() {
             <div class="small" style="margin-top:8px;color:#cfc9bf">${phase.reading}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
               ${sky.voc ? `<span class="pill red">Void of course</span>` : `<span class="pill green">Not void</span>`}
-              <span class="pill">${sky.ingress ? `Enters ${SIGNS[sky.ingress.sign].name} ${new Date(sky.ingress.time.getTime() + liveOffsetFor(profile) * 3600000).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : ''}</span>
+              <span class="pill">${sky.ingress ? `Enters ${SIGNS[sky.ingress.sign].name} ${new Date(sky.ingress.time.getTime() + dayOffsetFor(profile) * 3600000).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : ''}</span>
               ${sky.retro.length ? `<span class="pill violet">${sky.retro.length} retrograde</span>` : ''}
             </div>
           </div>
@@ -489,7 +498,7 @@ function renderDayDetail(day) {
     </div>
 
     <div>
-      ${journalCard(day, state.journal[day.iso], day.iso <= F.isoDay(localNow(liveOffsetFor(state.profile))))}
+      ${journalCard(day, state.journal[day.iso], day.iso <= F.isoDay(localNow(dayOffsetFor(state.profile))))}
 
       <div class="card" style="margin-top:14px">
         <div class="card-head"><div class="card-title">Personal transits<small>sky to your natal chart</small></div></div>
@@ -516,7 +525,7 @@ function renderCalendar() {
   const { y, m } = state.cursor;
   const month = getMonth();
   const days = month.days;
-  const offset = liveOffsetFor(profile);
+  const offset = dayOffsetFor(profile);
   const firstDow = new Date(y, m, 1).getDay();
   const todayIso = F.isoDay(localNow(offset));
   if (!state.selectedIso || !state.selectedIso.startsWith(`${y}-${pad(m + 1)}`)) {
@@ -567,6 +576,7 @@ function renderCalendar() {
       ${cells.join('')}
     </div>
     <p class="tiny muted" style="margin:12px 4px 0;line-height:1.7;max-width:980px">Each colour ranks the day against the rest of the month and blends the absolute sky weight: transits to your natal chart, lunar phase, sign and house, void-of-course hours, retrogrades, eclipses and your personal-day number. Green - attempt, ask, sign. Fairy - thin veil, proceed carefully. Non-attempt - protect and withhold.</p>
+    <p class="cal-zone tiny muted">${esc(dayZoneNote(state.dayZone))}</p>
   </div>
 
   <div class="grid cols-3" style="margin-top:18px">
@@ -610,7 +620,7 @@ function getEvents() {
     return state.events;
   }
   try {
-    state.events = F.collectEvents(state.natal, new Date(), liveOffsetFor(state.profile), 12);
+    state.events = F.collectEvents(state.natal, new Date(), dayOffsetFor(state.profile), 12);
   } catch (err) {
     console.error('event computation failed', err);
     state.events = [];
@@ -648,7 +658,7 @@ function renderEvents() {
     return `<p class="eyebrow">Sky events</p>
       <div class="loading"><span class="spinner"></span><span>Reading twelve months of sky...</span></div>`;
   }
-  const offset = liveOffsetFor(state.profile);
+  const offset = dayOffsetFor(state.profile);
   const filters = [
     ['all', 'All'], ['eclipse', 'Eclipses'], ['phase', 'Lunations'],
     ['station', 'Retrogrades'], ['aspect', 'Major aspects'], ['ingress', 'Ingresses'],
@@ -683,7 +693,7 @@ function renderEvents() {
   return `
     <p class="eyebrow">Sky events | next twelve months</p>
     <h1 style="margin-bottom:8px">What the sky is about to do</h1>
-    <p class="muted" style="max-width:720px;margin-bottom:22px">Every station, eclipse, lunation and exact outer-planet aspect for the coming year, read against your own chart. Dates are shown in your birth-data timezone (${fmtOffset(offset)}).</p>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Every station, eclipse, lunation and exact outer-planet aspect for the coming year, read against your own chart. Dates are shown in your day timezone (${fmtOffset(offset)}${state.dayZone?.tz ? `, ${esc(state.dayZone.tz)}` : ''}).</p>
     <div class="filter-row">
       ${filters.map(([k, label]) => `<button class="filter ${state.eventFilter === k ? 'active' : ''}" data-filter="${k}">${label}</button>`).join('')}
     </div>
@@ -776,7 +786,7 @@ function renderPlaybook() {
 function renderNumerology() {
   const num = state.num;
   const profile = state.profile;
-  const offset = liveOffsetFor(profile);
+  const offset = dayOffsetFor(profile);
   const today = localNow(offset);
   const cycle = cycleNine(num.personalYear);
 
@@ -1424,7 +1434,7 @@ document.addEventListener('click', (e) => {
       state.cursor = { y: nd.getFullYear(), m: nd.getMonth() };
       state.month = null;
     } else {
-      const today = localNow(liveOffsetFor(state.profile));
+      const today = localNow(dayOffsetFor(state.profile));
       state.cursor = { y: today.getFullYear(), m: today.getMonth() };
       state.selectedIso = F.isoDay(today);
       state.month = null;

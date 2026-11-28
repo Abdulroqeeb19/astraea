@@ -1,4 +1,5 @@
 /* The retention loop's front door: one email a day, opt-in from the calendar. */
+import { dayZone } from '../lib/timezone.js';
 
 export function subscribeCard() {
   return `
@@ -44,10 +45,13 @@ export function wireSubscribe(form, getProfile) {
     button.disabled = true;
     say('Sending...');
     try {
+      /* The chart keeps its birth timezone; the delivery hour follows the
+         device, so a reader in London is not woken at Lagos dawn. */
+      const profile = getProfile();
       const res = await fetch('/api/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, profile: getProfile() }),
+        body: JSON.stringify({ email, profile: { ...profile, dayTimezone: dayZone(profile).tz } }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {

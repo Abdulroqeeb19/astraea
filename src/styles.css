@@ -1247,3 +1247,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 .check input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: #c9a86a; }
 .check input:focus-visible { outline: 2px solid #c9a86a; outline-offset: 2px; }
 .wheel-note { margin-top: 12px; line-height: 1.55; }
+
+/* The timezone that sets the day boundary, named where the day is read. */
+.db-zone { margin-top: 10px; }
+.cal-zone { margin: 8px 4px 0; }

@@ -11,21 +11,28 @@ import { digestEmail } from './templates.js';
 const HOUR = 3600000;
 const pad = (n) => String(n).padStart(2, '0');
 
-function offsetAt(profile, y, m, d, hh = 12, mm = 0) {
-  if (profile.timezone && isValidZone(profile.timezone)) {
-    return offsetForLocal(profile.timezone, y, m, d, hh, mm);
-  }
-  return Number(profile.offset ?? 0);
+/** Zone the subscriber's day runs in: the device zone the app sent, then the birth place. */
+function dayZoneOf(profile) {
+  const day = profile && profile.dayTimezone;
+  if (day && isValidZone(day)) return day;
+  const birth = profile && profile.timezone;
+  return birth && isValidZone(birth) ? birth : '';
+}
+
+function offsetAt(tz, fallback, y, m, d, hh = 12, mm = 0) {
+  if (tz && isValidZone(tz)) return offsetForLocal(tz, y, m, d, hh, mm);
+  return Number(fallback ?? 0);
 }
 
 /** The colour for one subscriber on one local date. */
 export function computeDigest(profile, when = new Date()) {
   if (!profile || !profile.date) throw new Error('profile has no birth date');
-  const t = todayIn(profile.timezone, when);
+  const zone = dayZoneOf(profile);
+  const t = todayIn(zone || undefined, when);
 
   const [by, bm, bd] = String(profile.date).split('-').map(Number);
   const [bh, bmin] = String(profile.time || '12:00').split(':').map(Number);
-  const birthOffset = offsetAt(profile, by, bm, bd, bh || 0, bmin || 0);
+  const birthOffset = offsetAt(profile.timezone, profile.offset, by, bm, bd, bh || 0, bmin || 0);
   const birthUTC = new Date(Date.UTC(by, bm - 1, bd, bh || 0, bmin || 0) - birthOffset * HOUR);
 
   const natal = buildNatalChart({
@@ -38,7 +45,7 @@ export function computeDigest(profile, when = new Date()) {
     houseSystem: profile.houseSystem || 'placidus',
   });
 
-  const offsetToday = offsetAt(profile, t.year, t.month, t.day);
+  const offsetToday = offsetAt(zone, profile.offset, t.year, t.month, t.day);
   const num = numerology({
     name: profile.name || '',
     dateUTC: birthUTC,
@@ -95,7 +102,7 @@ export async function runDigest({ when = new Date(), force = false } = {}) {
   for (const sub of db.subscribers) {
     if (!sub.confirmedAt || sub.unsubscribedAt) { report.skipped++; continue; }
     let local;
-    try { local = todayIn(sub.profile?.timezone, when); } catch { report.skipped++; continue; }
+    try { local = todayIn(dayZoneOf(sub.profile) || undefined, when); } catch { report.skipped++; continue; }
     const iso = `${local.year}-${pad(local.month)}-${pad(local.day)}`;
     if (!force && sub.lastSent === iso) { report.skipped++; continue; }
     if (!force && local.hour < digestHour) { report.skipped++; continue; }

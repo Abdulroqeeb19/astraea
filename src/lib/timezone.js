@@ -75,6 +75,37 @@ export function zoneAbbr(tz, instant) {
   }
 }
 
+/** The IANA zone of the device running the app, or '' when none can be named. */
+export function deviceZone() {
+  try {
+    const tz = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return tz && isValidZone(tz) ? tz : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The zone days are counted in: the device first, the birth place second, the
+ * saved UTC offset last. Someone born in Lagos who lives in London should get
+ * London midnight for today, the colours and the calendar, not Lagos midnight.
+ */
+export function dayZone(profile, device = deviceZone()) {
+  if (device && isValidZone(device)) return { tz: device, source: 'device' };
+  const birth = profile && profile.timezone;
+  if (birth && isValidZone(birth)) return { tz: birth, source: 'birthplace' };
+  return { tz: '', source: 'offset' };
+}
+
+/** One line naming the zone in use, for the dashboard and the calendar. */
+export function dayZoneNote(zone) {
+  if (!zone || !zone.tz) return 'Day starts at midnight in your saved UTC offset.';
+  if (zone.source === 'birthplace') {
+    return `Day starts at midnight in ${zone.tz} - your birth place, because this device reported no timezone.`;
+  }
+  return `Day starts at midnight in ${zone.tz} - your device's timezone.`;
+}
+
 /** Today's calendar date in a zone, as {year, month, day, hour, minute}. */
 export function todayIn(tz, now = new Date()) {
   if (isValidZone(tz)) return zoneMetrics(tz, now).wall;

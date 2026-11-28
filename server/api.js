@@ -64,6 +64,7 @@ function sanitiseProfile(raw) {
     lat, lon,
     offset: Number.isFinite(offset) ? Math.max(-12, Math.min(14, offset)) : 0,
     timezone: typeof raw.timezone === 'string' ? raw.timezone.slice(0, 64) : '',
+    dayTimezone: typeof raw.dayTimezone === 'string' ? raw.dayTimezone.slice(0, 64) : '',
     place: String(raw.place || '').slice(0, 120),
     houseSystem: raw.houseSystem === 'whole' ? 'whole' : 'placidus',
   };
