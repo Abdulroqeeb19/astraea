@@ -997,7 +997,7 @@ function openBirthModal() {
       <p class="eyebrow">Birth data</p>
       <h2 style="margin-bottom:6px">The exact moment matters</h2>
       <p class="small muted" style="margin-bottom:20px">Time and place set the Ascendant, the Midheaven and the house cusps. Without them, the wheel is only approximate.</p>
-      <form id="birth-form">
+      <form id="birth-form" novalidate>
         <div class="form-grid">
           <div class="field" style="grid-column:1/-1">
             <label for="f-name">Full name (for numerology)</label>
@@ -1029,17 +1029,17 @@ function openBirthModal() {
             <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">
               <div class="field">
                 <label for="f-lat">Latitude</label>
-                <input id="f-lat" name="lat" type="number" step="0.0001" min="-89.9" max="89.9" value="${p.lat}" required />
+                <input id="f-lat" name="lat" type="number" step="any" min="-89.9" max="89.9" value="${p.lat}" required />
                 <span class="hint">North positive</span>
               </div>
               <div class="field">
                 <label for="f-lon">Longitude</label>
-                <input id="f-lon" name="lon" type="number" step="0.0001" min="-180" max="180" value="${p.lon}" required />
+                <input id="f-lon" name="lon" type="number" step="any" min="-180" max="180" value="${p.lon}" required />
                 <span class="hint">East positive</span>
               </div>
               <div class="field">
                 <label for="f-offset">UTC offset</label>
-                <input id="f-offset" name="offset" type="number" step="0.25" min="-12" max="14" value="${p.offset}" required />
+                <input id="f-offset" name="offset" type="number" step="any" min="-12" max="14" value="${p.offset}" required />
                 <span class="hint">Hours east of UTC</span>
               </div>
             </div>
@@ -1072,13 +1072,37 @@ function openBirthModal() {
       root.querySelector('#f-place-search').focus();
       return;
     }
+    // The manual fields sit inside a closed details block, where the browser
+    // cannot show its own validation bubble - so check them here and say so.
+    const date = String(fd.get('date') || '').trim();
+    const time = String(fd.get('time') || '').trim();
+    // An empty number field reads as 0 through Number(), which would place the
+    // chart on the equator, so reject blanks before converting.
+    const num = (key) => {
+      const raw = String(fd.get(key) ?? '').trim();
+      return raw === '' ? NaN : Number(raw);
+    };
+    const lat = num('lat');
+    const lon = num('lon');
+    const off = num('offset');
+    const missing = [];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) missing.push('a birth date');
+    if (!/^\d{2}:\d{2}/.test(time)) missing.push('a birth time');
+    if (!Number.isFinite(lat) || Math.abs(lat) > 89.9) missing.push('a latitude between -89.9 and 89.9');
+    if (!Number.isFinite(lon) || Math.abs(lon) > 180) missing.push('a longitude between -180 and 180');
+    if (!Number.isFinite(off) || Math.abs(off) > 14) missing.push('a UTC offset between -14 and +14');
+    if (missing.length) {
+      root.querySelector('#place-chosen').innerHTML = `<span class="place-err">Check the birth details - we still need ${esc(missing.join(', '))}.</span>`;
+      root.querySelector('#manual-place').open = true;
+      return;
+    }
     castProfile({
       name: String(fd.get('name') || '').trim() || 'Unnamed',
-      date: String(fd.get('date')),
-      time: String(fd.get('time')),
-      offset: Number(fd.get('offset')),
-      lat: Number(fd.get('lat')),
-      lon: Number(fd.get('lon')),
+      date,
+      time,
+      offset: off,
+      lat,
+      lon,
       timezone: String(fd.get('timezone') || ''),
       place,
       houseSystem: String(fd.get('houseSystem')),
