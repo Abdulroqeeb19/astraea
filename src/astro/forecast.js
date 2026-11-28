@@ -41,6 +41,14 @@ function moonPhaseIndex(angle) {
 /* ------------------------------------------------------------------ */
 const monthCache = new Map();
 
+/* Hours between longitude samples, per body. The Moon stays at 1. */
+const SAMPLE_STEP = {
+  Moon: 1,
+  Sun: 3, Mercury: 3, Venus: 3,
+  Mars: 6, Jupiter: 6, Saturn: 6, Lilith: 6,
+  Uranus: 12, Neptune: 12, Pluto: 12, Chiron: 12,
+};
+
 function buildMonthContext(year, month, offset) {
   const key = `${year}-${month}-${offset}`;
   if (monthCache.has(key)) return monthCache.get(key);
@@ -49,25 +57,46 @@ function buildMonthContext(year, month, offset) {
   const ctxEnd = new Date(Date.UTC(year, month + 1, 1) - offset * HOUR + DAY);
   const hours = Math.round((ctxEnd - ctxStart) / HOUR) + 1;
 
+  /* A body that moves a tenth of a degree a day is a straight line over half a
+     day, so only the Moon needs an hourly sample: it covers 13° a day and every
+     ingress and void-of-course boundary is found from its sign changes. The
+     rest are sampled a few hours apart and read back through the same linear
+     interpolation, which the Moon has always used between its samples. */
   const lon = {};
-  for (const b of BODIES) lon[b] = new Float64Array(hours);
-  for (let h = 0; h < hours; h++) {
-    const t = Astronomy.MakeTime(new Date(ctxStart.getTime() + h * HOUR));
-    for (const b of BODIES) lon[b][h] = longitudeAt(b, t);
+  const step = {};
+  const sampleHours = {};
+  for (const b of BODIES) {
+    const s = SAMPLE_STEP[b] || 1;
+    const hs = [];
+    for (let h = 0; h < hours; h += s) hs.push(h);
+    if (hs[hs.length - 1] !== hours - 1) hs.push(hours - 1);
+    const arr = new Float64Array(hs.length);
+    for (let k = 0; k < hs.length; k++) {
+      const t = Astronomy.MakeTime(new Date(ctxStart.getTime() + hs[k] * HOUR));
+      arr[k] = longitudeAt(b, t);
+    }
+    lon[b] = arr;
+    step[b] = s;
+    sampleHours[b] = hs;
   }
 
   const atHour = (body, idx) => {
-    const i = Math.max(0, Math.min(hours - 2, Math.floor(idx)));
-    const f = Math.min(1, Math.max(0, idx - i));
-    const a = lon[body][i], b2 = lon[body][i + 1];
+    const arr = lon[body];
+    const s = step[body];
+    const last = arr.length - 1;
+    const i = Math.max(0, Math.min(last - 1, Math.floor(idx / s)));
+    const h0 = sampleHours[body][i];
+    const h1 = sampleHours[body][i + 1];
+    const f = h1 > h0 ? Math.min(1, Math.max(0, (idx - h0) / (h1 - h0))) : 0;
+    const a = arr[i], b2 = arr[i + 1];
     return norm360(a + norm180(b2 - a) * f);
   };
 
   // moon ingresses (sign changes)
   const ingresses = [];
   for (let h = 1; h < hours; h++) {
-    const s0 = signIndex(lon.Moon[h - 1]);
-    const s1 = signIndex(lon.Moon[h]);
+    const s0 = signIndex(atHour('Moon', h - 1));
+    const s1 = signIndex(atHour('Moon', h));
     if (s0 !== s1) {
       let lo = h - 1, hi = h;
       for (let k = 0; k < 24; k++) {
