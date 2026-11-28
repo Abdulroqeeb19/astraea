@@ -49,7 +49,7 @@ const SAMPLE_STEP = {
   Uranus: 12, Neptune: 12, Pluto: 12, Chiron: 12,
 };
 
-function buildMonthContext(year, month, offset) {
+export function buildMonthContext(year, month, offset) {
   const key = `${year}-${month}-${offset}`;
   if (monthCache.has(key)) return monthCache.get(key);
 
