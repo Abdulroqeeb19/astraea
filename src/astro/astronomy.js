@@ -293,12 +293,17 @@ export function houseCusps(dateUTC, lat, lon, system = 'placidus') {
   const ramc = norm360(gast(dateUTC) * 15 + lon); // east longitude positive
   const phi = lat * DEG;
   // Ascendant
-  const asc = norm360(
+  let asc = norm360(
     Math.atan2(
       Math.cos(ramc * DEG),
       -(Math.sin(ramc * DEG) * Math.cos(eps * DEG) + Math.tan(phi) * Math.sin(eps * DEG)),
     ) / DEG,
   );
+  // The closed form lands on whichever ecliptic/horizon intersection the
+  // arctangent branch picks. Inside the polar circle that can be the setting
+  // point, so keep the root that is actually rising: the ascendant lies east of
+  // the meridian, which means a negative hour angle.
+  if (norm180(ramc - raDecOfEcliptic(asc, eps).ra) > 0) asc = norm360(asc + 180);
   // Midheaven
   const mc = norm360(Math.atan2(Math.sin(ramc * DEG), Math.cos(ramc * DEG) * Math.cos(eps * DEG)) / DEG);
 

@@ -49,6 +49,21 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `DIGEST_HOUR` | `6` | Hour of the subscriber's local day when the digest may go out. |
 | `DIGEST_TOKEN` | _(empty)_ | Bearer secret for `POST /api/digest`. While it is empty that route is closed. |
 
+## Accuracy harness
+
+`tests/ephemeris.test.mjs` compares the app's numbers with reference ephemeris values at six instants (J2000, a 1985 birth in Paris, a 2026 sky over New York, Apollo 11's launch window, Reykjavik, and Tromso above the polar circle). It checks the ten planets, the retrograde flags, the Ascendant, the Midheaven and all twelve cusps, and runs as part of `npm test` in well under a second.
+
+Tolerances are stated in the test: 60 arcseconds for planetary longitude and 30 arcseconds for angles and cusps. Measured disagreement against the reference is under 20" and 10" respectively, so the limits catch a change in the math without failing on library updates.
+
+The reference values live in `tests/fixtures/ephemeris-reference.json` and come from the Swiss Ephemeris, an implementation independent of astronomy-engine. Regenerate them with:
+
+```bash
+npm run fixture:ephemeris                     # rewrite the fixture
+node scripts/make-ephemeris-fixture.mjs --check-horizons   # cross-check it against JPL Horizons
+```
+
+Chiron and Lilith are outside the harness: they are propagated from orbital elements and a mean-apogee series rather than a planetary ephemeris, so there is no like-for-like reference value.
+
 ## Daily digest
 
 `POST /api/digest` sends today's mail to everyone who is due: confirmed, not unsubscribed, not already sent today, and past their local `DIGEST_HOUR`. Call it from a daily scheduler (a cron job, an uptime pinger, anything that can send a header):
