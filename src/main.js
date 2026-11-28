@@ -15,7 +15,7 @@ import {
   offsetForLocal, zoneAbbr, isValidZone, todayIn, dayZone, dayZoneNote,
 } from './lib/timezone.js';
 import { shareUrl, profileFromHash } from './lib/share.js';
-import { subscribeCard, wireSubscribe } from './ui/subscribe.js';
+import { subscribeCard, wireSubscribe, gateSubscribe } from './ui/subscribe.js';
 import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } from './ui/journal.js';
 
 /* ------------------------------------------------------------------ */
@@ -1332,6 +1332,8 @@ function render({ scroll = true } = {}) {
   </footer>`;
   const electionForm = app.querySelector('#el-form');
   if (electionForm) wireElection(app, { state, onChange: () => render({ scroll: false }) });
+  const subCard = app.querySelector('#subscribe');
+  if (subCard) gateSubscribe(subCard);
   const subForm = app.querySelector('#subscribe-form');
   if (subForm) wireSubscribe(subForm, () => state.profile);
   const journalCardEl = app.querySelector('#journal-card');

@@ -1,18 +1,19 @@
 /* Daily digest. Reuses the app's own chart and scoring code so the email can
-   never disagree with what the calendar shows for the same day. */
+   never disagree with what the calendar shows for the same day.
+
+   Storage and delivery are passed in, so the loop runs the same way in the
+   Worker that serves the app; nothing here touches the filesystem. */
 import { buildNatalChart } from '../src/astro/chart.js';
 import { buildMonth } from '../src/astro/forecast.js';
 import { numerology } from '../src/astro/numerology.js';
 import { offsetForLocal, todayIn, isValidZone } from '../src/lib/timezone.js';
-import { readDb, update } from './store.js';
-import { send } from './mailer.js';
 import { digestEmail } from './templates.js';
 
 const HOUR = 3600000;
 const pad = (n) => String(n).padStart(2, '0');
 
 /** Zone the subscriber's day runs in: the device zone the app sent, then the birth place. */
-function dayZoneOf(profile) {
+export function dayZoneOf(profile) {
   const day = profile && profile.dayTimezone;
   if (day && isValidZone(day)) return day;
   const birth = profile && profile.timezone;
@@ -76,12 +77,12 @@ export function decidingReason(day) {
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0];
 }
 
-export async function sendDigest(sub, when = new Date()) {
-  const appUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+export async function sendDigest(sub, when = new Date(), deps) {
+  const { send: deliver, appUrl } = deps;
   const unsubUrl = `${appUrl}/api/unsubscribe?t=${sub.token}`;
   const { day } = computeDigest(sub.profile, when);
   const mail = digestEmail({ day, reason: decidingReason(day), profile: sub.profile, appUrl, unsubUrl });
-  const result = await send({
+  const result = await deliver({
     to: sub.email,
     subject: mail.subject,
     html: mail.html,
@@ -94,12 +95,18 @@ export async function sendDigest(sub, when = new Date()) {
   return { ...result, iso: day.iso, subject: mail.subject };
 }
 
-export async function runDigest({ when = new Date(), force = false } = {}) {
-  const digestHour = Number(process.env.DIGEST_HOUR || 6);
-  const db = readDb();
+/**
+ * Send today's mail to everyone who is due.
+ *
+ * One per subscriber per local day, never before the digest hour, and only to
+ * addresses that confirmed and have not left.
+ */
+export async function runDigest({
+  when = new Date(), force = false, subscribers = [], save, send: deliver, appUrl, digestHour = 6, log = console,
+}) {
   const report = { sent: 0, skipped: 0, failed: 0 };
 
-  for (const sub of db.subscribers) {
+  for (const sub of subscribers) {
     if (!sub.confirmedAt || sub.unsubscribedAt) { report.skipped++; continue; }
     let local;
     try { local = todayIn(dayZoneOf(sub.profile) || undefined, when); } catch { report.skipped++; continue; }
@@ -108,53 +115,14 @@ export async function runDigest({ when = new Date(), force = false } = {}) {
     if (!force && local.hour < digestHour) { report.skipped++; continue; }
 
     try {
-      const result = await sendDigest(sub, when);
-      update((next) => {
-        const row = next.subscribers.find((s) => s.id === sub.id);
-        if (row) { row.lastSent = result.iso; row.lastSentAt = new Date().toISOString(); }
-      });
+      const result = await sendDigest(sub, when, { send: deliver, appUrl });
+      await save(sub, { lastSent: result.iso, lastSentAt: new Date().toISOString() });
       report.sent++;
-      console.log(`sent ${result.subject} -> ${sub.email}${result.delivered ? '' : ` (outbox: ${result.outbox})`}`);
+      log.log(`sent ${result.subject} -> ${sub.email}`);
     } catch (err) {
       report.failed++;
-      console.error(`failed ${sub.email}: ${err.message}`);
+      log.error(`failed ${sub.email}: ${err.message}`);
     }
   }
   return report;
-}
-
-/* ---------------- CLI ---------------- */
-const isCli = import.meta.url === `file://${process.argv[1]}`;
-if (isCli) {
-  const { loadEnv } = await import('./env.js');
-  loadEnv();
-  const args = process.argv.slice(2);
-  const dry = args.includes('--dry-run');
-
-  if (dry || args.includes('--preview')) {
-    const flag = args.indexOf('--profile');
-    const file = flag >= 0 ? args[flag + 1] : null;
-    const profile = file
-      ? JSON.parse((await import('node:fs')).readFileSync(file, 'utf8'))
-      : {
-        name: 'Alex Rivera', date: '1990-06-15', time: '14:32',
-        lat: 40.7128, lon: -74.006, place: 'New York, NY',
-        timezone: 'America/New_York', houseSystem: 'placidus',
-      };
-    const { day } = computeDigest(profile);
-    const mail = digestEmail({
-      day, reason: decidingReason(day), profile,
-      appUrl: process.env.APP_URL || 'http://localhost:3000',
-      unsubUrl: `${process.env.APP_URL || 'http://localhost:3000'}/api/unsubscribe?t=preview`,
-    });
-    console.log(`ISO     ${day.iso}`);
-    console.log(`COLOUR  ${day.color} (${day.label} ${day.score})`);
-    console.log(`SUBJECT ${mail.subject}`);
-    console.log('-----');
-    console.log(mail.text);
-  } else {
-    const report = await runDigest({ force: args.includes('--force') });
-    console.log(`digest run: ${report.sent} sent, ${report.skipped} skipped, ${report.failed} failed`);
-    if (report.failed) process.exitCode = 1;
-  }
 }

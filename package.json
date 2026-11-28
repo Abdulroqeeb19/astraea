@@ -8,9 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test \"tests/*.test.mjs\"",
-    "server": "node server/api.js",
-    "digest": "node server/digest.js",
-    "digest:dry": "node server/digest.js --dry-run"
+    "build:site": "npm run build && node scripts/build-site.mjs",
+    "worker": "wrangler dev"
   },
   "keywords": [
     "astrology",
@@ -28,7 +27,9 @@
     "vite": "^6.4.6"
   },
   "devDependencies": {
-    "jsdom": "^31.0.1"
+    "esbuild": "^0.25.12",
+    "jsdom": "^31.0.1",
+    "wrangler": "^4.169.0"
   },
   "engines": {
     "node": ">=22"

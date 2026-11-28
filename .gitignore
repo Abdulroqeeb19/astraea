@@ -3,4 +3,7 @@ dist/
 /data/
 .env
 .env.local
+.wrangler/
+freebuff-sites-build/
 artifacts/
+.freebuff-browser-*

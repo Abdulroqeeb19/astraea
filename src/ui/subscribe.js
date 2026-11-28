@@ -20,6 +20,30 @@ export function subscribeCard() {
   </div>`;
 }
 
+/* The card used to promise a daily email on a deployment with no mailer behind
+   it. Ask the API once whether it can send, and drop the card if it cannot, so
+   the page never offers something that would only fail. */
+let probe;
+function health() {
+  if (!probe) {
+    try {
+      probe = fetch('/api/health', { headers: { accept: 'application/json' } })
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null);
+    } catch {
+      probe = Promise.resolve(null);
+    }
+  }
+  return probe;
+}
+
+export function gateSubscribe(card) {
+  health().then((state) => {
+    if (!card.isConnected) return;
+    if (!state || state.ok !== true || state.mail !== 'resend') card.remove();
+  });
+}
+
 export function wireSubscribe(form, getProfile) {
   const status = form.querySelector('#subscribe-status');
   const input = form.querySelector('input[name="email"]');
@@ -69,7 +93,7 @@ export function wireSubscribe(form, getProfile) {
       );
       input.value = '';
     } catch {
-      say('The mailing service is not running. Start it and try again.', 'err');
+      say('Could not reach the mailing service - try again.', 'err');
       button.disabled = false;
     }
   });

@@ -2,7 +2,7 @@
 
 Astraea is a browser-based astrology app. It casts a natal chart from a birth date, time and place, then presents it as an interactive wheel with placements, aspects, house cusps, dignities and element/modality balance, plus a current-sky forecast, electional (timing) search, a per-chart journal and a numerology view.
 
-Charts are computed entirely in the browser with [astronomy-engine](https://github.com/cosinekitty/astronomy); no account is needed to use the app. A small Node service backs the optional daily-email digest: it stores subscribers, sends confirm/unsubscribe links and mails each subscriber a summary of the day's sky.
+Charts are computed entirely in the browser with [astronomy-engine](https://github.com/cosinekitty/astronomy); no account is needed to use the app. One small Worker serves the built app and the optional daily-email digest: subscribers live in D1, mail goes out through Resend, and the digest is triggered by a scheduler calling one token-guarded route.
 
 ## Install
 
@@ -10,48 +10,66 @@ Charts are computed entirely in the browser with [astronomy-engine](https://gith
 npm ci
 ```
 
-Copy the environment file and adjust it:
-
-```bash
-cp .env.example .env
-```
-
 ## Run locally
 
-Run the API service and the Vite dev server in two terminals:
+The app on its own, with hot reload:
 
 ```bash
-npm run server   # API on http://127.0.0.1:8787
-npm run dev      # app on http://localhost:3000
+npm run dev          # http://localhost:3000
 ```
 
-Vite proxies `/api` to the service on port 8787, so open <http://localhost:3000>.
-
-To run the built version instead, build once and let the service serve `dist/`:
+The full stack, API included (Vite proxies `/api` to it):
 
 ```bash
-npm run build
-npm run server   # serves the app and the API from the same port
+npm run build        # the Worker serves the built app
+npm run worker       # wrangler dev on http://127.0.0.1:8787, local D1
 ```
 
-The daily digest can be triggered manually:
+Give it mail credentials to exercise the subscribe flow:
 
 ```bash
-npm run digest:dry   # render without sending
-npm run digest       # send to confirmed subscribers
+npm run worker -- --var RESEND_API_KEY:re_test --var MAIL_FROM:'Astraea <daily@example.com>'
 ```
 
-## Environment variables
+## Deploy
+
+Build the app and the Worker bundle into `freebuff-sites-build/`, then deploy that directory's `manifest.json`:
+
+```bash
+npm run build:site
+```
+
+The Worker needs a D1 database bound as `DB`, and these variables set on the deployment:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PORT` | `8787` | Port the API/static service listens on. |
-| `DATA_DIR` | `data` | Where the subscriber database and mail outbox are written. |
-| `APP_URL` | `http://localhost:3000` | Public origin used in confirm and unsubscribe links. |
-| `RESEND_API_KEY` | _(empty)_ | [Resend](https://resend.com) key for sending mail. When unset, mail is written to `data/outbox/` instead of sent, so the flow works offline. |
-| `MAIL_FROM` | `Astraea <daily@yourdomain.com>` | From address on outgoing mail. |
+| `RESEND_API_KEY` | _(empty)_ | [Resend](https://resend.com) key. Without it the subscribe form is hidden and the API says mail is not configured. |
+| `MAIL_FROM` | `Astraea <daily@astraea.example>` | From address on outgoing mail. |
+| `APP_URL` | request origin | Public origin used in confirm and unsubscribe links. |
 | `DIGEST_HOUR` | `6` | Hour of the subscriber's local day when the digest may go out. |
+| `DIGEST_TOKEN` | _(empty)_ | Bearer secret for `POST /api/digest`. While it is empty that route is closed. |
 
-`PREVIEW_HOST` is optional and dev-only: it adds a hostname to Vite's `allowedHosts` when the dev server is reached through a tunnelled preview URL.
+## Daily digest
 
-`data/`, `dist/`, `.env` and `node_modules/` are ignored by Git — never commit them.
+`POST /api/digest` sends today's mail to everyone who is due: confirmed, not unsubscribed, not already sent today, and past their local `DIGEST_HOUR`. Call it from a daily scheduler (a cron job, an uptime pinger, anything that can send a header):
+
+```bash
+curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKEN"
+```
+
+- `?dry=1` renders the mail for the first confirmed subscriber and sends nothing.
+- `?force=1` ignores the "already sent today" and hour checks.
+
+`GET /api/health` reports whether the database, mail and digest route are wired up.
+
+## Routes
+
+| Route | Does |
+| --- | --- |
+| `POST /api/subscribe` | Validates the address and profile, stores a pending subscriber, mails a confirm link. Rate limited per client. |
+| `GET /api/confirm?t=…` | Confirms the address. |
+| `GET /api/unsubscribe?t=…` | Stops the daily mail. |
+| `POST /api/digest` | Sends the day's mail; needs `DIGEST_TOKEN`. |
+| `GET /api/health` | Reports which parts are configured. |
+
+Journal entries, the saved profile and the chart itself never leave the browser. `data/`, `dist/`, `freebuff-sites-build/`, `.env` and `node_modules/` are ignored by Git.

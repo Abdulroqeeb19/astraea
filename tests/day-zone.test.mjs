@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import {
   dayZone, dayZoneNote, deviceZone, todayIn,
 } from '../src/lib/timezone.js';
-import { computeDigest } from '../server/digest.js';
+import { computeDigest } from '../worker/digest.js';
 import { bootApp, click, waitFor, errors } from './helpers/app.mjs';
 
 const LAGOS_BORN = {
