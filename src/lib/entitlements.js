@@ -79,6 +79,7 @@ export function accountSlot() {
       <p class="tiny muted">Signed in with Freebuff</p>
       ${s.user?.sub ? `<code class="acct-id" title="Your account id">${esc(s.user.sub)}</code>` : ''}
       ${s.owner ? `<button type="button" class="linkish acct-transfers" data-owner-transfers>Bank transfers${pending ? ` <b>${pending}</b>` : ''}</button>` : ''}
+      ${s.owner ? '<button type="button" class="linkish acct-security" data-owner-security>Security</button>' : ''}
       <form method="post" action="/auth/freebuff/signout">
         <button type="submit" class="linkish">Sign out</button>
       </form>

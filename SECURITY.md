@@ -31,7 +31,9 @@ enforces, what the owner must configure, and what remains outside the app.
   endpoints, wrong methods, oversized bodies, rate-limit hits and bad webhook
   signatures add strikes to the caller's `cf-connecting-ip`. 30 strikes inside
   10 minutes blocks that address for 24 hours; further strikes extend it. The
-  owner can list and release addresses at `GET/POST /api/security/ips`.
+  owner sees the list under Security in the account menu and can release an
+  address from there; the same data and release action are available at
+  `GET/POST /api/security/ips`.
 - **Failure mode.** The reputation store fails open: a D1 error never blocks a
   normal visitor and never takes the API down.
 - **Response headers.** Every response has `X-Content-Type-Options: nosniff`,
@@ -58,9 +60,9 @@ enforces, what the owner must configure, and what remains outside the app.
    current so claims are seen.
 6. Run `npm audit --omit=dev` before each deploy. It is clean at the time of
    writing; treat a new advisory as a release blocker.
-7. Review `GET /api/security/ips` after any suspicious traffic. Release an
-   address only when the traffic was legitimate (for example a shared office
-   network).
+7. Open the account menu, then Security, after any suspicious traffic, or read
+   `GET /api/security/ips`. Release an address only when the traffic was
+   legitimate (for example a shared office network).
 8. Take an export before risky changes: `git bundle create astraea.bundle --all`
    plus a source archive. The chat can produce both on request.
 9. If a secret leaks, rotate it in Sites secrets and redeploy. Changing

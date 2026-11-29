@@ -24,6 +24,7 @@ import {
 } from './lib/entitlements.js';
 import { chartKey } from './lib/chart-key.js';
 import { openTransferQueue } from './lib/transfers.js';
+import { openSecurityPanel } from './lib/security-panel.js';
 import { mountAssistant } from './lib/assistant.js';
 
 /* ------------------------------------------------------------------ */
@@ -1344,6 +1345,11 @@ function render({ scroll = true } = {}) {
   if (ownerTransfers) ownerTransfers.addEventListener('click', () => {
     ownerTransfers.closest('details')?.removeAttribute('open');
     openTransferQueue();
+  });
+  const ownerSecurity = app.querySelector('[data-owner-security]');
+  if (ownerSecurity) ownerSecurity.addEventListener('click', () => {
+    ownerSecurity.closest('details')?.removeAttribute('open');
+    openSecurityPanel();
   });
   const pdfBtn = app.querySelector('[data-playbook-pdf]');
   if (pdfBtn) pdfBtn.addEventListener('click', async () => {

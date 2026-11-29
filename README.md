@@ -64,8 +64,9 @@ security headers and HTML gets a same-origin Content-Security-Policy; JSON and
 webhook bodies are capped; the routes that cost money have durable per-address
 rate limits in D1; and repeated hostile answers (401/403/404/405/413/429, bad
 webhook signatures) add strikes against the caller's IP. 30 strikes in 10
-minutes block that address for 24 hours. The owner can see and release blocked
-addresses at `GET`/`POST /api/security/ips`.
+minutes block that address for 24 hours. The owner sees blocked addresses in
+the account menu (Security) and can release one there; the same data and
+release action are available at `GET`/`POST /api/security/ips`.
 
 Run the dependency audit before deploying:
 
