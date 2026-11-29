@@ -102,6 +102,12 @@ export async function openTransfers(db) {
       }));
     },
 
+    /** How many claims are waiting, for the owner's menu badge. */
+    countPending: async () => {
+      const row = await first("SELECT COUNT(*) AS n FROM bank_transfers WHERE status = 'pending'");
+      return Number(row?.n) || 0;
+    },
+
     byId: (id) => first('SELECT * FROM bank_transfers WHERE id = ?', id),
 
     /** Move a pending claim once; a second click cannot flip it again. */

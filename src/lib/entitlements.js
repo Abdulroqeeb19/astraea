@@ -66,15 +66,19 @@ export function accountSlot() {
     return `<a class="btn ghost sm acct-signin" href="${signInHref()}">Sign in</a>`;
   }
   const name = s.user?.name || s.user?.email || 'Account';
+  /* A claim that is waiting is the one thing the owner must not miss, so the
+     count is on the closed control and on the menu item. */
+  const pending = Number(s.pendingTransfers) || 0;
   return `<details class="acct">
     <summary>
       <span class="acct-name">${esc(name)}</span>
       ${s.owner ? '<span class="chip gold acct-owner">Owner</span>' : ''}
+      ${pending ? `<span class="acct-badge" title="${pending} bank transfer${pending === 1 ? '' : 's'} waiting">${pending}</span>` : ''}
     </summary>
     <div class="acct-menu">
       <p class="tiny muted">Signed in with Freebuff</p>
       ${s.user?.sub ? `<code class="acct-id" title="Your account id">${esc(s.user.sub)}</code>` : ''}
-      ${s.owner ? '<button type="button" class="linkish" data-owner-transfers>Bank transfers</button>' : ''}
+      ${s.owner ? `<button type="button" class="linkish acct-transfers" data-owner-transfers>Bank transfers${pending ? ` <b>${pending}</b>` : ''}</button>` : ''}
       <form method="post" action="/auth/freebuff/signout">
         <button type="submit" class="linkish">Sign out</button>
       </form>

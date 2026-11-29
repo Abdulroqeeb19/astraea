@@ -44,6 +44,9 @@ function fakeD1() {
     if (/SELECT \* FROM bank_transfers WHERE status = 'pending'/.test(sql)) {
       return transfers.filter((t) => t.status === 'pending');
     }
+    if (/SELECT COUNT\(\*\) AS n FROM bank_transfers/.test(sql)) {
+      return [{ n: transfers.filter((t) => t.status === 'pending').length }];
+    }
     if (/SELECT \* FROM bank_transfers WHERE id = \?/.test(sql)) {
       return transfers.filter((t) => t.id === args[0]);
     }
@@ -358,6 +361,7 @@ const BANK_ENV = {
   BANK_ACCOUNT_NAME: 'Astraea',
   BANK_ACCOUNT_NUMBER: '0123456789',
   OWNER_SUBS: 'owner-1',
+  OWNER_EMAIL: 'owner@astraea.test',
 };
 const KEY = chartKey(PROFILE);
 
@@ -391,7 +395,13 @@ test('a transfer claim is queued, and only the owner can approve it into an unlo
     assert.equal(filed.status, 200);
     const claim = await filed.json();
     assert.equal(claim.status, 'pending');
+    assert.equal(claim.notified, true);
     assert.equal(h.db.unlocks.length, 0, 'filing a claim grants nothing');
+
+    assert.equal(h.sent.length, 1, 'the owner is mailed about the claim');
+    assert.deepEqual(h.sent[0].to, ['owner@astraea.test']);
+    assert.match(h.sent[0].subject, /NGN 6,500 from Ada Obi/);
+    assert.match(h.sent[0].html, /TRX-9001/);
 
     const again = await call(h.env, '/api/transfers', {
       method: 'POST', body: transferBody(), ctx: signedIn('user-2'),
@@ -403,6 +413,8 @@ test('a transfer claim is queued, and only the owner can approve it into an unlo
     assert.equal(state.claims.length, 1);
     assert.equal(state.bank.number, '0123456789', 'the account to pay into is offered');
 
+    const ownerState = await (await call(h.env, '/api/entitlements', { ctx: signedIn('owner-1') })).json();
+    assert.equal(ownerState.pendingTransfers, 1, 'the owner menu carries the count');
     assert.equal((await call(h.env, '/api/transfers/queue', { ctx: signedIn('user-1') })).status, 403);
     const queue = await (await call(h.env, '/api/transfers/queue', { ctx: signedIn('owner-1') })).json();
     assert.equal(queue.pending.length, 1);
@@ -424,6 +436,9 @@ test('a transfer claim is queued, and only the owner can approve it into an unlo
     const after = await (await call(h.env, '/api/entitlements', { ctx: signedIn('user-1') })).json();
     assert.deepEqual(after.unlocks, [{ feature: 'analysis', chartKey: KEY }]);
     assert.equal(after.claims.length, 0);
+
+    const settledOwner = await (await call(h.env, '/api/entitlements', { ctx: signedIn('owner-1') })).json();
+    assert.equal(settledOwner.pendingTransfers, 0, 'the count clears once decided');
   } finally { h.restore(); }
 });
 
@@ -438,6 +453,35 @@ const callWithCrossOrigin = (env, path, body) => {
     sameOrigin: () => false,
   });
 };
+
+test('a claim still files when mail is not configured, and says it was not sent', async () => {
+  const h = harness({ env: { ...BANK_ENV, RESEND_API_KEY: '' } });
+  try {
+    const res = await call(h.env, '/api/transfers', {
+      method: 'POST', body: transferBody({ transferRef: 'TRX-9002' }), ctx: signedIn('user-3'),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.status, 'pending');
+    assert.equal(body.notified, false);
+    assert.equal(h.sent.length, 0);
+    assert.equal(h.db.transfers.length, 1, 'the claim is kept even without mail');
+  } finally { h.restore(); }
+});
+
+test('a claim still files, and says so, when the mail API fails', async () => {
+  const h = harness({ env: BANK_ENV });
+  const real = h.env;
+  try {
+    const env = { ...real, RESEND_API_KEY: 'bad-key' };
+    global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ message: 'invalid key' }) });
+    const res = await call(env, '/api/transfers', {
+      method: 'POST', body: transferBody({ transferRef: 'TRX-9003' }), ctx: signedIn('user-4'),
+    });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).notified, false);
+  } finally { h.restore(); }
+});
 
 test('a cross-origin transfer claim is refused', async () => {
   const h = harness({ env: BANK_ENV });

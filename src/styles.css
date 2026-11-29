@@ -1401,3 +1401,11 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
   .ai-panel { width: 100%; max-height: 78vh; }
   .ai-fab-text { letter-spacing: .1em; }
 }
+
+/* A waiting claim, as a count on the account control. */
+.acct-badge {
+  display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 999px; background: linear-gradient(180deg, rgba(201,168,106,.95), rgba(166,133,74,.95));
+  color: #17120a; font-size: 10px; font-weight: 600; letter-spacing: 0; line-height: 1;
+}
+.acct-transfers b { color: var(--gold-soft); font-weight: 600; }

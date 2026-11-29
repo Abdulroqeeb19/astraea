@@ -8,7 +8,7 @@
  * here, and the app must not need a second host just to send one email a day).
  */
 import { cleanEmail, sanitiseProfile } from '../src/lib/subscriber.js';
-import { confirmEmail, confirmPage, unsubscribePage, invalidPage, digestEmail } from './templates.js';
+import { claimEmail, confirmEmail, confirmPage, unsubscribePage, invalidPage, digestEmail } from './templates.js';
 import { computeDigest, decidingReason, runDigest } from './digest.js';
 import { openStore } from './store.js';
 import { sendMail } from './mail.js';
@@ -155,6 +155,10 @@ async function entitlementState(request, env, ctx) {
   const claims = user && env.DB && !owner
     ? await (await openTransfers(env.DB)).pendingFor(user.sub)
     : [];
+  /* The owner sees how many claims are waiting without opening the queue. */
+  const pendingTransfers = user && env.DB && owner
+    ? await (await openTransfers(env.DB)).countPending()
+    : 0;
   return json({
     ok: true,
     signedIn: !!user,
@@ -162,6 +166,7 @@ async function entitlementState(request, env, ctx) {
     owner,
     unlocks,
     claims,
+    pendingTransfers,
     bank: bankDetails(env),
     prices: priceTable(env),
     payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
@@ -301,11 +306,12 @@ async function submitTransfer(request, env, ctx) {
 
   const store = await openTransfers(env.DB);
   const id = `BT-${newToken().slice(0, 12)}`;
+  const note = cleanNote(body.note);
   try {
     await store.create({
       id, sub: user.sub, feature, chartKey,
       amount: amountFor(feature, env), currency: 'NGN',
-      payerName, transferRef, note: cleanNote(body.note),
+      payerName, transferRef, note,
       createdAt: new Date().toISOString(),
     });
   } catch (err) {
@@ -314,7 +320,40 @@ async function submitTransfer(request, env, ctx) {
     }
     throw err;
   }
-  return json({ ok: true, status: 'pending', id, feature, chartKey });
+
+  const claim = {
+    payerName,
+    featureLabel: FEATURES[feature].label,
+    amountLabel: formatPrice(amountFor(feature, env)),
+    transferRef,
+    chartKey,
+    note,
+    createdAt: new Date().toISOString(),
+  };
+  const notified = await notifyOwner(env, claim, appOrigin(env, new URL(request.url)));
+  return json({ ok: true, status: 'pending', id, feature, chartKey, notified });
+}
+
+/* Tell the owner by mail that a claim landed. A missing key, a missing address
+   or an unhappy mail API must never lose the claim: it is already in D1. */
+async function notifyOwner(env, claim, appUrl) {
+  const recipients = String(env.OWNER_EMAIL || '')
+    .split(',')
+    .map((address) => cleanEmail(address))
+    .filter(Boolean);
+  if (!env.RESEND_API_KEY || !recipients.length) return false;
+
+  const mail = claimEmail({ ...claim, appUrl });
+  let sent = 0;
+  for (const to of recipients) {
+    try {
+      await sendMail(env, { to, subject: mail.subject, html: mail.html, text: mail.text });
+      sent += 1;
+    } catch (err) {
+      console.error('owner claim mail failed', err.message);
+    }
+  }
+  return sent > 0;
 }
 
 async function transferQueue(request, env, ctx) {

@@ -21,7 +21,7 @@ export function shortDate(d) {
   return `${DOW[d.getDay()].slice(0, 3)} ${d.getDate()} ${MON[d.getMonth()]}`;
 }
 
-function shell({ preheader, body, unsubUrl }) {
+function shell({ preheader, body, unsubUrl, footer }) {
   return `<!doctype html><html><body style="margin:0;padding:0;background:${BG}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BG}">
@@ -33,8 +33,8 @@ function shell({ preheader, body, unsubUrl }) {
     <tr><td style="padding:18px 28px 28px">${body}</td></tr>
     <tr><td style="padding:0 28px 26px;border-top:1px solid #1c1827">
       <p style="margin:16px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.7;color:${MUTED}">
-        You asked for one email each morning with the day's colour. That is all this is.
-        <a href="${esc(unsubUrl)}" style="color:${MUTED};text-decoration:underline">Unsubscribe</a> — one click, no questions.
+        ${footer || `You asked for one email each morning with the day's colour. That is all this is.
+        <a href="${esc(unsubUrl)}" style="color:${MUTED};text-decoration:underline">Unsubscribe</a> — one click, no questions.`}
       </p>
     </td></tr>
   </table>
@@ -118,6 +118,58 @@ export function confirmEmail({ confirmUrl, appUrl }) {
     subject: 'Confirm your daily colour',
     html: shell({ preheader: 'One click to start your daily colour.', body, unsubUrl: appUrl }),
     text: `Confirm your daily colour: ${confirmUrl}\n\nIf this was not you, ignore this message.`,
+  };
+}
+
+/** The owner's alert when a buyer files a direct bank transfer claim. */
+export function claimEmail({ payerName, featureLabel, amountLabel, transferRef, chartKey, note, createdAt, appUrl }) {
+  const subject = `Bank transfer to confirm: ${amountLabel} from ${payerName}`;
+  const when = String(createdAt || '').slice(0, 10);
+  const rows = [
+    ['Payer', payerName],
+    ['Feature', featureLabel],
+    ['Amount', amountLabel],
+    ['Reference', transferRef],
+    ['Chart', chartKey],
+    ['Filed', when],
+  ].filter(([, value]) => value);
+
+  const body = `
+    <div style="font-family:Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:${MUTED};margin-bottom:10px">A bank transfer claim is waiting</div>
+    <div style="font-family:Georgia,serif;font-size:26px;line-height:1.2;color:${INK}">${esc(amountLabel)} from ${esc(payerName)}</div>
+    <p style="margin:10px 0 20px;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.7;color:${MUTED}">
+      Somebody says they sent ${esc(amountLabel)} for ${esc(featureLabel)}. Check the reference against your bank statement before you approve it.
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #241f31;border-radius:10px">
+      ${rows.map(([key, value]) => `<tr>
+        <td style="padding:8px 14px;width:34%;border-bottom:1px solid #1c1827;font-family:Helvetica,Arial,sans-serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:${MUTED}">${esc(key)}</td>
+        <td style="padding:8px 14px;border-bottom:1px solid #1c1827;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:${INK};overflow-wrap:anywhere">${esc(value)}</td>
+      </tr>`).join('')}
+    </table>
+    ${note ? `<p style="margin:18px 0 0;font-family:Georgia,serif;font-size:15px;line-height:1.6;color:${INK}">${esc(note)}</p>` : ''}
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td style="border-radius:8px;background:${GOLD}">
+      <a href="${esc(appUrl)}" style="display:inline-block;padding:11px 20px;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.06em;color:#17120a;text-decoration:none">Open the owner menu</a>
+    </td></tr></table>`;
+
+  const text = [
+    `${amountLabel} from ${payerName}`,
+    `Feature: ${featureLabel}`,
+    `Reference: ${transferRef}`,
+    chartKey ? `Chart: ${chartKey}` : '',
+    when ? `Filed: ${when}` : '',
+    note ? `Note: ${note}` : '',
+    '',
+    `Check it against your bank statement, then approve it from ${appUrl}`,
+  ].filter((line) => line !== '').join('\n');
+
+  return {
+    subject,
+    html: shell({
+      preheader: `Confirm ${amountLabel} from ${payerName} against your statement.`,
+      body,
+      footer: 'A buyer filed a bank transfer claim on Astraea. Approve or decline it from the owner menu.',
+    }),
+    text,
   };
 }
 

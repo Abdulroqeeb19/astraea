@@ -50,6 +50,7 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `DIGEST_TOKEN` | _(empty)_ | Bearer secret for `POST /api/digest`. While it is empty that route is closed. |
 | `PAYSTACK_SECRET_KEY` | _(empty)_ | Paystack secret. Without it the paid views offer no checkout. Card, bank transfer and USSD are opened by default; narrow them with `PAYSTACK_CHANNELS`. |
 | `OWNER_SUBS` | _(empty)_ | Comma-separated Freebuff account ids (`sub`) that own every feature and may approve bank transfers. |
+| `OWNER_EMAIL` | _(empty)_ | Where the owner is mailed when a bank transfer claim is filed. Needs `RESEND_API_KEY`; several addresses can be comma-separated. |
 | `BANK_NAME`, `BANK_ACCOUNT_NAME`, `BANK_ACCOUNT_NUMBER` | _(empty)_ | The deployment's own African bank account. Set all three to offer direct bank transfer on the paywall; `BANK_TRANSFER_NOTE` adds a line of payment instructions. |
 | `PRICE_ANALYSIS`, `PRICE_VOCATION`, `PRICE_ELECTION` | built-in prices | One-time prices in kobo (NGN minor units). |
 | `OPENAI_API_KEY` | _(empty)_ | Freebuff API key ([freebuff.com/account/api](https://freebuff.com/account/api)) for the assistant. Without it the Ask button says the assistant is not switched on. |

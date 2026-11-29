@@ -8,6 +8,7 @@ import { FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
 import { isOwner } from '../worker/entitlements.js';
 import { paystackSignature, validWebhook } from '../worker/paystack.js';
 import { bankDetails, cleanPayerName, cleanTransferRef } from '../worker/transfers.js';
+import { claimEmail } from '../worker/templates.js';
 import { chartKey, validChartKey } from '../src/lib/chart-key.js';
 
 const PROFILE = { date: '1990-06-15', time: '14:32', lat: 40.7128, lon: -74.006, houseSystem: 'placidus' };
@@ -79,6 +80,20 @@ test('bank details are only offered when bank, name and a real number are set', 
     bank: 'GTBank', name: 'Astraea Ltd', number: '0123456789',
     note: 'Use your name as narration',
   });
+});
+
+test('the owner alert names the payer, the amount and the reference', () => {
+  const mail = claimEmail({
+    payerName: 'Ada Obi', featureLabel: 'Detailed analysis', amountLabel: 'NGN 6,500',
+    transferRef: 'TRX-9001', chartKey: '1990-06-15|14:32|40.713|-74.006|placidus',
+    note: 'Paid from GTB', createdAt: '2026-11-29T07:00:00.000Z', appUrl: 'https://astraea.test',
+  });
+  assert.match(mail.subject, /NGN 6,500 from Ada Obi/);
+  assert.match(mail.text, /Reference: TRX-9001/);
+  assert.match(mail.text, /Paid from GTB/);
+  assert.match(mail.text, /astraea\.test/);
+  assert.match(mail.html, /TRX-9001/);
+  assert.doesNotMatch(mail.html, /Unsubscribe/, 'an owner alert is not the daily digest');
 });
 
 test('a webhook signature is only accepted when it is HMAC-SHA512 of the body', async () => {
