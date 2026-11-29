@@ -24,7 +24,7 @@ function row(item) {
   return `
     <div class="claim" data-blocked="${esc(item.ip)}">
       <div class="claim-top">
-        <span class="claim-name mono">${esc(item.ip)}</span>
+        <span class="claim-name claim-ip">${esc(item.ip)}</span>
         <span class="claim-amount">${esc(left(item.blockedUntil))}</span>
       </div>
       <div class="claim-meta">

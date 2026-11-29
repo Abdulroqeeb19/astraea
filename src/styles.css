@@ -1334,6 +1334,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 .claim-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .claim-name { font-family: var(--serif); font-size: 19px; }
 .claim-amount { margin-left: auto; font-size: 13px; color: var(--gold-soft); }
+.claim-ip { font-family: ui-monospace, monospace; font-size: 15.5px; letter-spacing: .01em; overflow-wrap: anywhere; }
 .claim-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
 .claim-meta b { color: var(--ivory); font-weight: 500; }
 .claim-note { font-size: 12px; color: #cfc9bf; line-height: 1.6; }
