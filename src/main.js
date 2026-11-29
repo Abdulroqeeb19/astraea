@@ -20,10 +20,11 @@ import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } fr
 import { buildPlaybook } from './lib/playbook.js';
 import { downloadPlaybookPdf } from './lib/playbook-pdf.js';
 import {
-  accountSlot, paywall, settleReturn, loadEntitlements, unlocked, wirePaywall,
+  accountSlot, paywall, settleReturn, loadEntitlements, unlocked, wirePaywall, current as entitlementsNow,
 } from './lib/entitlements.js';
 import { chartKey } from './lib/chart-key.js';
 import { openTransferQueue } from './lib/transfers.js';
+import { mountAssistant } from './lib/assistant.js';
 
 /* ------------------------------------------------------------------ */
 /* state                                                               */
@@ -1544,6 +1545,46 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ------------------------------------------------------------------ */
+/* assistant context                                                   */
+/* ------------------------------------------------------------------ */
+/* Only the astrological facts, never the visitor's name, email or saved
+   profile: the assistant needs the chart, not the person. */
+function assistantContext() {
+  const out = { view: state.view, today: new Date().toISOString().slice(0, 10) };
+  const natal = state.natal;
+  if (!natal) return out;
+
+  const find = (body) => natal.placements.find((p) => p.body === body);
+  const sun = find('Sun');
+  const moon = find('Moon');
+  if (sun) { out.sun = SIGNS[sun.sign].name; out.sunHouse = natal.approx ? null : sun.house; }
+  if (moon) { out.moon = SIGNS[moon.sign].name; out.moonHouse = natal.approx ? null : moon.house; }
+  if (Number.isFinite(natal.asc)) out.rising = SIGNS[Math.floor(natal.asc / 30)].name;
+  if (natal.chartRuler) out.ruler = natal.chartRuler;
+  if (natal.balance) { out.element = natal.balance.dominantElement; out.modality = natal.balance.dominantModality; }
+  out.approx = !!natal.approx;
+
+  const sky = state.sky;
+  if (sky) {
+    out.moonSignNow = SIGNS[sky.moonSign]?.name;
+    out.moonPhase = sky.phase?.name;
+    out.retro = (sky.retro || []).join(', ');
+    try {
+      const day = sky.day;
+      if (day) { out.todayScore = day.score; out.todayColour = day.color; out.todayLabel = day.label; }
+    } catch { /* the day pass is optional context */ }
+  }
+
+  const ent = entitlementsNow();
+  if (ent) {
+    out.signedIn = !!ent.signedIn;
+    out.owner = !!ent.owner;
+    out.unlocked = (ent.unlocks || []).map((u) => u.feature);
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
 /* boot                                                                */
 /* ------------------------------------------------------------------ */
 /* A shared chart wins over the dashboard hash and over the saved profile: the
@@ -1575,3 +1616,5 @@ loadEntitlements().then(() => {
 settleReturn().then((paid) => {
   if (paid) render({ scroll: false });
 });
+/* Outside the app shell: a recast or a tab change must not close the chat. */
+mountAssistant(assistantContext);

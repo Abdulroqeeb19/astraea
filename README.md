@@ -52,6 +52,8 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `OWNER_SUBS` | _(empty)_ | Comma-separated Freebuff account ids (`sub`) that own every feature and may approve bank transfers. |
 | `BANK_NAME`, `BANK_ACCOUNT_NAME`, `BANK_ACCOUNT_NUMBER` | _(empty)_ | The deployment's own African bank account. Set all three to offer direct bank transfer on the paywall; `BANK_TRANSFER_NOTE` adds a line of payment instructions. |
 | `PRICE_ANALYSIS`, `PRICE_VOCATION`, `PRICE_ELECTION` | built-in prices | One-time prices in kobo (NGN minor units). |
+| `OPENAI_API_KEY` | _(empty)_ | Freebuff API key ([freebuff.com/account/api](https://freebuff.com/account/api)) for the assistant. Without it the Ask button says the assistant is not switched on. |
+| `ASSISTANT_MODEL` | `deepseek-v4.1-flash` | Model for the assistant, limited to the allowlist in `worker/assistant.js`. |
 
 ## Accuracy harness
 

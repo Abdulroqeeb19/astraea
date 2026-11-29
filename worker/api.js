@@ -17,6 +17,7 @@ import { validChartKey } from '../src/lib/chart-key.js';
 import { isOwner, openEntitlements } from './entitlements.js';
 import { initializePayment, verifyPayment, validWebhook } from './paystack.js';
 import { bankDetails, cleanNote, cleanPayerName, cleanTransferRef, openTransfers } from './transfers.js';
+import { askAssistant, cleanQuestion } from './assistant.js';
 
 const MAX_BODY = 16384;
 
@@ -358,6 +359,45 @@ async function decideTransfer(request, env, ctx) {
   return json({ ok: true, status: decision, pending: await store.queue() });
 }
 
+/* ------------------------------------------------------------------ */
+/* the assistant                                                       */
+/* ------------------------------------------------------------------ */
+/* Answers cost the owner money, so this route is same-origin and capped per
+   client. The counters live in one isolate and are a speed bump, not a quota. */
+const askHits = new Map();
+function assistantLimited(ip) {
+  const now = Date.now();
+  const list = (askHits.get(ip) || []).filter((t) => now - t < 3600000);
+  if (list.length >= 25) { askHits.set(ip, list); return true; }
+  list.push(now);
+  askHits.set(ip, list);
+  return false;
+}
+
+async function assistant(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  if (!env.OPENAI_API_KEY) {
+    return json({ ok: false, error: 'The assistant is not switched on yet.' }, 503);
+  }
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  if (assistantLimited(ip)) {
+    return json({ ok: false, error: 'That is a lot of questions at once. Try again in a little while.' }, 429);
+  }
+
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const question = cleanQuestion(body.question);
+  if (!question) return json({ ok: false, error: 'Ask a short question, up to 700 characters.' }, 400);
+
+  try {
+    const reply = await askAssistant(env, { question, history: body.history, context: body.context });
+    return json({ ok: true, reply });
+  } catch (err) {
+    console.error('assistant failed', err.message);
+    return json({ ok: false, error: 'The assistant could not answer just now. Try again in a moment.' }, 502);
+  }
+}
+
 async function digest(request, env, url) {
   const secret = env.DIGEST_TOKEN;
   if (!secret) return json({ ok: false, error: 'No DIGEST_TOKEN is set, so this route is closed.' }, 503);
@@ -410,6 +450,7 @@ export async function handleApi(request, env, url, ctx = {}) {
         payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
         owner: env.OWNER_SUBS ? 'configured' : 'unset',
         bank: bankDetails(env) ? 'open' : 'unset',
+        assistant: env.OPENAI_API_KEY ? 'ready' : 'unset',
       });
     }
     if (path === '/api/entitlements') {
@@ -427,6 +468,10 @@ export async function handleApi(request, env, url, ctx = {}) {
     if (path === '/api/paystack/webhook') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await paystackWebhook(request, env);
+    }
+    if (path === '/api/assistant') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await assistant(request, env, context);
     }
     if (path === '/api/transfers') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
