@@ -1084,7 +1084,7 @@ function openBirthModal() {
   const root = document.getElementById('modal-root');
   root.innerHTML = `
   <div class="modal-back" data-close-modal>
-    <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal">
       <p class="eyebrow">Birth data</p>
       <h2 style="margin-bottom:6px">The exact moment matters</h2>
       <p class="small muted" style="margin-bottom:20px">Time and place set the Ascendant, the Midheaven and the house cusps. Without them, the wheel is only approximate.</p>
@@ -1498,7 +1498,13 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.dataset.openBirth !== undefined) { openBirthModal(); return; }
-  if (t.hasAttribute('data-close-modal')) { closeModal(); return; }
+  if (t.hasAttribute('data-close-modal')) {
+    // The backdrop closes on a click; a click inside the dialog does not,
+    // unless it landed on a close control such as Cancel.
+    if (t.classList.contains('modal-back') && e.target.closest('.modal')) return;
+    closeModal();
+    return;
+  }
   if (t.dataset.filter) { state.eventFilter = t.dataset.filter; render({ scroll: false }); return; }
   if (t.dataset.iso) {
     state.selectedIso = t.dataset.iso;

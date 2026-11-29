@@ -1343,6 +1343,9 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 
 /* ---------------- assistant ---------------- */
 .ai { position: fixed; right: 22px; bottom: 22px; z-index: 95; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+/* The dock sits above the modal layer, so on a phone it covers the modal's own
+   actions. Let the dialog own the screen while it is open. */
+body:has(.modal-back) .ai { display: none; }
 .ai-fab {
   display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
   border-radius: 999px; border: 1px solid rgba(201,168,106,.45);
