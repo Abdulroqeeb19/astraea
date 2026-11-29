@@ -17,6 +17,8 @@ import {
 import { shareUrl, profileFromHash } from './lib/share.js';
 import { subscribeCard, wireSubscribe, gateSubscribe } from './ui/subscribe.js';
 import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } from './ui/journal.js';
+import { buildPlaybook } from './lib/playbook.js';
+import { downloadPlaybookPdf } from './lib/playbook-pdf.js';
 
 /* ------------------------------------------------------------------ */
 /* state                                                               */
@@ -752,67 +754,49 @@ function renderEvents() {
 /* playbook                                                            */
 /* ------------------------------------------------------------------ */
 function renderPlaybook() {
-  const natal = state.natal;
-  const sky = state.sky;
-  const rules = [];
-  const asc = SIGNS[Math.floor(natal.asc / 30)];
-  const sun = natal.placements.find((p) => p.body === 'Sun');
-  const saturn = natal.placements.find((p) => p.body === 'Saturn');
-  const chiron = natal.placements.find((p) => p.body === 'Chiron');
-  const lilith = natal.placements.find((p) => p.body === 'Lilith');
-  rules.push(`Your ${asc.name} Ascendant means you are met first as ${asc.keyword}. Lead with it, then let the ${SIGNS[sun.sign].name} Sun do the deeper work.`);
-  rules.push(`Saturn in ${SIGNS[saturn.sign].name}, ${ordinal(saturn.house)} house: the lesson is ${SIGNS[saturn.sign].keyword} inside ${HOUSES[saturn.house - 1].theme}. Say no to one thing there every week.`);
-  rules.push(`Chiron in ${SIGNS[chiron.sign].name}: the wound runs through ${SIGNS[chiron.sign].keyword}. Do not perform healed; teach from the scar instead.`);
-  rules.push(`Lilith in ${SIGNS[lilith.sign].name}, ${ordinal(lilith.house)} house: your refusal lives here. When you feel shame about ${SIGNS[lilith.sign].keyword}, check whose rule you swallowed.`);
-  rules.push(`Dominant element ${natal.balance.dominantElement}, dominant mode ${natal.balance.dominantModality} - ${MODALITY_TEXT[natal.balance.dominantModality]}.`);
+  const { rules, placements, aspects } = buildPlaybook(state.natal, state.sky);
 
-  const cards = natal.placements.map((p) => {
-    const r = placementReading(p.body, p.sign, p.house);
-    const dig = dignityOf(p.body, p.sign);
-    const nowHits = sky.hits.filter((h) => h.natalPoint === p.body);
-    return `<div class="pb-card">
+  const cards = placements.map((p) => `<div class="pb-card">
       <div class="top">
-        <div class="g">${PLANETS[p.body].glyph}</div>
+        <div class="g">${p.glyph}</div>
         <div>
-          <div class="nm">${esc(bodyName(p.body))} in ${SIGNS[p.sign].name}</div>
-          <div class="pos">${degOf(p.lon)} | ${ordinal(p.house)} house${dig ? ` | ${dig}` : ''}${p.retro ? ' | retrograde at birth' : ''}</div>
+          <div class="nm">${esc(p.name)} in ${p.signName}</div>
+          <div class="pos">${p.pos}</div>
         </div>
       </div>
-      <div class="read">${r.line} ${r.detail}${p.body === 'Fortune' ? ` Cast for a ${natal.dayChart ? 'day' : 'night'} chart${natal.dayChart ? ' (Ascendant + Moon - Sun)' : ' (Ascendant + Sun - Moon)'}.` : ''}</div>
-      <div class="line">${PLANETS[p.body].gift}${PLANETS[p.body].retrograde && p.retro ? ` Retrograded at birth: ${PLANETS[p.body].retrograde}` : ''}</div>
-      ${nowHits.length ? `<div class="personal" style="margin-top:0">
-        ${nowHits.map((h) => `<span class="chip gold">now: ${h.transit} ${h.aspect.name.toLowerCase()}</span>`).join('')}
+      <div class="read">${p.reading}</div>
+      <div class="line">${p.gift}</div>
+      ${p.now.length ? `<div class="personal" style="margin-top:0">
+        ${p.now.map((n) => `<span class="chip gold">now: ${esc(n)}</span>`).join('')}
       </div>` : ''}
       <div class="pb-mini">
-        <div class="do"><div class="h">Do</div><ul>${r.do.slice(0, 3).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
-        <div class="dont"><div class="h">Don\'t</div><ul>${r.dont.slice(0, 3).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+        <div class="do"><div class="h">Do</div><ul>${p.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+        <div class="dont"><div class="h">Don\'t</div><ul>${p.dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
       </div>
-    </div>`;
-  }).join('');
+    </div>`).join('');
 
-  const aspects = natal.aspects
-    .filter((a) => ['conjunction', 'opposition', 'trine', 'square', 'sextile'].includes(a.key))
-    .slice(0, 12)
-    .map((a) => {
-      const r = aspectReading(a.a, a.b, a);
-      return `<div class="pb-card">
+  const aspectCards = aspects.map((a) => `<div class="pb-card">
         <div class="top">
           <div class="g" style="color:${a.color}">${a.glyph}</div>
-          <div><div class="nm">${esc(bodyName(a.a))} ${a.name.toLowerCase()} ${esc(bodyName(a.b))}</div>
-          <div class="pos">${a.orb.toFixed(1)}° orb | ${a.exactness > 0.7 ? 'exact' : a.exactness > 0.4 ? 'strong' : 'wide'}</div></div>
+          <div><div class="nm">${esc(a.name)}</div>
+          <div class="pos">${a.orb}</div></div>
         </div>
-        <div class="read">${esc(r.line)} <span class="muted">Gift: ${esc(r.gift)}. Cost: ${esc(r.friction)}.</span></div>
+        <div class="read">${esc(a.line)} <span class="muted">Gift: ${esc(a.gift)}. Cost: ${esc(a.friction)}.</span></div>
         <div class="pb-mini">
-          <div class="do"><div class="h">Do</div><ul><li>${esc(ASPECT_MEANING[a.key].do)}</li></ul></div>
-          <div class="dont"><div class="h">Don\'t</div><ul><li>${esc(ASPECT_MEANING[a.key].dont)}</li></ul></div>
+          <div class="do"><div class="h">Do</div><ul><li>${esc(a.do)}</li></ul></div>
+          <div class="dont"><div class="h">Don\'t</div><ul><li>${esc(a.dont)}</li></ul></div>
         </div>
-      </div>`;
-    }).join('');
+      </div>`).join('');
 
   return `
     <p class="eyebrow">Cosmic playbook</p>
     <h1 style="margin-bottom:8px">Your operating manual</h1>
-    <p class="muted" style="max-width:720px;margin-bottom:22px">Every placement and every alignment in your chart, with what to do and what to leave alone while it is being triggered.</p>
+    <p class="muted" style="max-width:720px;margin-bottom:16px">Every placement and every alignment in your chart, with what to do and what to leave alone while it is being triggered.</p>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:22px">
+      <button type="button" class="btn primary" data-playbook-pdf>Download PDF</button>
+      <span class="small muted">A4, ready to send to a client.</span>
+    </div>
 
     <div class="card" style="margin-bottom:22px">
       <div class="card-head"><div class="card-title">Five rules that hold<small>derived from the chart, not the newspaper</small></div></div>
@@ -825,7 +809,7 @@ function renderPlaybook() {
     <div class="pb-grid" style="margin-bottom:34px">${cards}</div>
 
     <h2 style="margin-bottom:14px">Your aspects</h2>
-    <div class="pb-grid">${aspects}</div>`;
+    <div class="pb-grid">${aspectCards}</div>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1340,6 +1324,26 @@ function render({ scroll = true } = {}) {
   if (journalCardEl) wireJournal(journalCardEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
   const journalViewEl = app.querySelector('#journal-view');
   if (journalViewEl) wireJournalView(journalViewEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
+  const pdfBtn = app.querySelector('[data-playbook-pdf]');
+  if (pdfBtn) pdfBtn.addEventListener('click', async () => {
+    const label = pdfBtn.textContent;
+    pdfBtn.disabled = true;
+    pdfBtn.textContent = 'Building PDF...';
+    try {
+      await downloadPlaybookPdf({
+        profile: state.profile,
+        born: prettyBirth(state.profile),
+        data: buildPlaybook(state.natal, state.sky),
+        generated: new Date().toISOString().slice(0, 10),
+      });
+    } catch (err) {
+      console.error('Playbook PDF failed', err);
+      window.alert('The PDF could not be built in this browser.');
+    } finally {
+      pdfBtn.disabled = false;
+      pdfBtn.textContent = label;
+    }
+  });
   window.scrollTo(0, scroll ? 0 : y);
   measureTopbar();
 }

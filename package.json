@@ -25,6 +25,7 @@
   "type": "module",
   "dependencies": {
     "astronomy-engine": "^2.1.19",
+    "jspdf": "^2.5.2",
     "vite": "^6.4.6"
   },
   "devDependencies": {
