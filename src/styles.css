@@ -454,7 +454,12 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
   font-family: var(--sans); font-size: 13px; outline: none;
 }
 .field input:focus, .field select:focus { border-color: var(--gold-dim); background: rgba(201,168,106,.06); }
-.field .hint { font-size: 10.5px; color: var(--muted-2); }
+/* The electional form styles every direct span child of .field as a label, so
+   a hint span inherits uppercase and wide tracking unless it says otherwise. */
+.field .hint {
+  font-size: 10.5px; color: var(--muted-2);
+  text-transform: none; letter-spacing: .02em; line-height: 1.55;
+}
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
 
