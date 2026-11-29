@@ -17,7 +17,9 @@ import { validChartKey } from '../src/lib/chart-key.js';
 import { isOwner, openEntitlements } from './entitlements.js';
 import { initializePayment, verifyPayment, validWebhook } from './paystack.js';
 import { bankDetails, cleanNote, cleanPayerName, cleanTransferRef, openTransfers } from './transfers.js';
-import { askAssistant, cleanQuestion } from './assistant.js';
+import {
+  askAssistant, assistantDailyLimit, budgetDay, cleanQuestion, refundBudgetToken, takeBudgetToken,
+} from './assistant.js';
 
 const MAX_BODY = 16384;
 
@@ -428,11 +430,33 @@ async function assistant(request, env, ctx) {
   const question = cleanQuestion(body.question);
   if (!question) return json({ ok: false, error: 'Ask a short question, up to 700 characters.' }, 400);
 
+  /* The per-visitor limit above lives in one isolate. This one is shared and
+     durable, so a crowd with fresh IPs still cannot spend past the day's cap. */
+  if (!env.DB) {
+    return json({ ok: false, error: 'The assistant has no budget store on this deployment.' }, 503);
+  }
+  const day = budgetDay();
+  const limit = assistantDailyLimit(env);
+  let budget;
+  try {
+    budget = await takeBudgetToken(env.DB, day, limit);
+  } catch (err) {
+    console.error('assistant budget failed', err.message);
+    return json({ ok: false, error: 'The assistant cannot check its budget just now.' }, 503);
+  }
+  if (!budget.allowed) {
+    return json({
+      ok: false,
+      error: 'The assistant has answered as many questions as it can today. Try again tomorrow.',
+    }, 429);
+  }
+
   try {
     const reply = await askAssistant(env, { question, history: body.history, context: body.context });
     return json({ ok: true, reply });
   } catch (err) {
     console.error('assistant failed', err.message);
+    await refundBudgetToken(env.DB, day).catch(() => {});
     return json({ ok: false, error: 'The assistant could not answer just now. Try again in a moment.' }, 502);
   }
 }

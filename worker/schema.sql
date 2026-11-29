@@ -45,6 +45,14 @@ CREATE TABLE IF NOT EXISTS bank_transfers (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS bank_transfers_ref ON bank_transfers (transfer_ref);
 
+-- One row per UTC day for the assistant's shared spend cap, so a crowd of new
+-- clients still cannot spend past the day's allowance.
+CREATE TABLE IF NOT EXISTS assistant_usage (
+  day TEXT PRIMARY KEY,
+  used INTEGER NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 -- Every Paystack reference seen, so a replayed webhook cannot double-grant.
 CREATE TABLE IF NOT EXISTS paystack_orders (
   reference TEXT PRIMARY KEY,

@@ -18,6 +18,53 @@ const MODELS = new Set([
   'gpt-5.1',
 ]);
 
+/** Answers allowed across every visitor in one UTC day, unless the deployment says otherwise. */
+export const DEFAULT_DAILY_LIMIT = 200;
+
+export function assistantDailyLimit(env) {
+  const wanted = Number(env.ASSISTANT_DAILY_LIMIT);
+  return Number.isFinite(wanted) && wanted > 0 ? Math.floor(wanted) : DEFAULT_DAILY_LIMIT;
+}
+
+/** The budget rolls over at midnight UTC, not at the deployment's local midnight. */
+export function budgetDay(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
+
+const budgetSchema = new WeakMap();
+
+/**
+ * Count one answer against today's shared budget, atomically.
+ *
+ * The increment happens before the model is called, so two visitors asking at
+ * the same instant cannot both slip under the last token. A refusal still
+ * increments the counter, which only makes the cap stricter, never looser.
+ */
+export async function takeBudgetToken(db, day, limit) {
+  if (!db) throw new Error('no budget store');
+  if (!budgetSchema.has(db)) {
+    budgetSchema.set(db, db.prepare(
+      'CREATE TABLE IF NOT EXISTS assistant_usage (day TEXT PRIMARY KEY, used INTEGER NOT NULL, updated_at TEXT NOT NULL)',
+    ).run());
+  }
+  await budgetSchema.get(db);
+
+  const row = await db.prepare(
+    `INSERT INTO assistant_usage (day, used, updated_at) VALUES (?, 1, ?)
+     ON CONFLICT(day) DO UPDATE SET used = used + 1, updated_at = excluded.updated_at
+     RETURNING used`,
+  ).bind(day, new Date().toISOString()).first();
+  const used = Number(row?.used) || 1;
+  return { used, limit, allowed: used <= limit };
+}
+
+/** Give a token back when the model itself failed: an outage must not eat the day. */
+export async function refundBudgetToken(db, day) {
+  if (!db) return;
+  await db.prepare('UPDATE assistant_usage SET used = used - 1 WHERE day = ? AND used > 0')
+    .bind(day).run();
+}
+
 export function assistantModel(env) {
   const wanted = String(env.ASSISTANT_MODEL || '').trim();
   return MODELS.has(wanted) ? wanted : DEFAULT_MODEL;

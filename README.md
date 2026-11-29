@@ -55,6 +55,7 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `PRICE_ANALYSIS`, `PRICE_VOCATION`, `PRICE_ELECTION` | built-in prices | One-time prices in kobo (NGN minor units). |
 | `OPENAI_API_KEY` | _(empty)_ | Freebuff API key ([freebuff.com/account/api](https://freebuff.com/account/api)) for the assistant. Without it the Ask button says the assistant is not switched on. |
 | `ASSISTANT_MODEL` | `deepseek-v4.1-flash` | Model for the assistant, limited to the allowlist in `worker/assistant.js`. |
+| `ASSISTANT_DAILY_LIMIT` | `200` | Answers per UTC day across every visitor, counted in D1. The per-visitor limit (25 an hour) still applies; this is the backstop that survives a crowd with fresh IPs. |
 
 ## Accuracy harness
 
