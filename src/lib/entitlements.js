@@ -1,0 +1,187 @@
+/**
+ * What this visitor has unlocked.
+ *
+ * The server is the authority: this module only asks it, shows the answer, and
+ * sends the browser to Paystack when a feature is bought. The owner allowlist
+ * and the paid features are decided in the Worker, never here.
+ */
+import { FEATURES, formatPrice } from './pricing.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let snapshot = null;
+let inflight = null;
+
+const COPY = {
+  analysis: {
+    title: 'The chart underneath the chart',
+    intro: 'What actually runs this chart: dominance, every placement in ten dimensions, all twelve houses, and the full dignity table.',
+  },
+  vocation: {
+    title: 'Money and work',
+    intro: 'Financial astrology, career intelligence and business timing, read from this chart against the current sky.',
+  },
+  election: {
+    title: 'Find the date',
+    intro: 'Search a date range for the moments that actually support what you are starting, and see why each one scored.',
+  },
+};
+
+export function current() {
+  return snapshot;
+}
+
+export function unlocked(feature, key) {
+  const s = snapshot;
+  if (!s) return false;
+  if (s.owner) return true;
+  return (s.unlocks || []).some((u) => u.feature === feature && u.chartKey === key);
+}
+
+export async function loadEntitlements(force = false) {
+  if (snapshot && !force) return snapshot;
+  if (inflight) return inflight;
+  inflight = fetch('/api/entitlements', { headers: { accept: 'application/json' } })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (data && data.ok) snapshot = data;
+      return snapshot;
+    })
+    .catch(() => snapshot)
+    .finally(() => { inflight = null; });
+  return inflight;
+}
+
+function signInHref() {
+  const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  return `/auth/freebuff/signin?returnTo=${encodeURIComponent(here || '/')}`;
+}
+
+/** The header's account control. */
+export function accountSlot() {
+  const s = snapshot;
+  if (!s) return '<span class="acct-loading" aria-hidden="true"></span>';
+  if (!s.signedIn) {
+    return `<a class="btn ghost sm acct-signin" href="${signInHref()}">Sign in</a>`;
+  }
+  const name = s.user?.name || s.user?.email || 'Account';
+  return `<details class="acct">
+    <summary>
+      <span class="acct-name">${esc(name)}</span>
+      ${s.owner ? '<span class="chip gold acct-owner">Owner</span>' : ''}
+    </summary>
+    <div class="acct-menu">
+      <p class="tiny muted">Signed in with Freebuff</p>
+      ${s.user?.sub ? `<code class="acct-id" title="Your account id">${esc(s.user.sub)}</code>` : ''}
+      <form method="post" action="/auth/freebuff/signout">
+        <button type="submit" class="linkish">Sign out</button>
+      </form>
+    </div>
+  </details>`;
+}
+
+/** The page shown in place of a paid view that this visitor has not bought. */
+export function paywall(feature, key) {
+  const f = FEATURES[feature];
+  const copy = COPY[feature];
+  const s = snapshot;
+  const price = s?.prices?.[feature];
+  const label = price?.label || formatPrice(f.amount);
+
+  let action = '<span class="spinner"></span>';
+  if (s) {
+    if (!s.signedIn) {
+      action = `<a class="btn primary" href="${signInHref()}">Sign in to unlock</a>`;
+    } else if (s.payments !== 'paystack') {
+      action = '<button class="btn primary" type="button" disabled>Checkout is not configured</button>';
+    } else {
+      action = `<button class="btn primary" type="button" data-unlock="${feature}">Unlock for ${esc(label)}</button>`;
+    }
+  }
+
+  return `
+    <div class="paywall">
+      <p class="eyebrow">One-time unlock</p>
+      <h1 style="margin-bottom:8px">${esc(copy.title)}</h1>
+      <p class="muted" style="max-width:720px;margin-bottom:22px">${esc(copy.intro)}</p>
+      <div class="card paywall-card">
+        <div class="paywall-price">
+          <span>${esc(label)}</span>
+          <small>one time</small>
+        </div>
+        <ul class="paywall-list">
+          <li>${esc(f.takes)}</li>
+          <li>Unlocked on your Freebuff account, on any device.</li>
+          <li>No subscription and no renewal.</li>
+        </ul>
+        ${action}
+        <p class="subscribe-status" data-paywall-status role="status" aria-live="polite"></p>
+        <input type="hidden" data-chart-key value="${esc(key || '')}" />
+        <p class="tiny muted">Card, bank transfer and USSD open in Paystack's secure checkout. Only the payment is shared with Paystack.</p>
+      </div>
+    </div>`;
+}
+
+export function wirePaywall(root, key, rerender) {
+  const btn = root.querySelector('[data-unlock]');
+  if (!btn) return;
+  const status = root.querySelector('[data-paywall-status]');
+  const chartKey = key || root.querySelector('[data-chart-key]')?.value || '';
+
+  btn.addEventListener('click', async () => {
+    const feature = btn.dataset.unlock;
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Opening checkout...';
+    if (status) { status.textContent = ''; status.className = 'subscribe-status'; }
+    try {
+      const res = await fetch('/api/paystack/initialize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feature, chartKey }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Checkout could not be opened.');
+      if (data.already) {
+        await loadEntitlements(true);
+        rerender();
+        return;
+      }
+      if (!data.authorizationUrl) throw new Error('Checkout did not return a payment page.');
+      window.location.assign(data.authorizationUrl);
+    } catch (err) {
+      if (status) { status.textContent = err.message; status.className = 'subscribe-status err'; }
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  });
+}
+
+/**
+ * Paystack returns to `/?paid=1&reference=...`. Ask the server to verify it,
+ * then strip the payment parameters so a refresh cannot submit them again.
+ */
+export async function settleReturn() {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  const reference = params.get('reference') || params.get('trxref');
+  if (!reference) return false;
+
+  let ok = false;
+  try {
+    const res = await fetch('/api/paystack/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reference }),
+    });
+    ok = res.ok;
+  } catch { /* the webhook is the backstop */ }
+
+  params.delete('reference');
+  params.delete('trxref');
+  params.delete('paid');
+  const query = params.toString();
+  window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+  await loadEntitlements(true);
+  return ok;
+}

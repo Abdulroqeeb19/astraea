@@ -40,8 +40,26 @@ export async function waitFor(check, { timeout = 20000, label = 'condition' } = 
 
 export function stubPlaces(results = [PARIS]) {
   global.fetch = async (url) => {
-    if (String(url).includes('geocoding-api.open-meteo.com')) {
+    const target = String(url);
+    if (target.includes('geocoding-api.open-meteo.com')) {
       return { ok: true, status: 200, json: async () => ({ results }) };
+    }
+    /* The app asks who is signed in and what they own on every boot. Tests
+       run as the owner so the gated views render their real engines. */
+    if (target.includes('/api/entitlements')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          signedIn: true,
+          user: { sub: 'test-owner', name: 'Test Owner', email: '' },
+          owner: true,
+          unlocks: [],
+          prices: {},
+          payments: 'paystack',
+        }),
+      };
     }
     throw new Error(`unexpected network call in a test: ${url}`);
   };

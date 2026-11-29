@@ -13,3 +13,27 @@ CREATE TABLE IF NOT EXISTS subscribers (
   last_sent TEXT
 );
 CREATE INDEX IF NOT EXISTS subscribers_confirm ON subscribers (confirm_token);
+
+-- One row per paid unlock, keyed to the signed-in Freebuff user (sub).
+CREATE TABLE IF NOT EXISTS chart_unlocks (
+  user_sub TEXT NOT NULL,
+  feature TEXT NOT NULL,
+  chart_key TEXT NOT NULL,
+  reference TEXT,
+  amount INTEGER,
+  currency TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_sub, feature, chart_key)
+);
+
+-- Every Paystack reference seen, so a replayed webhook cannot double-grant.
+CREATE TABLE IF NOT EXISTS paystack_orders (
+  reference TEXT PRIMARY KEY,
+  user_sub TEXT NOT NULL,
+  feature TEXT NOT NULL,
+  chart_key TEXT,
+  amount INTEGER NOT NULL,
+  currency TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);

@@ -1,0 +1,60 @@
+/**
+ * The money rules: what a feature costs, who counts as the owner, and whether
+ * a webhook signature is really Paystack's.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
+import { isOwner } from '../worker/entitlements.js';
+import { paystackSignature, validWebhook } from '../worker/paystack.js';
+import { chartKey, validChartKey } from '../src/lib/chart-key.js';
+
+const PROFILE = { date: '1990-06-15', time: '14:32', lat: 40.7128, lon: -74.006, houseSystem: 'placidus' };
+
+test('a chart key is stable, and every chart change makes a new one', () => {
+  const key = chartKey(PROFILE);
+  assert.equal(key, chartKey({ ...PROFILE }));
+  assert.notEqual(key, chartKey({ ...PROFILE, time: '14:33' }));
+  assert.notEqual(key, chartKey({ ...PROFILE, lat: 40.72 }));
+  assert.notEqual(key, chartKey({ ...PROFILE, houseSystem: 'whole' }));
+  assert.equal(validChartKey(key), true);
+  assert.equal(validChartKey('short'), false);
+  assert.equal(validChartKey('has spaces and slashes/'), false);
+});
+
+test('every paid feature has a positive price, and an override still counts', () => {
+  assert.deepEqual(FEATURE_KEYS.sort(), ['analysis', 'election', 'vocation']);
+  for (const key of FEATURE_KEYS) {
+    assert.ok(amountFor(key) > 0, `${key} has a price`);
+  }
+  assert.equal(amountFor('analysis', { PRICE_ANALYSIS: '123400' }), 123400);
+  assert.equal(amountFor('analysis', { PRICE_ANALYSIS: '-1' }), amountFor('analysis'));
+  assert.equal(amountFor('nope'), null);
+});
+
+test('prices render as whole naira', () => {
+  assert.equal(formatPrice(650000), 'NGN 6,500');
+  assert.equal(formatPrice(800000), 'NGN 8,000');
+});
+
+test('the owner is matched by exact sub, never by prefix or email', () => {
+  const env = { OWNER_SUBS: 'abc123, def456' };
+  assert.equal(isOwner(env, { sub: 'abc123' }), true);
+  assert.equal(isOwner(env, { sub: 'def456' }), true);
+  assert.equal(isOwner(env, { sub: 'abc' }), false);
+  assert.equal(isOwner(env, { sub: 'abc1234' }), false);
+  assert.equal(isOwner(env, { email: 'abc123' }), false);
+  assert.equal(isOwner({}, { sub: 'abc123' }), false);
+  assert.equal(isOwner(env, null), false);
+});
+
+test('a webhook signature is only accepted when it is HMAC-SHA512 of the body', async () => {
+  const secret = 'sk_test_example';
+  const body = JSON.stringify({ event: 'charge.success', data: { reference: 'r1' } });
+  const good = await paystackSignature(body, secret);
+  assert.equal(good.length, 128);
+  assert.equal(await validWebhook(body, good, secret), true);
+  assert.equal(await validWebhook(body, good, 'other-secret'), false);
+  assert.equal(await validWebhook(`${body} `, good, secret), false);
+  assert.equal(await validWebhook(body, '', secret), false);
+});

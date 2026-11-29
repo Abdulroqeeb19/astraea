@@ -120,7 +120,10 @@ test('health names the state of each dependency', async () => {
   try {
     const res = await call(h.env, '/api/health');
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { ok: true, db: 'd1', mail: 'resend', digest: 'closed' });
+    assert.deepEqual(await res.json(), {
+      ok: true, db: 'd1', mail: 'resend', digest: 'closed',
+      auth: 'unconfigured', payments: 'unconfigured', owner: 'unset',
+    });
   } finally { h.restore(); }
 });
 

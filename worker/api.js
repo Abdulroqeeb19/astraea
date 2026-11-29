@@ -12,6 +12,10 @@ import { confirmEmail, confirmPage, unsubscribePage, invalidPage, digestEmail } 
 import { computeDigest, decidingReason, runDigest } from './digest.js';
 import { openStore } from './store.js';
 import { sendMail } from './mail.js';
+import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
+import { validChartKey } from '../src/lib/chart-key.js';
+import { isOwner, openEntitlements } from './entitlements.js';
+import { initializePayment, verifyPayment, validWebhook } from './paystack.js';
 
 const MAX_BODY = 16384;
 
@@ -128,6 +132,139 @@ async function unsubscribe(env, url) {
   return htmlPage(unsubscribePage(appUrl));
 }
 
+/* ------------------------------------------------------------------ */
+/* accounts and one-time unlocks                                       */
+/* ------------------------------------------------------------------ */
+const userView = (u) => (u ? { sub: u.sub, name: u.name || '', email: u.email || '' } : null);
+
+const priceTable = (env) => Object.fromEntries(FEATURE_KEYS.map((k) => {
+  const amount = amountFor(k, env);
+  return [k, { amount, label: formatPrice(amount) }];
+}));
+
+async function entitlementState(request, env, ctx) {
+  const user = await ctx.user();
+  const owner = user ? isOwner(env, user) : false;
+  const unlocks = user && env.DB && !owner
+    ? await (await openEntitlements(env.DB)).listFor(user.sub)
+    : [];
+  return json({
+    ok: true,
+    signedIn: !!user,
+    user: userView(user),
+    owner,
+    unlocks,
+    prices: priceTable(env),
+    payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
+  });
+}
+
+async function initializeUnlock(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in to unlock a feature.' }, 401);
+
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const feature = String(body.feature || '');
+  if (!FEATURES[feature]) return json({ ok: false, error: 'Unknown feature.' }, 400);
+  const chartKey = String(body.chartKey || '');
+  if (!validChartKey(chartKey)) return json({ ok: false, error: 'Cast a chart first.' }, 400);
+
+  if (isOwner(env, user)) return json({ ok: true, already: true, owner: true });
+  if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
+  const store = await openEntitlements(env.DB);
+  if (await store.has(user.sub, feature, chartKey)) return json({ ok: true, already: true });
+
+  if (!env.PAYSTACK_SECRET_KEY) return json({ ok: false, error: 'Payments are not configured yet.' }, 503);
+  if (!user.email) {
+    return json({ ok: false, error: 'Your sign-in did not share an email, so a checkout cannot be opened.' }, 400);
+  }
+
+  try {
+    const payment = await initializePayment(env, {
+      email: user.email,
+      amount: amountFor(feature, env),
+      sub: user.sub,
+      feature,
+      chartKey,
+    });
+    return json({ ok: true, ...payment });
+  } catch (err) {
+    console.error('paystack initialize failed', err.message);
+    return json({ ok: false, error: 'The payment page could not be opened - try again.' }, 502);
+  }
+}
+
+async function verifyUnlock(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in to confirm a payment.' }, 401);
+
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const reference = String(body.reference || '');
+  if (!env.PAYSTACK_SECRET_KEY || !env.DB) {
+    return json({ ok: false, error: 'Payments are not configured yet.' }, 503);
+  }
+
+  let data;
+  try { data = await verifyPayment(env, reference); } catch (err) {
+    console.error('paystack verify failed', err.message);
+    return json({ ok: false, error: 'The payment could not be checked - try again.' }, 502);
+  }
+  if (!data || data.status !== 'success') {
+    return json({ ok: false, error: 'That payment is not complete yet.' }, 402);
+  }
+
+  const meta = data.metadata || {};
+  if (meta.sub !== user.sub) return json({ ok: false, error: 'That payment belongs to another account.' }, 403);
+  const feature = String(meta.feature || '');
+  if (!FEATURES[feature]) return json({ ok: false, error: 'That payment is for an unknown feature.' }, 400);
+  const chartKey = String(meta.chartKey || '');
+  if (!validChartKey(chartKey)) return json({ ok: false, error: 'That payment is not tied to a chart.' }, 400);
+
+  const amount = Number(data.amount) || 0;
+  if (amount < amountFor(feature, env)) {
+    return json({ ok: false, error: 'The amount paid does not match the price.' }, 400);
+  }
+
+  const store = await openEntitlements(env.DB);
+  const ref = data.reference || reference;
+  const currency = data.currency || 'NGN';
+  await store.recordPayment({ reference: ref, sub: user.sub, feature, chartKey, amount, currency, status: 'success' });
+  await store.grant(user.sub, feature, chartKey, { reference: ref, amount, currency });
+  return json({ ok: true, feature, chartKey, unlocks: await store.listFor(user.sub) });
+}
+
+async function paystackWebhook(request, env) {
+  if (!env.PAYSTACK_SECRET_KEY) return json({ ok: false, error: 'Payments are not configured.' }, 503);
+  const raw = await request.text();
+  const signature = request.headers.get('x-paystack-signature') || '';
+  if (!await validWebhook(raw, signature, env.PAYSTACK_SECRET_KEY)) {
+    return json({ ok: false, error: 'Bad signature.' }, 401);
+  }
+
+  let event;
+  try { event = JSON.parse(raw); } catch { return json({ ok: false, error: 'Malformed event.' }, 400); }
+
+  if (event?.event === 'charge.success' && event.data && env.DB) {
+    const d = event.data;
+    const meta = d.metadata || {};
+    const feature = String(meta.feature || '');
+    const sub = String(meta.sub || '');
+    const chartKey = String(meta.chartKey || '');
+    const amount = Number(d.amount) || 0;
+    if (sub && FEATURES[feature] && validChartKey(chartKey) && d.status === 'success' && amount >= amountFor(feature, env)) {
+      const store = await openEntitlements(env.DB);
+      const currency = d.currency || 'NGN';
+      await store.recordPayment({ reference: d.reference, sub, feature, chartKey, amount, currency, status: 'success' });
+      await store.grant(sub, feature, chartKey, { reference: d.reference, amount, currency });
+    }
+  }
+  return json({ ok: true });
+}
+
 async function digest(request, env, url) {
   const secret = env.DIGEST_TOKEN;
   if (!secret) return json({ ok: false, error: 'No DIGEST_TOKEN is set, so this route is closed.' }, 503);
@@ -163,8 +300,12 @@ async function digest(request, env, url) {
   return json({ ok: true, ...report });
 }
 
-export async function handleApi(request, env, url) {
+export async function handleApi(request, env, url, ctx = {}) {
   const path = url.pathname;
+  const context = {
+    user: ctx.user || (async () => null),
+    sameOrigin: ctx.sameOrigin || (() => false),
+  };
   try {
     if (path === '/api/health') {
       return json({
@@ -172,7 +313,26 @@ export async function handleApi(request, env, url) {
         db: env.DB ? 'd1' : 'missing',
         mail: env.RESEND_API_KEY ? 'resend' : 'unconfigured',
         digest: env.DIGEST_TOKEN ? 'open' : 'closed',
+        auth: env.FREEBUFF_CLIENT_ID ? 'freebuff' : 'unconfigured',
+        payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
+        owner: env.OWNER_SUBS ? 'configured' : 'unset',
       });
+    }
+    if (path === '/api/entitlements') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
+      return await entitlementState(request, env, context);
+    }
+    if (path === '/api/paystack/initialize') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await initializeUnlock(request, env, context);
+    }
+    if (path === '/api/paystack/verify') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await verifyUnlock(request, env, context);
+    }
+    if (path === '/api/paystack/webhook') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await paystackWebhook(request, env);
     }
     if (path === '/api/subscribe') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);

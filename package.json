@@ -24,6 +24,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@freebuff/auth": "^0.1.0",
     "astronomy-engine": "^2.1.19",
     "jspdf": "^2.5.2",
     "vite": "^6.4.6"

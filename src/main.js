@@ -19,6 +19,10 @@ import { subscribeCard, wireSubscribe, gateSubscribe } from './ui/subscribe.js';
 import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } from './ui/journal.js';
 import { buildPlaybook } from './lib/playbook.js';
 import { downloadPlaybookPdf } from './lib/playbook-pdf.js';
+import {
+  accountSlot, paywall, settleReturn, loadEntitlements, unlocked, wirePaywall,
+} from './lib/entitlements.js';
+import { chartKey } from './lib/chart-key.js';
 
 /* ------------------------------------------------------------------ */
 /* state                                                               */
@@ -238,6 +242,7 @@ function header() {
           <span style="width:26px;height:26px;display:block">${phaseGlyph}</span>
           <span>Moon in <b>${SIGNS[sky.moonSign].name}</b> | <b>${Math.round(sky.mp.illumination * 100)}%</b> lit</span>
         </div>` : ''}
+        ${accountSlot()}
         <button class="btn" data-open-birth>Birth data</button>
       </div>
     </div>
@@ -1270,6 +1275,10 @@ function viewReady(view) {
 /* ------------------------------------------------------------------ */
 /* render                                                              */
 /* ------------------------------------------------------------------ */
+/* These three views are the paid ones. The Worker decides who owns them; this
+   map only decides which page to draw instead. */
+const GATED = { analysis: 'analysis', vocation: 'vocation', election: 'election' };
+
 function render({ scroll = true } = {}) {
   const app = document.getElementById('app');
   if (state.casting || state.booting) {
@@ -1283,7 +1292,10 @@ function render({ scroll = true } = {}) {
     window.scrollTo(0, 0);
     return;
   }
-  if (!viewReady(state.view)) {
+  const gate = GATED[state.view];
+  const key = chartKey(state.profile);
+  const locked = !!gate && !unlocked(gate, key);
+  if (!locked && !viewReady(state.view)) {
     app.innerHTML = header() + `<main>
       <div class="loading" role="status" aria-live="polite">
         <span class="spinner"></span>
@@ -1294,7 +1306,7 @@ function render({ scroll = true } = {}) {
     return;
   }
   state.journal = entriesFor(state.profile);
-  const body = {
+  const body = locked ? () => paywall(gate, key) : {
     today: () => dashboardView(state, { onUpdate: () => render({ scroll: false }) }),
     chart: renderChart,
     analysis: () => lazyState.get('analysis').analysisView(state.natal, state.sky, state.analysis),
@@ -1324,6 +1336,8 @@ function render({ scroll = true } = {}) {
   if (journalCardEl) wireJournal(journalCardEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
   const journalViewEl = app.querySelector('#journal-view');
   if (journalViewEl) wireJournalView(journalViewEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
+  const paywallEl = app.querySelector('.paywall');
+  if (paywallEl) wirePaywall(paywallEl, key, () => render({ scroll: false }));
   const pdfBtn = app.querySelector('[data-playbook-pdf]');
   if (pdfBtn) pdfBtn.addEventListener('click', async () => {
     const label = pdfBtn.textContent;
@@ -1547,3 +1561,11 @@ requestAnimationFrame(() => setTimeout(() => {
   state.booting = false;
   render({ scroll: false });
 }, 0));
+/* Who is signed in, and what they have bought, arrives after the first paint.
+   A Paystack return is verified once and its query parameters are stripped. */
+loadEntitlements().then(() => {
+  if (!state.booting) render({ scroll: false });
+});
+settleReturn().then((paid) => {
+  if (paid) render({ scroll: false });
+});
