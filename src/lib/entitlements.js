@@ -6,6 +6,7 @@
  * and the paid features are decided in the Worker, never here.
  */
 import { FEATURES, formatPrice } from './pricing.js';
+import { bankPaySection, wireBankPay } from './transfers.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -73,6 +74,7 @@ export function accountSlot() {
     <div class="acct-menu">
       <p class="tiny muted">Signed in with Freebuff</p>
       ${s.user?.sub ? `<code class="acct-id" title="Your account id">${esc(s.user.sub)}</code>` : ''}
+      ${s.owner ? '<button type="button" class="linkish" data-owner-transfers>Bank transfers</button>' : ''}
       <form method="post" action="/auth/freebuff/signout">
         <button type="submit" class="linkish">Sign out</button>
       </form>
@@ -87,15 +89,18 @@ export function paywall(feature, key) {
   const s = snapshot;
   const price = s?.prices?.[feature];
   const label = price?.label || formatPrice(f.amount);
+  const claim = (s?.claims || []).find((c) => c.feature === feature && c.chartKey === key) || null;
 
   let action = '<span class="spinner"></span>';
   if (s) {
     if (!s.signedIn) {
       action = `<a class="btn primary" href="${signInHref()}">Sign in to unlock</a>`;
-    } else if (s.payments !== 'paystack') {
-      action = '<button class="btn primary" type="button" disabled>Checkout is not configured</button>';
-    } else {
+    } else if (s.payments === 'paystack') {
       action = `<button class="btn primary" type="button" data-unlock="${feature}">Unlock for ${esc(label)}</button>`;
+    } else if (s.bank) {
+      action = '';
+    } else {
+      action = '<button class="btn primary" type="button" disabled>Checkout is not configured</button>';
     }
   }
 
@@ -115,6 +120,7 @@ export function paywall(feature, key) {
           <li>No subscription and no renewal.</li>
         </ul>
         ${action}
+        ${s?.signedIn ? bankPaySection({ feature, priceLabel: label, bank: s.bank, claim }) : ''}
         <p class="subscribe-status" data-paywall-status role="status" aria-live="polite"></p>
         <input type="hidden" data-chart-key value="${esc(key || '')}" />
         <p class="tiny muted">Card, bank transfer and USSD open in Paystack's secure checkout. Only the payment is shared with Paystack.</p>
@@ -124,9 +130,18 @@ export function paywall(feature, key) {
 
 export function wirePaywall(root, key, rerender) {
   const btn = root.querySelector('[data-unlock]');
+  const bank = root.querySelector('.bank-pay');
+  const chartKey = key || root.querySelector('[data-chart-key]')?.value || '';
+
+  if (bank) {
+    wireBankPay(bank, {
+      feature: bank.dataset.bankFeature,
+      chartKey,
+      onFiled: async () => { await loadEntitlements(true); rerender(); },
+    });
+  }
   if (!btn) return;
   const status = root.querySelector('[data-paywall-status]');
-  const chartKey = key || root.querySelector('[data-chart-key]')?.value || '';
 
   btn.addEventListener('click', async () => {
     const feature = btn.dataset.unlock;

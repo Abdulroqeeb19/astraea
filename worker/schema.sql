@@ -26,6 +26,25 @@ CREATE TABLE IF NOT EXISTS chart_unlocks (
   PRIMARY KEY (user_sub, feature, chart_key)
 );
 
+-- A buyer's claim that they sent a direct bank transfer, awaiting the owner.
+-- Approval writes a chart_unlocks row; the reference is unique so one receipt
+-- cannot be claimed twice.
+CREATE TABLE IF NOT EXISTS bank_transfers (
+  id TEXT PRIMARY KEY,
+  user_sub TEXT NOT NULL,
+  feature TEXT NOT NULL,
+  chart_key TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  currency TEXT NOT NULL,
+  payer_name TEXT NOT NULL,
+  transfer_ref TEXT NOT NULL,
+  note TEXT,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  decided_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS bank_transfers_ref ON bank_transfers (transfer_ref);
+
 -- Every Paystack reference seen, so a replayed webhook cannot double-grant.
 CREATE TABLE IF NOT EXISTS paystack_orders (
   reference TEXT PRIMARY KEY,

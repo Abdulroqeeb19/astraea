@@ -1297,3 +1297,41 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
   .acct-name { max-width: 80px; }
   .acct-menu { right: auto; left: 0; }
 }
+
+/* ---------------- direct bank transfer ---------------- */
+.bank-pay { border-top: 1px solid var(--line-soft); padding-top: 14px; }
+.bank-pay > summary {
+  cursor: pointer; list-style: none; font-size: 10px; letter-spacing: .16em;
+  text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 8px;
+}
+.bank-pay > summary::-webkit-details-marker { display: none; }
+.bank-pay > summary::before { content: '+'; font-size: 13px; color: var(--muted-2); }
+.bank-pay[open] > summary::before { content: '\2212'; }
+.bank-pay > summary:hover { color: var(--gold-soft); }
+.bank-body { padding-top: 14px; display: grid; gap: 14px; }
+.bank-dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.bank-dl div { border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; background: rgba(255,255,255,.02); }
+.bank-dl dt { font-size: 8.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted-2); }
+.bank-dl dd { margin: 4px 0 0; font-size: 13.5px; color: var(--ivory); overflow-wrap: anywhere; }
+.bank-copy { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bank-waiting { border: 1px solid rgba(226,180,85,.3); background: var(--amber-dim); border-radius: 10px; padding: 11px 14px; display: grid; gap: 4px; }
+.bank-body form .field textarea {
+  width: 100%; padding: 10px 12px; border-radius: 10px; resize: vertical;
+  background: rgba(255,255,255,.04); border: 1px solid var(--line-soft); color: var(--ivory);
+  font-family: var(--sans); font-size: 13px; outline: none;
+}
+.bank-body form .field textarea:focus { border-color: var(--gold-dim); background: rgba(201,168,106,.06); }
+.bank-body form .btn { margin-top: 4px; }
+@media (max-width: 620px) { .bank-dl { grid-template-columns: 1fr; } }
+
+.claim-list { display: grid; gap: 12px; }
+.claim { border: 1px solid var(--line-soft); border-radius: 14px; padding: 14px 16px; background: rgba(255,255,255,.025); display: grid; gap: 8px; }
+.claim-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.claim-name { font-family: var(--serif); font-size: 19px; }
+.claim-amount { margin-left: auto; font-size: 13px; color: var(--gold-soft); }
+.claim-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.claim-meta b { color: var(--ivory); font-weight: 500; }
+.claim-note { font-size: 12px; color: #cfc9bf; line-height: 1.6; }
+.claim-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.claim-actions .btn { padding: 7px 13px; font-size: 10px; }
+.bank-waiting + form { margin-top: 0; }

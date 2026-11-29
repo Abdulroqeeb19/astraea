@@ -16,6 +16,7 @@ import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/prici
 import { validChartKey } from '../src/lib/chart-key.js';
 import { isOwner, openEntitlements } from './entitlements.js';
 import { initializePayment, verifyPayment, validWebhook } from './paystack.js';
+import { bankDetails, cleanNote, cleanPayerName, cleanTransferRef, openTransfers } from './transfers.js';
 
 const MAX_BODY = 16384;
 
@@ -148,12 +149,19 @@ async function entitlementState(request, env, ctx) {
   const unlocks = user && env.DB && !owner
     ? await (await openEntitlements(env.DB)).listFor(user.sub)
     : [];
+  /* A buyer who has filed a transfer claim should see that it is waiting, not
+     a checkout button that would charge them twice. */
+  const claims = user && env.DB && !owner
+    ? await (await openTransfers(env.DB)).pendingFor(user.sub)
+    : [];
   return json({
     ok: true,
     signedIn: !!user,
     user: userView(user),
     owner,
     unlocks,
+    claims,
+    bank: bankDetails(env),
     prices: priceTable(env),
     payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
   });
@@ -265,6 +273,91 @@ async function paystackWebhook(request, env) {
   return json({ ok: true });
 }
 
+/* ------------------------------------------------------------------ */
+/* direct bank transfers                                               */
+/* ------------------------------------------------------------------ */
+/* A claim is only a claim: the buyer reports a reference, and the owner's
+   approval writes the unlock. Nothing about being signed in grants a feature. */
+async function submitTransfer(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in to report a transfer.' }, 401);
+  if (!bankDetails(env)) return json({ ok: false, error: 'Direct bank transfer is not set up on this deployment.' }, 503);
+  if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
+
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const feature = String(body.feature || '');
+  if (!FEATURES[feature]) return json({ ok: false, error: 'Unknown feature.' }, 400);
+  const chartKey = String(body.chartKey || '');
+  if (!validChartKey(chartKey)) return json({ ok: false, error: 'Cast a chart first.' }, 400);
+  const payerName = cleanPayerName(body.payerName);
+  if (!payerName) return json({ ok: false, error: 'Enter the name the transfer was sent from.' }, 400);
+  const transferRef = cleanTransferRef(body.transferRef);
+  if (!transferRef) {
+    return json({ ok: false, error: 'Enter the transfer reference from your bank receipt (letters, numbers, dots and dashes).' }, 400);
+  }
+
+  const store = await openTransfers(env.DB);
+  const id = `BT-${newToken().slice(0, 12)}`;
+  try {
+    await store.create({
+      id, sub: user.sub, feature, chartKey,
+      amount: amountFor(feature, env), currency: 'NGN',
+      payerName, transferRef, note: cleanNote(body.note),
+      createdAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    if (/UNIQUE/i.test(err.message || '')) {
+      return json({ ok: false, error: 'That transfer reference is already on file.' }, 409);
+    }
+    throw err;
+  }
+  return json({ ok: true, status: 'pending', id, feature, chartKey });
+}
+
+async function transferQueue(request, env, ctx) {
+  const user = await ctx.user();
+  if (!isOwner(env, user)) return json({ ok: false, error: 'Owner only.' }, 403);
+  if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
+  const store = await openTransfers(env.DB);
+  return json({ ok: true, pending: await store.queue(), bank: bankDetails(env) });
+}
+
+async function decideTransfer(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!isOwner(env, user)) return json({ ok: false, error: 'Owner only.' }, 403);
+  if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
+
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const decision = body.decision === 'approve' ? 'approved' : body.decision === 'decline' ? 'declined' : null;
+  if (!decision) return json({ ok: false, error: 'Decision must be approve or decline.' }, 400);
+
+  const store = await openTransfers(env.DB);
+  const row = await store.byId(String(body.id || ''));
+  if (!row) return json({ ok: false, error: 'No such transfer.' }, 404);
+  if (row.status !== 'pending') return json({ ok: false, error: 'That transfer has already been decided.' }, 409);
+
+  if (decision === 'approved') {
+    if (!FEATURES[row.feature] || !validChartKey(row.chart_key)) {
+      return json({ ok: false, error: 'That claim does not name a feature and chart.' }, 400);
+    }
+    const reference = `BANK-${row.transfer_ref}`;
+    const unlocks = await openEntitlements(env.DB);
+    await unlocks.recordPayment({
+      reference, sub: row.user_sub, feature: row.feature, chartKey: row.chart_key,
+      amount: row.amount, currency: row.currency || 'NGN', status: 'success',
+    });
+    await unlocks.grant(row.user_sub, row.feature, row.chart_key, {
+      reference, amount: row.amount, currency: row.currency || 'NGN',
+    });
+  }
+  await store.decide(row.id, decision);
+  return json({ ok: true, status: decision, pending: await store.queue() });
+}
+
 async function digest(request, env, url) {
   const secret = env.DIGEST_TOKEN;
   if (!secret) return json({ ok: false, error: 'No DIGEST_TOKEN is set, so this route is closed.' }, 503);
@@ -316,6 +409,7 @@ export async function handleApi(request, env, url, ctx = {}) {
         auth: env.FREEBUFF_CLIENT_ID ? 'freebuff' : 'unconfigured',
         payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
         owner: env.OWNER_SUBS ? 'configured' : 'unset',
+        bank: bankDetails(env) ? 'open' : 'unset',
       });
     }
     if (path === '/api/entitlements') {
@@ -333,6 +427,18 @@ export async function handleApi(request, env, url, ctx = {}) {
     if (path === '/api/paystack/webhook') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await paystackWebhook(request, env);
+    }
+    if (path === '/api/transfers') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await submitTransfer(request, env, context);
+    }
+    if (path === '/api/transfers/queue') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
+      return await transferQueue(request, env, context);
+    }
+    if (path === '/api/transfers/decide') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await decideTransfer(request, env, context);
     }
     if (path === '/api/subscribe') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);

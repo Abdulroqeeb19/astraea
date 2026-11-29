@@ -25,6 +25,22 @@ async function call(env, path, init = {}) {
   return body.data;
 }
 
+/**
+ * Paystack opens its own transfer and USSD screens alongside cards, so a buyer
+ * without a card can pay from a Nigerian (or Ghanaian, Kenyan, South African)
+ * bank account and the money settles into the deployment's bank. A deployment
+ * can narrow or extend the list with PAYSTACK_CHANNELS=card,bank_transfer.
+ */
+const DEFAULT_CHANNELS = ['card', 'bank_transfer', 'ussd'];
+
+function channels(env) {
+  const list = String(env.PAYSTACK_CHANNELS || '')
+    .split(',')
+    .map((c) => c.trim().toLowerCase())
+    .filter((c) => /^[a-z_]+$/.test(c));
+  return list.length ? list : DEFAULT_CHANNELS;
+}
+
 /** Create a hosted checkout and return its URL and our reference. */
 export async function initializePayment(env, { email, amount, sub, feature, chartKey }) {
   const reference = `ASTRAEA-${feature}-${crypto.randomUUID()}`;
@@ -35,6 +51,7 @@ export async function initializePayment(env, { email, amount, sub, feature, char
       amount,
       currency: 'NGN',
       reference,
+      channels: channels(env),
       callback_url: `${String(env.APP_ORIGIN || '').replace(/\/$/, '')}/?paid=1`,
       metadata: { sub, feature, chartKey },
     }),

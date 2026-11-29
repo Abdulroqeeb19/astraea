@@ -23,6 +23,7 @@ import {
   accountSlot, paywall, settleReturn, loadEntitlements, unlocked, wirePaywall,
 } from './lib/entitlements.js';
 import { chartKey } from './lib/chart-key.js';
+import { openTransferQueue } from './lib/transfers.js';
 
 /* ------------------------------------------------------------------ */
 /* state                                                               */
@@ -1338,6 +1339,11 @@ function render({ scroll = true } = {}) {
   if (journalViewEl) wireJournalView(journalViewEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
   const paywallEl = app.querySelector('.paywall');
   if (paywallEl) wirePaywall(paywallEl, key, () => render({ scroll: false }));
+  const ownerTransfers = app.querySelector('[data-owner-transfers]');
+  if (ownerTransfers) ownerTransfers.addEventListener('click', () => {
+    ownerTransfers.closest('details')?.removeAttribute('open');
+    openTransferQueue();
+  });
   const pdfBtn = app.querySelector('[data-playbook-pdf]');
   if (pdfBtn) pdfBtn.addEventListener('click', async () => {
     const label = pdfBtn.textContent;

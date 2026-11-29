@@ -9,6 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleApi } from '../worker/api.js';
+import { chartKey } from '../src/lib/chart-key.js';
 
 const PROFILE = {
   name: 'Alex Rivera', date: '1990-06-15', time: '14:32',
@@ -16,13 +17,62 @@ const PROFILE = {
   timezone: 'America/New_York', houseSystem: 'placidus',
 };
 
-/* A D1 double: it understands the handful of statements store.js issues. */
+/* A D1 double: it understands the handful of statements the stores issue. */
 function fakeD1() {
   const rows = [];
+  const transfers = [];
+  const unlocks = [];
+  const orders = [];
   const find = (where, arg) => rows.find((r) => r[where] === arg);
 
   async function exec(sql, args) {
-    if (/^CREATE (TABLE|INDEX)/.test(sql)) return [];
+    if (/^CREATE (UNIQUE )?(TABLE|INDEX)/.test(sql)) return [];
+    if (/^INSERT INTO bank_transfers/.test(sql)) {
+      const [id, user_sub, feature, chart_key, amount, currency, payer_name, transfer_ref, note, created_at] = args;
+      if (transfers.some((t) => t.transfer_ref === transfer_ref)) {
+        throw new Error('UNIQUE constraint failed: bank_transfers.transfer_ref');
+      }
+      transfers.push({
+        id, user_sub, feature, chart_key, amount, currency, payer_name, transfer_ref, note,
+        status: 'pending', created_at, decided_at: null,
+      });
+      return [];
+    }
+    if (/SELECT feature, chart_key, created_at FROM bank_transfers/.test(sql)) {
+      return transfers.filter((t) => t.user_sub === args[0] && t.status === 'pending');
+    }
+    if (/SELECT \* FROM bank_transfers WHERE status = 'pending'/.test(sql)) {
+      return transfers.filter((t) => t.status === 'pending');
+    }
+    if (/SELECT \* FROM bank_transfers WHERE id = \?/.test(sql)) {
+      return transfers.filter((t) => t.id === args[0]);
+    }
+    if (/UPDATE bank_transfers SET status = \?/.test(sql)) {
+      const [status, decided_at, id] = args;
+      const row = transfers.find((t) => t.id === id && t.status === 'pending');
+      if (row) { row.status = status; row.decided_at = decided_at; }
+      return [];
+    }
+    if (/^INSERT INTO paystack_orders/.test(sql)) {
+      const [reference, user_sub, feature, chart_key, amount, currency, status, created_at] = args;
+      if (!orders.some((o) => o.reference === reference)) {
+        orders.push({ reference, user_sub, feature, chart_key, amount, currency, status, created_at });
+      }
+      return [];
+    }
+    if (/^INSERT INTO chart_unlocks/.test(sql)) {
+      const [user_sub, feature, chart_key] = args;
+      if (!unlocks.some((u) => u.user_sub === user_sub && u.feature === feature && u.chart_key === chart_key)) {
+        unlocks.push({ user_sub, feature, chart_key });
+      }
+      return [];
+    }
+    if (/SELECT feature, chart_key FROM chart_unlocks WHERE user_sub = \?/.test(sql)) {
+      return unlocks.filter((u) => u.user_sub === args[0]);
+    }
+    if (/SELECT 1 AS hit FROM chart_unlocks/.test(sql)) {
+      return unlocks.filter((u) => u.user_sub === args[0] && u.feature === args[1] && u.chart_key === args[2]);
+    }
     if (/^INSERT INTO subscribers/.test(sql)) {
       const [id, email, token, confirmToken, profile, createdAt] = args;
       const existing = find('email', email);
@@ -70,6 +120,9 @@ function fakeD1() {
 
   const db = {
     rows,
+    transfers,
+    unlocks,
+    orders,
     async exec() {},
     prepare(sql) {
       let args = [];
@@ -103,14 +156,19 @@ function harness({ env = {}, ip = '10.0.0.1' } = {}) {
   };
 }
 
-const call = (env, path, { method = 'GET', body, headers = {}, ip = '10.0.0.1' } = {}) => {
+const call = (env, path, { method = 'GET', body, headers = {}, ip = '10.0.0.1', ctx } = {}) => {
   const request = new Request(`https://astraea.test${path}`, {
     method,
     headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  return handleApi(request, env, new URL(request.url));
+  return handleApi(request, env, new URL(request.url), ctx);
 };
+
+const signedIn = (sub = 'user-1') => ({
+  user: async () => ({ sub, email: `${sub}@test`, name: 'Test Reader' }),
+  sameOrigin: () => true,
+});
 
 let seq = 0;
 const uniqIp = () => `10.1.${Math.floor(seq / 250)}.${(seq += 1) % 250}`;
@@ -122,7 +180,7 @@ test('health names the state of each dependency', async () => {
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), {
       ok: true, db: 'd1', mail: 'resend', digest: 'closed',
-      auth: 'unconfigured', payments: 'unconfigured', owner: 'unset',
+      auth: 'unconfigured', payments: 'unconfigured', owner: 'unset', bank: 'unset',
     });
   } finally { h.restore(); }
 });
@@ -288,6 +346,104 @@ test('the dry digest renders mail without sending it', async () => {
     assert.equal(body.preview.subject.length > 0, true);
     assert.match(body.preview.text, /ASTRAEA/);
     assert.equal(h.sent.length, 1);
+  } finally { h.restore(); }
+});
+
+/* ---------------------------------------------------------------- */
+/* direct bank transfers                                            */
+/* ---------------------------------------------------------------- */
+const BANK_ENV = {
+  BANK_NAME: 'Test Bank',
+  BANK_ACCOUNT_NAME: 'Astraea',
+  BANK_ACCOUNT_NUMBER: '0123456789',
+  OWNER_SUBS: 'owner-1',
+};
+const KEY = chartKey(PROFILE);
+
+const transferBody = (over = {}) => ({
+  feature: 'analysis', chartKey: KEY, payerName: 'Ada Obi', transferRef: 'TRX-9001', ...over,
+});
+
+test('a transfer cannot be reported when no bank account is configured', async () => {
+  const h = harness();
+  try {
+    const res = await call(h.env, '/api/transfers', { method: 'POST', body: transferBody(), ctx: signedIn() });
+    assert.equal(res.status, 503);
+    assert.match((await res.json()).error, /not set up/);
+  } finally { h.restore(); }
+});
+
+test('a transfer claim is queued, and only the owner can approve it into an unlock', async () => {
+  const h = harness({ env: BANK_ENV });
+  try {
+    const unsigned = await call(h.env, '/api/transfers', { method: 'POST', body: transferBody() });
+    assert.equal(unsigned.status, 403, 'no origin check means no handler');
+    const signedOut = await call(h.env, '/api/transfers', {
+      method: 'POST', body: transferBody(),
+      ctx: { user: async () => null, sameOrigin: () => true },
+    });
+    assert.equal(signedOut.status, 401);
+
+    const filed = await call(h.env, '/api/transfers', {
+      method: 'POST', body: transferBody(), ctx: signedIn('user-1'),
+    });
+    assert.equal(filed.status, 200);
+    const claim = await filed.json();
+    assert.equal(claim.status, 'pending');
+    assert.equal(h.db.unlocks.length, 0, 'filing a claim grants nothing');
+
+    const again = await call(h.env, '/api/transfers', {
+      method: 'POST', body: transferBody(), ctx: signedIn('user-2'),
+    });
+    assert.equal(again.status, 409, 'one receipt cannot be claimed twice');
+
+    const state = await (await call(h.env, '/api/entitlements', { ctx: signedIn('user-1') })).json();
+    assert.deepEqual(state.unlocks, []);
+    assert.equal(state.claims.length, 1);
+    assert.equal(state.bank.number, '0123456789', 'the account to pay into is offered');
+
+    assert.equal((await call(h.env, '/api/transfers/queue', { ctx: signedIn('user-1') })).status, 403);
+    const queue = await (await call(h.env, '/api/transfers/queue', { ctx: signedIn('owner-1') })).json();
+    assert.equal(queue.pending.length, 1);
+    assert.equal(queue.pending[0].transferRef, 'TRX-9001');
+
+    const decided = await call(h.env, '/api/transfers/decide', {
+      method: 'POST', body: { id: claim.id, decision: 'approve' }, ctx: signedIn('owner-1'),
+    });
+    assert.equal(decided.status, 200);
+    assert.equal(h.db.unlocks.length, 1);
+    assert.deepEqual(h.db.unlocks[0], { user_sub: 'user-1', feature: 'analysis', chart_key: KEY });
+    assert.equal(h.db.orders[0].reference, 'BANK-TRX-9001');
+
+    const replay = await call(h.env, '/api/transfers/decide', {
+      method: 'POST', body: { id: claim.id, decision: 'approve' }, ctx: signedIn('owner-1'),
+    });
+    assert.equal(replay.status, 409, 'a decided claim cannot be approved twice');
+
+    const after = await (await call(h.env, '/api/entitlements', { ctx: signedIn('user-1') })).json();
+    assert.deepEqual(after.unlocks, [{ feature: 'analysis', chartKey: KEY }]);
+    assert.equal(after.claims.length, 0);
+  } finally { h.restore(); }
+});
+
+const callWithCrossOrigin = (env, path, body) => {
+  const request = new Request(`https://astraea.test${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return handleApi(request, env, new URL(request.url), {
+    user: async () => ({ sub: 'user-1' }),
+    sameOrigin: () => false,
+  });
+};
+
+test('a cross-origin transfer claim is refused', async () => {
+  const h = harness({ env: BANK_ENV });
+  try {
+    const res = await callWithCrossOrigin(h.env, '/api/transfers', transferBody());
+    assert.equal(res.status, 403);
+    assert.equal(h.db.transfers.length, 0);
   } finally { h.restore(); }
 });
 

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
 import { isOwner } from '../worker/entitlements.js';
 import { paystackSignature, validWebhook } from '../worker/paystack.js';
+import { bankDetails, cleanPayerName, cleanTransferRef } from '../worker/transfers.js';
 import { chartKey, validChartKey } from '../src/lib/chart-key.js';
 
 const PROFILE = { date: '1990-06-15', time: '14:32', lat: 40.7128, lon: -74.006, houseSystem: 'placidus' };
@@ -46,6 +47,38 @@ test('the owner is matched by exact sub, never by prefix or email', () => {
   assert.equal(isOwner(env, { email: 'abc123' }), false);
   assert.equal(isOwner({}, { sub: 'abc123' }), false);
   assert.equal(isOwner(env, null), false);
+});
+
+test('a transfer reference is short, printable and has no spaces', () => {
+  assert.equal(cleanTransferRef('TRX-9001'), 'TRX-9001');
+  assert.equal(cleanTransferRef(' 1234567890 '), '1234567890');
+  assert.equal(cleanTransferRef('AB12'), 'AB12');
+  assert.equal(cleanTransferRef('has space'), null);
+  assert.equal(cleanTransferRef('abc'), null);
+  assert.equal(cleanTransferRef(''), null);
+  assert.equal(cleanTransferRef('-leading'), null);
+  assert.equal(cleanTransferRef('x'.repeat(65)), null);
+});
+
+test('the payer name is trimmed, but a one-letter name is not a payer', () => {
+  assert.equal(cleanPayerName('  Ada   Obi '), 'Ada Obi');
+  assert.equal(cleanPayerName('A'), null);
+  assert.equal(cleanPayerName('x'.repeat(81)), null);
+  assert.equal(cleanPayerName(null), null);
+});
+
+test('bank details are only offered when bank, name and a real number are set', () => {
+  assert.equal(bankDetails({}), null);
+  assert.equal(bankDetails({ BANK_NAME: 'GTBank' }), null);
+  assert.equal(bankDetails({ BANK_NAME: 'GTBank', BANK_ACCOUNT_NAME: 'Astraea', BANK_ACCOUNT_NUMBER: '123' }), null);
+  const details = bankDetails({
+    BANK_NAME: ' GTBank ', BANK_ACCOUNT_NAME: ' Astraea Ltd ',
+    BANK_ACCOUNT_NUMBER: '0123-456-789', BANK_TRANSFER_NOTE: 'Use your name as narration',
+  });
+  assert.deepEqual(details, {
+    bank: 'GTBank', name: 'Astraea Ltd', number: '0123456789',
+    note: 'Use your name as narration',
+  });
 });
 
 test('a webhook signature is only accepted when it is HMAC-SHA512 of the body', async () => {
