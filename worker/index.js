@@ -5,11 +5,48 @@
  * routes and the session cookie reach every API call. A deployment that has
  * not had auth provisioned still runs: reads work signed out, and the unlock
  * routes simply report that accounts are not configured.
+ *
+ * Every response leaves through harden(): API answers and static assets get
+ * the security headers, and HTML also gets a Content-Security-Policy.
  */
 import { createFreebuffAuth, isSameOriginRequest } from '@freebuff/auth';
 import { handleApi } from './api.js';
 
 const apps = new Map();
+
+/* Inline style attributes are part of the design, so style-src needs
+   'unsafe-inline'. Scripts are bundled modules from this origin only, and no
+   page needs to talk to a third party. */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "media-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join('; ');
+
+function harden(response, url) {
+  const headers = new Headers(response.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (url.protocol === 'https:') {
+    headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  if ((headers.get('Content-Type') || '').includes('text/html')) {
+    headers.set('Content-Security-Policy', CSP);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 function plain() {
   return async (request, env) => {
@@ -46,7 +83,8 @@ function app(env) {
 }
 
 export default {
-  fetch(request, env) {
-    return app(env)(request, env);
+  async fetch(request, env) {
+    const response = await app(env)(request, env);
+    return harden(response, new URL(request.url));
   },
 };

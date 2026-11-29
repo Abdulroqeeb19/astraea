@@ -53,6 +53,26 @@ CREATE TABLE IF NOT EXISTS assistant_usage (
   updated_at TEXT NOT NULL
 );
 
+-- Per-IP reputation. Enough strikes in the window blocks the address for a
+-- day; the owner can see and release addresses at /api/security/ips.
+CREATE TABLE IF NOT EXISTS security_ips (
+  ip TEXT PRIMARY KEY,
+  strikes INTEGER NOT NULL,
+  window_start INTEGER NOT NULL,
+  blocked_until INTEGER NOT NULL,
+  reason TEXT,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS security_ips_blocked ON security_ips (blocked_until);
+
+-- Durable fixed-window counters for the routes that cost money or invite
+-- guessing.
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key TEXT PRIMARY KEY,
+  count INTEGER NOT NULL,
+  window_start INTEGER NOT NULL
+);
+
 -- Every Paystack reference seen, so a replayed webhook cannot double-grant.
 CREATE TABLE IF NOT EXISTS paystack_orders (
   reference TEXT PRIMARY KEY,

@@ -20,13 +20,38 @@ import { bankDetails, cleanNote, cleanPayerName, cleanTransferRef, openTransfers
 import {
   askAssistant, assistantDailyLimit, budgetDay, cleanQuestion, refundBudgetToken, takeBudgetToken,
 } from './assistant.js';
+import {
+  ABUSE, blockIp, clientIp, isIpBlocked, listBlocked, rateLimit, strikeIp, unblockIp, validIp,
+} from './security.js';
 
 const MAX_BODY = 16384;
+const MAX_WEBHOOK = 65536;
 
-const json = (body, status = 200) => new Response(JSON.stringify(body), {
+const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
   status,
-  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
 });
+
+/* Durable per-address budgets for the routes that cost money or invite guessing.
+   A crowd with fresh addresses still meets the assistant's daily cap; these are
+   the per-address speed bumps in front of it. */
+const ENDPOINT_LIMITS = {
+  '/api/subscribe': { limit: 6, windowMs: 10 * 60 * 1000 },
+  '/api/confirm': { limit: 60, windowMs: 10 * 60 * 1000 },
+  '/api/unsubscribe': { limit: 60, windowMs: 10 * 60 * 1000 },
+  '/api/transfers': { limit: 6, windowMs: 60 * 60 * 1000 },
+  '/api/paystack/initialize': { limit: 10, windowMs: 60 * 60 * 1000 },
+  '/api/paystack/verify': { limit: 30, windowMs: 10 * 60 * 1000 },
+  '/api/assistant': { limit: 20, windowMs: 60 * 60 * 1000 },
+};
+
+/* What counts as hostile enough to remember. Ordinary validation errors (400)
+   are left alone so a mistyped email never follows a visitor around. */
+const STRIKE_WEIGHT = { 401: 3, 403: 3, 404: 1, 405: 1, 413: 3, 429: 2 };
+
+/* The owner must be able to release an address even while their own is blocked,
+   and Paystack signs its webhooks, so that route needs no reputation gate. */
+const BLOCK_EXEMPT = new Set(['/api/health', '/api/security/ips', '/api/paystack/webhook']);
 
 const htmlPage = (body, status = 200) => new Response(body, {
   status,
@@ -255,7 +280,10 @@ async function verifyUnlock(request, env, ctx) {
 
 async function paystackWebhook(request, env) {
   if (!env.PAYSTACK_SECRET_KEY) return json({ ok: false, error: 'Payments are not configured.' }, 503);
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > MAX_WEBHOOK) return json({ ok: false, error: 'Payload too large.' }, 413);
   const raw = await request.text();
+  if (raw.length > MAX_WEBHOOK) return json({ ok: false, error: 'Payload too large.' }, 413);
   const signature = request.headers.get('x-paystack-signature') || '';
   if (!await validWebhook(raw, signature, env.PAYSTACK_SECRET_KEY)) {
     return json({ ok: false, error: 'Bad signature.' }, 401);
@@ -461,6 +489,47 @@ async function assistant(request, env, ctx) {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* owner security console                                             */
+/* ------------------------------------------------------------------ */
+async function securityView(request, env, ctx) {
+  const user = await ctx.user();
+  if (!isOwner(env, user)) return json({ ok: false, error: 'Owner only.' }, 403);
+  if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
+  return json({
+    ok: true,
+    blocked: await listBlocked(env.DB),
+    policy: {
+      strikes: ABUSE.threshold,
+      windowMinutes: Math.round(ABUSE.windowMs / 60000),
+      blockHours: Math.round(ABUSE.blockMs / 3600000),
+    },
+  });
+}
+
+async function securityAction(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!isOwner(env, user)) return json({ ok: false, error: 'Owner only.' }, 403);
+  if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
+
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const ip = validIp(body.ip);
+  if (!ip) return json({ ok: false, error: 'Enter a valid IP address.' }, 400);
+  const action = body.action === 'unblock' ? 'unblock' : body.action === 'block' ? 'block' : null;
+  if (!action) return json({ ok: false, error: 'Action must be block or unblock.' }, 400);
+
+  if (action === 'unblock') {
+    await unblockIp(env.DB, ip);
+  } else {
+    const minutes = Math.max(5, Math.min(10080, Math.floor(Number(body.minutes) || 1440)));
+    const reason = String(body.reason || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'blocked by the owner';
+    await blockIp(env.DB, ip, minutes, reason);
+  }
+  return json({ ok: true, action, ip, blocked: await listBlocked(env.DB) });
+}
+
 async function digest(request, env, url) {
   const secret = env.DIGEST_TOKEN;
   if (!secret) return json({ ok: false, error: 'No DIGEST_TOKEN is set, so this route is closed.' }, 503);
@@ -496,7 +565,7 @@ async function digest(request, env, url) {
   return json({ ok: true, ...report });
 }
 
-export async function handleApi(request, env, url, ctx = {}) {
+async function routeApi(request, env, url, ctx = {}) {
   const path = url.pathname;
   const context = {
     user: ctx.user || (async () => null),
@@ -548,6 +617,11 @@ export async function handleApi(request, env, url, ctx = {}) {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await decideTransfer(request, env, context);
     }
+    if (path === '/api/security/ips') {
+      if (request.method === 'GET') return await securityView(request, env, context);
+      if (request.method === 'POST') return await securityAction(request, env, context);
+      return json({ ok: false, error: 'Use GET or POST.' }, 405);
+    }
     if (path === '/api/subscribe') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await subscribe(request, env, url);
@@ -559,6 +633,56 @@ export async function handleApi(request, env, url, ctx = {}) {
       return await digest(request, env, url);
     }
     return json({ ok: false, error: 'Unknown endpoint.' }, 404);
+  } catch (err) {
+    console.error('request failed', path, err.message);
+    return json({ ok: false, error: 'Server error.' }, 500);
+  }
+}
+
+/**
+ * The API's front door: body size, address reputation and per-address budgets
+ * are checked before any route runs, and hostile responses add a strike.
+ */
+export async function handleApi(request, env, url, ctx = {}) {
+  const path = url.pathname;
+  const ip = clientIp(request);
+  try {
+    const declared = Number(request.headers.get('content-length') || 0);
+    if (path !== '/api/paystack/webhook' && declared > MAX_BODY) {
+      await strikeIp(env.DB, ip, { reason: `${path} oversized body`, weight: 3 });
+      return json({ ok: false, error: 'Payload too large.' }, 413);
+    }
+
+    if (env.DB && ip && !BLOCK_EXEMPT.has(path)) {
+      const block = await isIpBlocked(env.DB, ip);
+      if (block) {
+        return json(
+          { ok: false, error: 'This address is blocked for abusive requests.' },
+          403,
+          { 'Retry-After': String(block.retryAfter) },
+        );
+      }
+    }
+
+    const rule = ENDPOINT_LIMITS[path];
+    if (env.DB && ip && rule) {
+      const gate = await rateLimit(env.DB, `${path}|${ip}`, rule);
+      if (!gate.allowed) {
+        await strikeIp(env.DB, ip, { reason: `${path} rate limit`, weight: 2 });
+        return json(
+          { ok: false, error: 'Too many requests - slow down and try again.' },
+          429,
+          { 'Retry-After': String(gate.retryAfter) },
+        );
+      }
+    }
+
+    const response = await routeApi(request, env, url, ctx);
+    const weight = STRIKE_WEIGHT[response.status] || 0;
+    if (env.DB && ip && weight) {
+      await strikeIp(env.DB, ip, { reason: `${path} answered ${response.status}`, weight });
+    }
+    return response;
   } catch (err) {
     console.error('request failed', path, err.message);
     return json({ ok: false, error: 'Server error.' }, 500);

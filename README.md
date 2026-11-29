@@ -57,6 +57,26 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `ASSISTANT_MODEL` | `deepseek-v4.1-flash` | Model for the assistant, limited to the allowlist in `worker/assistant.js`. |
 | `ASSISTANT_DAILY_LIMIT` | `200` | Answers per UTC day across every visitor, counted in D1. The per-visitor limit (25 an hour) still applies; this is the backstop that survives a crowd with fresh IPs. |
 
+## Security
+
+`SECURITY.md` is the operating checklist. In short: every response carries
+security headers and HTML gets a same-origin Content-Security-Policy; JSON and
+webhook bodies are capped; the routes that cost money have durable per-address
+rate limits in D1; and repeated hostile answers (401/403/404/405/413/429, bad
+webhook signatures) add strikes against the caller's IP. 30 strikes in 10
+minutes block that address for 24 hours. The owner can see and release blocked
+addresses at `GET`/`POST /api/security/ips`.
+
+Run the dependency audit before deploying:
+
+```bash
+npm audit --omit=dev
+```
+
+Application-level blocking reduces abuse and spend, but it is not an edge
+firewall. For volumetric traffic, add Cloudflare WAF rules and rate limiting in
+the Cloudflare dashboard.
+
 ## Accuracy harness
 
 `tests/ephemeris.test.mjs` compares the app's numbers with reference ephemeris values at six instants (J2000, a 1985 birth in Paris, a 2026 sky over New York, Apollo 11's launch window, Reykjavik, and Tromso above the polar circle). It checks the ten planets, the retrograde flags, the Ascendant, the Midheaven and all twelve cusps, and runs as part of `npm test` in well under a second.
@@ -94,5 +114,7 @@ curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKE
 | `GET /api/unsubscribe?t=…` | Stops the daily mail. |
 | `POST /api/digest` | Sends the day's mail; needs `DIGEST_TOKEN`. |
 | `GET /api/health` | Reports which parts are configured. |
+| `GET /api/security/ips` | Owner only. Lists unexpired IP blocks and the strike policy. |
+| `POST /api/security/ips` | Owner only. `{"action":"block","ip":"...","minutes":...}` or `{"action":"unblock","ip":"..."}`. |
 
 Journal entries, the saved profile and the chart itself never leave the browser. `data/`, `dist/`, `freebuff-sites-build/`, `.env` and `node_modules/` are ignored by Git.
