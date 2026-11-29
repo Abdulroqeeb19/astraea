@@ -72,8 +72,10 @@ enforces, what the owner must configure, and what remains outside the app.
 
 - **Edge flooding.** Application blocking happens after a request reaches the
   Worker. It reduces abuse and spend but cannot absorb a volumetric attack.
-  Cloudflare's own WAF, managed rules and rate limiting are the layer for that,
-  and are configured in the Cloudflare dashboard, not in this repository.
+  Cloudflare's own WAF, managed rules and rate limiting are the layer for that.
+  `EDGE-PROTECTION.md` has the rule expressions, thresholds, plan limits and the
+  staged test procedure. The rules live in the Cloudflare dashboard, not in this
+  repository, and only apply to a hostname in a zone the owner controls.
 - **A determined attacker rotating addresses.** 30 strikes reset per window and
   per address. The assistant's shared daily cap is the backstop for spend.
 - **Compromised owner session.** The owner can approve transfers; keep the

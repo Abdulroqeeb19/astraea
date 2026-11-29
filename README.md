@@ -76,7 +76,8 @@ npm audit --omit=dev
 
 Application-level blocking reduces abuse and spend, but it is not an edge
 firewall. For volumetric traffic, add Cloudflare WAF rules and rate limiting in
-the Cloudflare dashboard.
+the Cloudflare dashboard; `EDGE-PROTECTION.md` has the concrete rules,
+thresholds and lockout-safe test procedure for both the Free and Pro plans.
 
 ## Accuracy harness
 
