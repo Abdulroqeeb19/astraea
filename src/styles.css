@@ -176,6 +176,14 @@ p { margin: 0; }
   padding: 6px 12px; border-radius: 999px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
 }
 
+/* The dashboard shows the same flag as a button, so the demo chart can be
+   replaced without hunting for the header control. */
+.sample-flag-btn {
+  background: none; font-family: inherit; cursor: pointer; margin-bottom: 10px;
+}
+
+.sample-flag-btn:hover { border-color: var(--gold); color: var(--gold); }
+
 .wheel-wrap { padding: 10px; display: grid; place-items: center; }
 .wheel-wrap svg { width: 100%; height: auto; max-width: 620px; display: block; }
 

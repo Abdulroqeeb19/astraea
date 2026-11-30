@@ -547,6 +547,12 @@ export function dashboardView(state, { onUpdate } = {}) {
   const noonNote = state.profile.timeUnknown
     ? '<p class="db-caveat"><b>Birth time unknown:</b> this chart is cast for 12:00 local. Signs, aspects and the calendar are exact; the Ascendant, the houses, the Moon\'s house and the void-of-course share are approximate and left out of the scores.</p>'
     : '';
+  /* A first visit can cancel the birth form and land here on the demo chart,
+     where the day then reads as if it were the reader's own. Label it and
+     offer the form again. */
+  const sampleNote = state.profile.sample
+    ? '<button type="button" class="sample-flag sample-flag-btn" data-open-birth>Sample chart - add your birth data</button>'
+    : '';
   const bodies = [
     () => overviewSection(d) + cycleSection(d, 'nine') + noonNote,
     () => alertsSection(d) + eventsSection(d, 'seven'),
@@ -558,6 +564,7 @@ export function dashboardView(state, { onUpdate } = {}) {
   <div class="db-head">
     <div>
       <p class="eyebrow">Today | ${esc(d.dateLabel)}</p>
+      ${sampleNote}
       <h1>Today, ${esc(cap(name))}</h1>
       <p class="muted db-lead">Today\'s colour, the strongest influence on your chart, what is coming, and what each part of your life should do about it.</p>
       <p class="db-zone tiny muted">${esc(dayZoneNote(state.dayZone))}</p>
