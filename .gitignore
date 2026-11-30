@@ -7,3 +7,4 @@ dist/
 freebuff-sites-build/
 artifacts/
 .freebuff-browser-*
+/freebuff-sites-build/
