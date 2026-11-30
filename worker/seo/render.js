@@ -1,0 +1,389 @@
+/**
+ * Document shell and shared blocks for the server-rendered pages.
+ *
+ * Each page is one self-contained HTML document: a small inline stylesheet, no
+ * JavaScript, real semantic landmarks and one h1. That keeps first paint fast
+ * and means a crawler that never runs JavaScript still gets the whole page.
+ *
+ * The CSP in worker/index.js already allows inline styles, and no page here
+ * needs a script.
+ */
+import { SITE, NAV } from './config.js';
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[c]));
+
+const CSS = `
+*,*::before,*::after{box-sizing:border-box}
+:root{--bg:#07060d;--bg2:#0c0a15;--panel:rgba(255,255,255,.035);--line:rgba(214,190,140,.16);
+--ink:#efe9dd;--ink2:#d3ccc0;--muted:#938ca4;--gold:#c9a86a;--gold2:#e8d5a8;
+--serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+--sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--max:1120px}
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400 600;font-display:swap;
+src:url('/fonts/cormorant-garamond-400-normal.woff2') format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;
+src:url('/fonts/inter-400-normal.woff2') format('woff2')}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink2);font-family:var(--sans);font-size:16px;line-height:1.65;
+background-image:radial-gradient(1200px 600px at 50% -10%,rgba(201,168,106,.08),transparent 70%)}
+a{color:var(--gold2);text-decoration:none;border-bottom:1px solid rgba(201,168,106,.28)}
+a:hover,a:focus-visible{color:#fff;border-bottom-color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:2px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;background:#000;color:#fff;padding:12px 16px;z-index:9}
+header.site{border-bottom:1px solid var(--line);background:rgba(7,6,13,.9);position:sticky;top:0;z-index:5}
+.bar{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap;padding:10px 0}
+.brand{display:flex;align-items:baseline;gap:8px;border:0;color:var(--ink)}
+.brand b{font-family:var(--serif);font-size:24px;letter-spacing:.16em;font-weight:600;color:var(--gold2)}
+.brand span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+nav.site{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+nav.site a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:14px;border:0;border-radius:8px;color:var(--ink2)}
+nav.site a:hover{background:var(--panel);color:#fff}
+nav.site a[aria-current=page]{background:rgba(201,168,106,.12);color:var(--gold2)}
+main{padding:34px 0 10px;min-height:60vh}
+.crumbs{font-size:13px;color:var(--muted);margin:0 0 18px}
+.crumbs ol{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.crumbs li+li::before{content:'/';margin-right:8px;color:rgba(147,140,164,.5)}
+.crumbs a{border:0;color:var(--muted)}
+h1{font-family:var(--serif);font-weight:600;color:var(--ink);font-size:clamp(30px,5vw,46px);line-height:1.12;margin:0 0 14px;letter-spacing:-.01em}
+h2{font-family:var(--serif);font-weight:600;color:var(--ink);font-size:clamp(22px,3vw,30px);line-height:1.2;margin:38px 0 10px}
+h3{font-family:var(--serif);font-weight:600;color:var(--ink);font-size:20px;margin:24px 0 8px}
+p{margin:0 0 14px;max-width:74ch}
+.lede{font-size:18px;color:var(--ink2);max-width:70ch}
+.eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:13.5px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:22px 0}
+.facts{background:linear-gradient(180deg,rgba(201,168,106,.10),rgba(201,168,106,.03));border:1px solid rgba(201,168,106,.3)}
+.facts h2{margin-top:0;font-size:20px}
+.facts ul{margin:0;padding-left:18px;display:grid;gap:8px}
+.facts li{font-size:15px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tile{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--ink2);border-bottom:1px solid var(--line)}
+.tile:hover{border-color:rgba(201,168,106,.5);background:rgba(255,255,255,.05)}
+.tile b{display:block;font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:4px}
+.tile span{font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 4px}
+caption{caption-side:top;text-align:left;font-size:13px;color:var(--muted);padding-bottom:8px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(214,190,140,.1)}
+th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.num,th.num{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.glyph{color:var(--gold2);font-family:'Noto Sans Symbols 2',var(--sans)}
+.rx{color:#b7a9dd;font-size:11px;letter-spacing:.08em;margin-left:6px;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;min-height:32px;padding:4px 11px;border-radius:999px;
+border:1px solid var(--line);font-size:12.5px;color:var(--ink2);margin:0 6px 6px 0}
+.pill.gold{color:var(--gold2);border-color:rgba(201,168,106,.45)}
+.pill.violet{color:#b7a9dd;border-color:rgba(183,169,221,.4)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:10px;
+background:linear-gradient(180deg,#d8bd85,#bfa068);color:#1a1408;font-weight:600;border:0;font-size:15px}
+.btn:hover{color:#120d05;filter:brightness(1.06)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--gold);color:#fff;filter:none}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:22px 0}
+dl.faq{margin:0}
+dl.faq dt{font-family:var(--serif);font-size:19px;color:var(--ink);margin-top:18px}
+dl.faq dd{margin:6px 0 0;max-width:74ch}
+.answer{font-size:17px;color:var(--ink);max-width:72ch}
+.notice{border-left:2px solid var(--gold);padding:2px 0 2px 16px;color:var(--ink2);margin:18px 0}
+footer.site{border-top:1px solid var(--line);margin-top:46px;padding:34px 0 40px;font-size:13.5px;color:var(--muted)}
+footer.site .cols{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+footer.site h4{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 10px;font-weight:500}
+footer.site ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+footer.site a{border:0;color:var(--ink2)}
+footer.site a:hover{color:#fff}
+.legal{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.7}
+@media (max-width:640px){
+ .bar{gap:10px}
+ nav.site{width:100%;margin-left:0;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
+ nav.site a{white-space:nowrap;font-size:13px;padding:0 10px}
+ main{padding-top:22px}
+ .card{padding:16px}
+ table{font-size:13px}
+ th,td{padding:7px 5px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+`;
+
+/* ------------------------------------------------------------------ */
+/* structured data                                                     */
+/* ------------------------------------------------------------------ */
+
+export const ORG_ID = `${SITE.url}/#organization`;
+export const SITE_ID = `${SITE.url}/#website`;
+export const APP_ID = `${SITE.url}/#app`;
+
+/** Organization and WebSite. Both appear on every page, once. */
+export function siteGraph() {
+  return [
+    {
+      '@type': 'Organization',
+      '@id': ORG_ID,
+      name: SITE.name,
+      url: `${SITE.url}/`,
+      description: SITE.description,
+      sameAs: SITE.sameAs,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${SITE.url}/icon.svg`,
+        width: 512,
+        height: 512,
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': SITE_ID,
+      url: `${SITE.url}/`,
+      name: SITE.name,
+      description: SITE.tagline,
+      inLanguage: SITE.lang,
+      publisher: { '@id': ORG_ID },
+    },
+  ];
+}
+
+/** The application itself. Used on the home page and the tool pages. */
+export function appSchema() {
+  return {
+    '@type': 'WebApplication',
+    '@id': APP_ID,
+    name: SITE.name,
+    url: `${SITE.url}/`,
+    applicationCategory: 'LifestyleApplication',
+    operatingSystem: 'Any browser',
+    browserRequirements: 'Requires JavaScript. Charts are computed on the device.',
+    description: SITE.description,
+    isAccessibleForFree: true,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'NGN',
+      description: 'Reading the natal chart, calendar, sky events, playbook, numbers and journal is free.',
+    },
+    featureList: [
+      'Tropical natal chart from birth date, time and place',
+      'Placidus houses with a Porphyry fallback above the polar circle',
+      'Aspects, dignities and element and modality balance',
+      'Day-by-day cosmic calendar scored from transits, lunar phase and void-of-course time',
+      'Electional search for a chosen activity and date range',
+      'Current sky forecast and twelve months of sky events',
+      'Pythagorean numerology from name and birth date',
+      'Optional daily email digest with double opt-in',
+    ],
+    publisher: { '@id': ORG_ID },
+    sameAs: SITE.sameAs,
+  };
+}
+
+export function breadcrumbSchema(trail) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map((item, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: item.label,
+      ...(item.path ? { item: `${SITE.url}${item.path}` } : {}),
+    })),
+  };
+}
+
+export function articleSchema({ path, headline, description, published, modified }) {
+  return {
+    '@type': 'Article',
+    '@id': `${SITE.url}${path}#article`,
+    headline,
+    description,
+    datePublished: published,
+    dateModified: modified || published,
+    inLanguage: SITE.lang,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE.url}${path}` },
+    author: { '@id': ORG_ID },
+    publisher: { '@id': ORG_ID },
+    isAccessibleForFree: true,
+  };
+}
+
+export function faqSchema(items) {
+  return {
+    '@type': 'FAQPage',
+    mainEntity: items.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  };
+}
+
+/** A table of computed values, announced as a dataset with its method. */
+export function datasetSchema({ name, description, path, modified, variables }) {
+  return {
+    '@type': 'Dataset',
+    name,
+    description,
+    url: `${SITE.url}${path}`,
+    creator: { '@id': ORG_ID },
+    isAccessibleForFree: true,
+    dateModified: modified,
+    license: `${SITE.url}/terms`,
+    variableMeasured: variables,
+    measurementTechnique: 'Apparent geocentric ecliptic longitude computed with astronomy-engine; tropical zodiac.',
+  };
+}
+
+function scriptLd(graph) {
+  /* JSON is escaped so a stray </script> in data cannot close the tag. */
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
+    .replace(/</g, '\\u003c');
+  return `<script type="application/ld+json">${json}</script>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* page shell                                                          */
+/* ------------------------------------------------------------------ */
+
+function header(current) {
+  return `<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="/astrology"><b>ASTRAEA</b><span>Natal intelligence</span></a>
+    <nav class="site" aria-label="Primary">
+      ${NAV.flatMap((g) => g.links).map(([href, label]) => {
+        const active = href === current || (href !== '/' && current.startsWith(`${href}/`));
+        return `<a href="${href}"${active ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+      }).join('')}
+    </nav>
+  </div>
+</header>
+<a class="skip" href="#main">Skip to content</a>`;
+}
+
+function footer() {
+  return `<footer class="site"><div class="wrap">
+  <div class="cols">
+    <div>
+      <h4>Astraea</h4>
+      <p class="small" style="margin:0">A natal chart cast in your browser and read against the living sky.</p>
+      <p class="small" style="margin:8px 0 0"><a href="/">Open the app</a></p>
+    </div>
+    <div><h4>Learn</h4><ul>
+      <li><a href="/astrology">What astrology computes</a></li>
+      <li><a href="/natal-chart">Natal chart calculator</a></li>
+      <li><a href="/natal-chart/how-to-read-your-birth-chart">How to read a chart</a></li>
+      <li><a href="/horoscope">Daily horoscope</a></li>
+    </ul></div>
+    <div><h4>Reference</h4><ul>
+      <li><a href="/ephemeris">Planetary positions</a></li>
+      <li><a href="/ephemeris/retrogrades">Retrogrades</a></li>
+      <li><a href="/forecast">Current sky</a></li>
+      <li><a href="/numerology">Numerology</a></li>
+    </ul></div>
+    <div><h4>Site</h4><ul>
+      <li><a href="/about">About</a></li>
+      <li><a href="/methodology">Methodology</a></li>
+      <li><a href="/editorial-policy">Editorial policy</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/terms">Terms</a></li>
+      <li><a href="/contact">Contact</a></li>
+    </ul></div>
+  </div>
+  <p class="legal">Astrology is offered here for entertainment and reflection. Astraea does not predict events and does not give medical, legal, financial or safety advice. A chart describes a moment; it does not decide what you do with it.
+  <span class="muted">Computed with astronomy-engine. Natal charts are calculated on your device.</span></p>
+</div></footer>`;
+}
+
+/**
+ * One complete document.
+ * `jsonLd` is an array of graph nodes; the site graph is always included.
+ * `noindex` marks a page that must stay out of every index.
+ */
+export function layout({
+  title, description, path, body, jsonLd = [], noindex = false, ogType = 'website',
+  trail = null, extraHead = '',
+}) {
+  const url = `${SITE.url}${path === '/' ? '/' : path}`;
+  const graph = [...siteGraph(), ...jsonLd, ...(trail && trail.length > 1 ? [breadcrumbSchema(trail)] : [])];
+  const img = `${SITE.url}/og.jpg`;
+  return `<!doctype html>
+<html lang="${SITE.lang}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}" />
+<link rel="canonical" href="${url}" />
+${noindex
+    ? '<meta name="robots" content="noindex, nofollow" />'
+    : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />'}
+<meta name="theme-color" content="${SITE.themeColor}" />
+<meta property="og:type" content="${ogType}" />
+<meta property="og:site_name" content="${esc(SITE.name)}" />
+<meta property="og:title" content="${esc(title)}" />
+<meta property="og:description" content="${esc(description)}" />
+<meta property="og:url" content="${url}" />
+<meta property="og:locale" content="en" />
+<meta property="og:image" content="${img}" />
+<meta property="og:image:alt" content="Astraea: natal chart, current sky and cosmic calendar" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${esc(title)}" />
+<meta name="twitter:description" content="${esc(description)}" />
+<meta name="twitter:image" content="${img}" />
+<link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+<link rel="alternate" type="application/atom+xml" title="Astraea: daily sky" href="/feed.xml" />
+<link rel="alternate" type="application/json" title="Today's sky" href="/api/sky/today" />
+<link rel="preload" href="/fonts/inter-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/cormorant-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+${extraHead}
+<style>${CSS}</style>
+${scriptLd(graph)}
+</head>
+<body>
+${header(path)}
+<main id="main" class="wrap">
+${trail && trail.length > 1 ? `<nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map((t, i) => {
+    const last = i === trail.length - 1;
+    return `<li>${last || !t.path ? `<span aria-current="page">${esc(t.label)}</span>` : `<a href="${t.path}">${esc(t.label)}</a>`}</li>`;
+  }).join('')}</ol></nav>` : ''}
+${body}
+</main>
+${footer()}
+</body>
+</html>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* shared blocks                                                       */
+/* ------------------------------------------------------------------ */
+
+/** The quotable block at the top of a pillar page. */
+export function keyFacts(title, facts) {
+  return `<section class="card facts" aria-labelledby="kf">
+  <h2 id="kf">${esc(title)}</h2>
+  <ul>${facts.map((f) => `<li>${f}</li>`).join('')}</ul>
+</section>`;
+}
+
+/** A direct answer, 40 to 60 words, directly under a question heading. */
+export function answer(text) {
+  return `<p class="answer">${text}</p>`;
+}
+
+export function faqBlock(items, heading = 'Questions') {
+  return `<section aria-labelledby="faq">
+  <h2 id="faq">${esc(heading)}</h2>
+  <dl class="faq">${items.map((f) => `<dt>${esc(f.q)}</dt><dd>${f.a}</dd>`).join('')}</dl>
+</section>`;
+}
+
+export function breadcrumbTrail(trail) {
+  return trail;
+}
+
+export function signGrid(linkFor, prefix = '') {
+  return `<div class="grid g4">${linkFor().map(({ path, glyph, name, note }) => `
+    <a class="tile" href="${path}"><b><span class="glyph">${glyph}</span> ${esc(name)}</b><span>${esc(note)}</span></a>`).join('')}</div>${prefix}`;
+}

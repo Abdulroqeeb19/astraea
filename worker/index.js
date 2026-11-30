@@ -11,6 +11,7 @@
  */
 import { createFreebuffAuth, isSameOriginRequest } from '@freebuff/auth';
 import { handleApi } from './api.js';
+import { serveSeo } from './seo/index.js';
 
 const apps = new Map();
 
@@ -51,6 +52,11 @@ function harden(response, url) {
 function plain() {
   return async (request, env) => {
     const url = new URL(request.url);
+    /* The SEO router owns the public pages, the machine-readable files and the
+       canonical redirects. It answers null for anything it does not own, and
+       for every /api path except the public OpenAPI description. */
+    const seo = await serveSeo(request, env, url);
+    if (seo) return seo;
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       return handleApi(request, env, url);
     }
@@ -76,6 +82,8 @@ function app(env) {
           sameOrigin: (req) => isSameOriginRequest(req, runtime.APP_ORIGIN),
         });
       }
+      const seo = await serveSeo(request, runtime, url);
+      if (seo) return seo;
       return runtime.ASSETS.fetch(request);
     }));
   }

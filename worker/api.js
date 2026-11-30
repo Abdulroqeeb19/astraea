@@ -23,6 +23,7 @@ import {
 import {
   ABUSE, blockIp, clientIp, isIpBlocked, listBlocked, rateLimit, strikeIp, unblockIp, validIp,
 } from './security.js';
+import { skyToday } from './seo/feeds.js';
 
 const MAX_BODY = 16384;
 const MAX_WEBHOOK = 65536;
@@ -43,6 +44,7 @@ const ENDPOINT_LIMITS = {
   '/api/paystack/initialize': { limit: 10, windowMs: 60 * 60 * 1000 },
   '/api/paystack/verify': { limit: 30, windowMs: 10 * 60 * 1000 },
   '/api/assistant': { limit: 20, windowMs: 60 * 60 * 1000 },
+  '/api/sky/today': { limit: 60, windowMs: 10 * 60 * 1000 },
 };
 
 /* What counts as hostile enough to remember. Ordinary validation errors (400)
@@ -583,6 +585,20 @@ async function routeApi(request, env, url, ctx = {}) {
         owner: env.OWNER_SUBS ? 'configured' : 'unset',
         bank: bankDetails(env) ? 'open' : 'unset',
         assistant: env.OPENAI_API_KEY ? 'ready' : 'unset',
+      });
+    }
+    /* Public, non-personal sky data. Documented at /api/openapi.json and
+       linked from every page as an alternate representation. */
+    if (path === '/api/sky/today') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return json({ ok: false, error: 'Use GET.' }, 405);
+      }
+      return new Response(JSON.stringify(skyToday()), {
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=300, s-maxage=3600',
+          'Access-Control-Allow-Origin': '*',
+        },
       });
     }
     if (path === '/api/entitlements') {

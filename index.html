@@ -3,19 +3,59 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Astraea - Natal Intelligence and Cosmic Calendar</title>
-  <meta name="description" content="A personal natal chart read against the living sky: placements, aspects, and a day-by-day calendar of favorable and non-attempt days." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2307060d'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23c9a86a'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23e8d5a8'/%3E%3C/svg%3E" />
+  <title>Astraea | Natal Chart, Current Sky and Cosmic Calendar</title>
+  <meta name="description" content="Cast a tropical natal chart from your birth date, time and place, then read it against the live sky. Free, calculated in your browser, no account needed." />
+  <link rel="canonical" href="https://astraea-project-hrsbi6.freebuff.site/" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="theme-color" content="#07060d" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Astraea" />
+  <meta property="og:title" content="Astraea | Natal Chart, Current Sky and Cosmic Calendar" />
+  <meta property="og:description" content="Cast a tropical natal chart from your birth date, time and place, then read it against the live sky. Free, calculated in your browser." />
+  <meta property="og:url" content="https://astraea-project-hrsbi6.freebuff.site/" />
+  <meta property="og:image" content="https://astraea-project-hrsbi6.freebuff.site/og.jpg" />
+  <meta property="og:image:alt" content="Astraea: a dark chart wheel with gold aspect lines" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Astraea | Natal Chart, Current Sky and Cosmic Calendar" />
+  <meta name="twitter:description" content="Cast a tropical natal chart from your birth date, time and place, then read it against the live sky." />
+  <meta name="twitter:image" content="https://astraea-project-hrsbi6.freebuff.site/og.jpg" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+  <link rel="alternate" type="application/atom+xml" title="Astraea: daily sky" href="/feed.xml" />
+  <link rel="alternate" type="application/json" title="Today's sky" href="/api/sky/today" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/inter-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/cormorant-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <!-- The faces are stored in /public/fonts and declared in src/styles.css.
        Nothing here waits on a third-party font host, so the first paint is
        not held up by a network round trip. -->
   <link rel="stylesheet" href="/src/styles.css" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[
+    {"@type":"Organization","@id":"https://astraea-project-hrsbi6.freebuff.site/#organization","name":"Astraea","url":"https://astraea-project-hrsbi6.freebuff.site/","description":"A browser-based astrology app: natal charts, the current sky and an optional daily email digest.","sameAs":["https://github.com/Abdulroqeeb19/astraea"],"logo":{"@type":"ImageObject","url":"https://astraea-project-hrsbi6.freebuff.site/icon.svg","width":512,"height":512}},
+    {"@type":"WebSite","@id":"https://astraea-project-hrsbi6.freebuff.site/#website","url":"https://astraea-project-hrsbi6.freebuff.site/","name":"Astraea","inLanguage":"en","publisher":{"@id":"https://astraea-project-hrsbi6.freebuff.site/#organization"}},
+    {"@type":"WebApplication","@id":"https://astraea-project-hrsbi6.freebuff.site/#app","name":"Astraea","url":"https://astraea-project-hrsbi6.freebuff.site/","applicationCategory":"LifestyleApplication","operatingSystem":"Any browser","description":"A tropical natal chart computed in the browser, read against the living sky, with a daily calendar and an optional email digest.","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"NGN"},"featureList":["Tropical natal chart from birth date, time and place","Placidus houses with a Porphyry fallback above the polar circle","Aspects, dignities and element and modality balance","Day-by-day cosmic calendar scored from transits and the lunar condition","Electional search for a chosen activity and date range","Current sky forecast and twelve months of sky events","Pythagorean numerology from name and birth date","Optional daily email digest with double opt-in"],"publisher":{"@id":"https://astraea-project-hrsbi6.freebuff.site/#organization"}}
+  ]}
+  </script>
+  <style>
+    .boot-lede { max-width: 640px; margin: 0 auto 22px; text-align: center; }
+    .boot-lede h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: clamp(26px, 4vw, 38px); line-height: 1.15; letter-spacing: -0.01em; color: #efe9dd; margin: 0 0 10px; }
+    .boot-lede p { font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.6; color: #938ca4; margin: 0; }
+    .app-links { border-top: 1px solid rgba(214,190,140,.14); margin-top: 40px; padding: 26px 20px 40px; text-align: center; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; line-height: 2; color: #938ca4; }
+    .app-links a { color: #d3ccc0; text-decoration: none; border-bottom: 1px solid rgba(201,168,106,.25); }
+    .app-links a:hover, .app-links a:focus-visible { color: #fff; border-bottom-color: #c9a86a; }
+    .app-links p { margin: 0 0 6px; }
+  </style>
 </head>
 <body>
   <div id="app">
     <!-- Static, so the first frame is the app's own loader instead of an empty
-         page while the module graph is fetched and parsed. -->
+         page while the module graph is fetched and parsed. The heading and the
+         paragraph are real content and are replaced when the app boots. -->
     <main>
+      <div class="boot-lede">
+        <h1>Astraea: your natal chart, read against the sky</h1>
+        <p>Cast a tropical chart from a birth date, time and place. Placements, houses, aspects and a day-by-day calendar, calculated in this browser.</p>
+      </div>
       <div class="loading" role="status" aria-live="polite">
         <span class="spinner"></span>
         <span>Casting the chart...</span>
@@ -23,6 +63,14 @@
     </main>
   </div>
   <div id="modal-root"></div>
+  <!-- Ordinary links, visible to every visitor and every crawler. The app is a
+       single page, so this footer is the one crawl path into the site from the
+       root without running JavaScript. -->
+  <footer class="app-links" aria-label="Site">
+    <p><a href="/astrology">Astrology</a> | <a href="/natal-chart">Natal chart calculator</a> | <a href="/horoscope">Daily horoscope</a> | <a href="/ephemeris">Planetary positions</a> | <a href="/ephemeris/retrogrades">Retrogrades</a> | <a href="/forecast">Current sky</a> | <a href="/numerology">Numerology</a> | <a href="/daily-digest">Daily email</a></p>
+    <p><a href="/about">About</a> | <a href="/methodology">Methodology</a> | <a href="/editorial-policy">Editorial policy</a> | <a href="/privacy">Privacy</a> | <a href="/terms">Terms</a> | <a href="/contact">Contact</a></p>
+    <p>Astrology is offered for entertainment and reflection. No medical, financial or predictive guarantees.</p>
+  </footer>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

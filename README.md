@@ -56,6 +56,36 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `OPENAI_API_KEY` | _(empty)_ | Freebuff API key ([freebuff.com/account/api](https://freebuff.com/account/api)) for the assistant. Without it the Ask button says the assistant is not switched on. |
 | `ASSISTANT_MODEL` | `deepseek-v4.1-flash` | Model for the assistant, limited to the allowlist in `worker/assistant.js`. |
 | `ASSISTANT_DAILY_LIMIT` | `200` | Answers per UTC day across every visitor, counted in D1. The per-visitor limit (25 an hour) still applies; this is the backstop that survives a crowd with fresh IPs. |
+| `INDEXNOW_KEY` | _(empty)_ | IndexNow key. When set, the Worker serves it at `/<key>.txt` for domain verification. Until it is set that route returns 404 and `scripts/indexnow.mjs` refuses to run. |
+
+## Search and AI visibility
+
+The public pages are rendered by the Worker from the same ephemeris modules the
+app uses, so a crawler that never runs JavaScript still gets the whole page.
+`SEO.md` has the audit that came first, the route inventory, the keyword map,
+the validation checklist and the 90-day roadmap.
+
+What is generated, and where it lives:
+
+- `worker/seo/config.js` holds the site identity and the single editable list of
+  crawlers allowed in `robots.txt` (Googlebot, Bingbot, OAI-SearchBot, GPTBot,
+  PerplexityBot, ClaudeBot, Google-Extended and others).
+- `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `/feed.xml` are generated from
+  that config, so a new page cannot be missing from one of them.
+- `/api/sky/today` is a public, non-personal JSON snapshot of the sky, described
+  by `/api/openapi.json`. `/api/health` stays available for monitoring.
+- `/` is still the app. It gained Open Graph tags, `Organization`, `WebSite` and
+  `WebApplication` JSON-LD, font preloads and a footer of ordinary links, because
+  a single page app otherwise gives a crawler no path into the site.
+
+Tell IndexNow (Bing and others) that the site changed after a deploy:
+
+```bash
+INDEXNOW_KEY=<your key> node scripts/indexnow.mjs --dry   # list the URLs only
+INDEXNOW_KEY=<your key> node scripts/indexnow.mjs         # submit them
+```
+
+The script reads the live sitemap and verifies the key file before submitting.
 
 ## Security
 
@@ -116,6 +146,10 @@ curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKE
 | `GET /api/unsubscribe?t=…` | Stops the daily mail. |
 | `POST /api/digest` | Sends the day's mail; needs `DIGEST_TOKEN`. |
 | `GET /api/health` | Reports which parts are configured. |
+| `GET /api/sky/today` | Public, non-personal snapshot of the sky: ten bodies, lunar state, retrogrades. 60 requests per 10 minutes per address. |
+| `GET /api/openapi.json` | OpenAPI 3.1 description of the public routes. |
+| `GET /astrology` and the pages under `SEO.md` | Server-rendered public pages: hub, natal chart, horoscopes, ephemeris, forecast, numerology, digest, trust pages. |
+| `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/feed.xml` | Generated from `worker/seo/config.js` and the computed sky. |
 | `GET /api/security/ips` | Owner only. Lists unexpired IP blocks and the strike policy. |
 | `POST /api/security/ips` | Owner only. `{"action":"block","ip":"...","minutes":...}` or `{"action":"unblock","ip":"..."}`. |
 

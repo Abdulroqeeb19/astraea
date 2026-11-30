@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Astraea">
+  <rect width="512" height="512" rx="96" fill="#07060d"/>
+  <g fill="none" stroke="#c9a86a" stroke-width="6" opacity=".85">
+    <circle cx="256" cy="256" r="176"/>
+    <circle cx="256" cy="256" r="140" stroke-width="2" opacity=".5"/>
+  </g>
+  <g fill="none" stroke="#e8d5a8" stroke-width="9" stroke-linecap="round">
+    <circle cx="256" cy="256" r="72"/>
+    <ellipse cx="256" cy="256" rx="190" ry="72" transform="rotate(-24 256 256)"/>
+  </g>
+  <circle cx="392" cy="176" r="18" fill="#e8d5a8"/>
+</svg>
