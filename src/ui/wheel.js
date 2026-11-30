@@ -8,6 +8,11 @@ const ELEMENT_COLOR = {
   fire: '#e08a63', earth: '#8fae7a', air: '#7fa8d8', water: '#8b7fc4',
 };
 
+/* Zodiac and planet code points default to emoji presentation, which paints
+   them as colored tiles in some fonts. The text selector pins them to the
+   symbol font, on screen and in the saved image alike. */
+const glyph = (g) => `${g}\uFE0E`;
+
 function polar(cx, cy, r, angleDeg) {
   const a = angleDeg * D2R;
   return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
@@ -44,22 +49,10 @@ export function renderWheel(natal) {
 
   let s = '';
   s += `<svg viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="Natal chart wheel">
-    <defs>
-      <radialGradient id="core" cx="45%" cy="42%" r="62%">
-        <stop offset="0%" stop-color="rgba(201,168,106,0.16)" />
-        <stop offset="60%" stop-color="rgba(201,168,106,0.03)" />
-        <stop offset="100%" stop-color="rgba(201,168,106,0)" />
-      </radialGradient>
-      <radialGradient id="rim" cx="50%" cy="50%" r="50%">
-        <stop offset="85%" stop-color="rgba(255,255,255,0)" />
-        <stop offset="100%" stop-color="rgba(201,168,106,0.16)" />
-      </radialGradient>
-    </defs>
-    <circle cx="${C}" cy="${C}" r="${R.zodiacOuter}" fill="url(#core)" stroke="rgba(201,168,106,0.35)" stroke-width="0.8" />
+    <circle cx="${C}" cy="${C}" r="${R.zodiacOuter}" fill="#0b0913" stroke="rgba(201,168,106,0.28)" stroke-width="0.8" />
     <circle cx="${C}" cy="${C}" r="${R.zodiacInner}" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.8" />
     <circle cx="${C}" cy="${C}" r="${R.houseRing}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.8" />
     <circle cx="${C}" cy="${C}" r="${R.aspect}" fill="none" stroke="rgba(201,168,106,0.20)" stroke-width="0.7" />
-    <circle cx="${C}" cy="${C}" r="${R.outer}" fill="url(#rim)" opacity="0.5" />
   `;
 
   /* zodiac band */
@@ -71,7 +64,7 @@ export function renderWheel(natal) {
     s += `<path d="${arcPath(C, C, R.zodiacInner, R.zodiacOuter, a2, a1)}" fill="${color}" fill-opacity="0.055" stroke="rgba(255,255,255,0.10)" stroke-width="0.6" />`;
     const mid = angleOf(natal, startLon + 15);
     const [gx, gy] = polar(C, C, (R.zodiacInner + R.zodiacOuter) / 2, mid);
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="26" fill="${color}" fill-opacity="0.8" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${SIGNS[i].glyph}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="26" fill="${color}" fill-opacity="0.8" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${glyph(SIGNS[i].glyph)}</text>`;
   }
 
   /* degree ticks */
@@ -163,7 +156,7 @@ export function renderWheel(natal) {
     const [t1x, t1y] = polar(C, C, R.zodiacInner - 9, angleOf(natal, p.lon));
     const [t2x, t2y] = polar(C, C, R.zodiacInner - 16, angleOf(natal, p.lon));
     s += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" stroke="rgba(232,213,168,0.6)" stroke-width="1" />`;
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="24" fill="#f4eee1" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${PLANETS[p.body]?.glyph ?? ''}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="24" fill="#f4eee1" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${glyph(PLANETS[p.body]?.glyph ?? '')}</text>`;
     const degTxt = `${Math.floor(p.lon % 30)}°`;
     s += `<text class="wdeg" x="${dx.toFixed(1)}" y="${(dy + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" letter-spacing="0.2" fill="rgba(224,214,196,0.58)" font-family="Inter, sans-serif">${degTxt}${p.retro ? `<tspan font-size="7.5" fill="rgba(224,140,140,0.9)" dx="2">Rx</tspan>` : ''}</text>`;
   }
@@ -171,18 +164,15 @@ export function renderWheel(natal) {
   /* centre */
   const rising = SIGNS[natal.asc / 30 | 0];
   s += `<circle cx="${C}" cy="${C}" r="36" fill="rgba(9,7,15,0.82)" stroke="rgba(201,168,106,0.3)" stroke-width="0.8" />`;
-  s += `<text x="${C}" y="${C + 1}" text-anchor="middle" font-size="21" fill="#e8d5a8" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${rising.glyph}</text>`;
+  s += `<text x="${C}" y="${C + 1}" text-anchor="middle" font-size="21" fill="#e8d5a8" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${glyph(rising.glyph)}</text>`;
   s += `<text x="${C}" y="${C + 19}" text-anchor="middle" font-size="6.2" letter-spacing="1.8" fill="rgba(232,213,168,0.55)" font-family="Inter, sans-serif">RISING</text>`;
 
   s += `</svg>`;
   return s;
 }
 
-/** Small moon disc showing the current phase. */
-let moonSeq = 0;
-
+/** Small moon disc showing the current phase. A flat two-tone disc: no sheen. */
 export function moonDisc(angleDeg, illum) {
-  const gid = `moongrad-${++moonSeq}`;
   const p = ((angleDeg % 360) + 360) % 360;
   const waxing = p < 180;
   const k = Math.max(0, Math.min(1, illum));
@@ -196,10 +186,7 @@ export function moonDisc(angleDeg, illum) {
   const d = `M 50 0 A 50 50 0 0 ${outerSweep} 50 100 A ${rx.toFixed(2)} 50 0 0 ${termSweep} 50 0 Z`;
   return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
     <circle cx="50" cy="50" r="50" fill="#171226" />
-    ${full ? `<circle cx="50" cy="50" r="50" fill="url(#${gid})" />` : `<path d="${d}" fill="url(#${gid})" />`}
+    ${full ? `<circle cx="50" cy="50" r="50" fill="#e6dcc2" />` : `<path d="${d}" fill="#e6dcc2" />`}
     <circle cx="50" cy="50" r="50" fill="none" stroke="rgba(232,213,168,0.22)" stroke-width="0.8" />
-    <defs><radialGradient id="${gid}" cx="40%" cy="34%" r="72%">
-      <stop offset="0%" stop-color="#fdf8ea"/><stop offset="68%" stop-color="#ddcfae"/><stop offset="100%" stop-color="#b09f7e"/>
-    </radialGradient></defs>
   </svg>`;
 }

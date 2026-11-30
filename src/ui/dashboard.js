@@ -191,7 +191,7 @@ function overviewSection(d) {
           <div class="db-color-sub">${esc(o.sub)}</div>
           <div class="db-pills">
             <span class="pill">${Math.round(m.illum * 100)}% lit</span>
-            ${m.voc ? '<span class="pill red">Void of course</span>' : '<span class="pill green">Moon has direction</span>'}
+            ${m.voc ? '<span class="pill red">Void of course</span>' : '<span class="pill green">Not void of course</span>'}
             ${o.retro.length ? `<span class="pill violet">${o.retro.length} retrograde</span>` : '<span class="pill">All direct</span>'}
           </div>
         </div>
@@ -558,7 +558,7 @@ export function dashboardView(state, { onUpdate } = {}) {
   <div class="db-head">
     <div>
       <p class="eyebrow">Today | ${esc(d.dateLabel)}</p>
-      <h1>${esc(cap(name))}, here is your sky</h1>
+      <h1>Today, ${esc(cap(name))}</h1>
       <p class="muted db-lead">Today\'s colour, the strongest influence on your chart, what is coming, and what each part of your life should do about it.</p>
       <p class="db-zone tiny muted">${esc(dayZoneNote(state.dayZone))}</p>
     </div>

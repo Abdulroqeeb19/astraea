@@ -10,12 +10,33 @@
 const SIZE = 660;
 const SCALE = 2;
 
+/**
+ * The site's symbol face, as a data URL, so the saved image renders its glyphs
+ * with the same monochrome font as the page instead of a color emoji fallback.
+ * Fetched once per session; an empty string is fine and just falls back.
+ */
+let symbolFont = '';
+export async function symbolFontDataUrl() {
+  if (symbolFont) return symbolFont;
+  const response = await fetch('/fonts/noto-sans-symbols-2-400-normal.woff2');
+  if (!response.ok) return '';
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  symbolFont = `data:font/woff2;base64,${btoa(binary)}`;
+  return symbolFont;
+}
+
 /** The rendered wheel wrapped in a standalone SVG document, ready to rasterize. */
-export function chartImageSvg(wheel) {
+export function chartImageSvg(wheel, font = '') {
   const inner = String(wheel || '')
     .replace(/^<svg[^>]*>/, '')
     .replace(/<\/svg>\s*$/, '');
+  const face = font
+    ? `<style>@font-face{font-family:'Noto Sans Symbols 2';src:url('${font}') format('woff2')}text{font-variant-emoji:text}</style>`
+    : '<style>text{font-variant-emoji:text}</style>';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE * SCALE}" height="${SIZE * SCALE}" viewBox="0 0 ${SIZE} ${SIZE}">
+  ${face}
   <rect width="${SIZE}" height="${SIZE}" fill="#07060d" />
   ${inner}
 </svg>`;

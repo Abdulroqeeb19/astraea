@@ -15,7 +15,7 @@ import {
   offsetForLocal, zoneAbbr, isValidZone, todayIn, dayZone, dayZoneNote,
 } from './lib/timezone.js';
 import { profileFromHash } from './lib/share.js';
-import { chartImageSvg, chartImageBlob, chartImageName } from './lib/chart-image.js';
+import { chartImageSvg, chartImageBlob, chartImageName, symbolFontDataUrl } from './lib/chart-image.js';
 import { subscribeCard, wireSubscribe, gateSubscribe } from './ui/subscribe.js';
 import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } from './ui/journal.js';
 import { buildPlaybook } from './lib/playbook.js';
@@ -283,7 +283,8 @@ async function saveChartImage(button) {
   try {
     const wheel = document.querySelector('.wheel-wrap svg');
     if (!wheel) throw new Error('no wheel on screen');
-    const blob = await chartImageBlob(chartImageSvg(wheel.outerHTML));
+    const font = await symbolFontDataUrl().catch(() => '');
+    const blob = await chartImageBlob(chartImageSvg(wheel.outerHTML, font));
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -411,7 +412,7 @@ function renderChart() {
             <div class="small muted" style="margin-top:4px">${degOf(sky.trans.Moon.lon)}${sky.moonHouse ? ` | ${ordinal(sky.moonHouse)} house` : ''} | ${Math.round(sky.mp.illumination * 100)}% illuminated</div>
             <div class="small" style="margin-top:8px;color:#cfc9bf">${phase.reading}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-              ${sky.voc ? `<span class="pill red">Void of course</span>` : `<span class="pill green">Not void</span>`}
+              ${sky.voc ? `<span class="pill red">Void of course</span>` : `<span class="pill green">Not void of course</span>`}
               <span class="pill">${sky.ingress ? `Enters ${SIGNS[sky.ingress.sign].name} ${new Date(sky.ingress.time.getTime() + dayOffsetFor(profile) * 3600000).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : ''}</span>
               ${sky.retro.length ? `<span class="pill violet">${sky.retro.length} retrograde</span>` : ''}
             </div>
