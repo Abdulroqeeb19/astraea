@@ -22,69 +22,45 @@ export const SITE = {
 };
 
 /*
- * The origin every public URL is built from. It is not a constant: a deployment
- * that runs on a custom domain must publish canonicals, a sitemap and a feed on
+ * The origin every public URL is built from. Nothing here is a constant: a
+ * deployment on a custom domain publishes its canonicals, sitemap and feed on
  * that domain, not on the host this code was first written against.
- *
- * APP_URL is the deployment's own setting, so it wins. Without it the origin of
- * the request that is answering is used, which is the host the reader actually
- * visited and therefore the host a crawler reached.
  */
 
-/**
- * A configured origin, in one clean form. `example.com`, `www.example.com`,
- * `https://example.com/` and `https://www.example.com/chart` all reduce to their
- * origin. A bare host gets https, because a deployment answers over https; an
- * explicit http:// (local development) is kept.
- *
- * Returns an empty string for anything that is not a usable http(s) origin, so
- * a typo in APP_URL falls back to the request host instead of publishing
- * `undefined` in a canonical.
- */
-export function normalizeOrigin(value) {
-  const raw = String(value == null ? '' : value).trim();
+/** One clean origin from `example.com`, `www.example.com/`, or a full URL with a
+    path. A bare host is read as https; a non-http(s) value becomes ''. */
+function normalizeOrigin(value) {
+  const raw = String(value ?? '').trim();
   if (!raw) return '';
-  let parsed;
+  const explicitScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw);
   try {
-    parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
+    const url = new URL(explicitScheme ? raw : `https://${raw}`);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.origin : '';
   } catch {
     return '';
   }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
-  return parsed.origin;
 }
 
+/** APP_URL when the deployment sets it, else the origin of this request. */
 export function siteOrigin(env, url) {
-  const configured = normalizeOrigin(env && env.APP_URL);
-  if (configured) return configured;
-  if (!url || !url.origin) return '';
-  return url.origin.replace(/\/+$/, '');
+  return normalizeOrigin(env?.APP_URL) || url?.origin || '';
 }
 
 /**
- * The canonical host when the deployment names its domain in APP_URL.
+ * The configured origin for the other name of the same domain, or null.
  *
- * A custom domain usually answers on two names, `example.com` and
- * `www.example.com`, and only one of them should be canonical. This returns the
- * configured origin for the other name, and null in every case where no
- * redirect is safe:
- *   - the request already uses the canonical host;
- *   - APP_URL is not set, so the owner has not said which name is canonical;
- *   - the request is on a host unrelated to APP_URL, such as a preview URL or
- *     the original deployment host, which must keep working where it is.
- *
- * Redirecting only between the two names of the same domain means a deployment
- * attached at www.example.com never sends a visitor to an apex that does not
- * resolve, and one attached at the apex never sends a visitor to a www name it
- * does not own.
+ * A domain answers on two names, `example.com` and `www.example.com`, and only
+ * the configured one should be canonical, so the twin is redirected. Every
+ * other host is left alone: a preview URL and the original deployment host keep
+ * working, and a site attached only at www is never sent to an apex that does
+ * not resolve. With no APP_URL no host is redirected at all.
  */
-export function canonicalHost(env, url) {
-  const configured = normalizeOrigin(env && env.APP_URL);
+export function canonicalTwin(env, url) {
+  const configured = normalizeOrigin(env?.APP_URL);
   if (!configured || !url) return null;
   const canonical = new URL(configured);
-  if (canonical.host === url.host) return null;
-  const bare = (host) => host.toLowerCase().replace(/^www\./, '');
-  if (!url.hostname || bare(url.hostname) !== bare(canonical.hostname)) return null;
+  const bare = (host) => host.replace(/^www\./, '');
+  if (url.host === canonical.host || bare(url.host) !== bare(canonical.host)) return null;
   return canonical.origin;
 }
 

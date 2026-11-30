@@ -184,37 +184,29 @@ value that is not an http(s) origin is ignored rather than published.
 
 ### Attaching a custom domain
 
-Nothing in the code names a domain, so attaching one is a configuration step,
-not a deploy of new code:
+Nothing in the code names a domain. Point the domain at the deployment, set
+`APP_URL` to the name that should be canonical (apex or www, scheme optional),
+and do nothing else: the canonical, `og:url`, JSON-LD ids, sitemap, robots
+`Sitemap:` line, feed, `llms.txt`, OpenAPI server, mailed links and the app shell
+all follow on the next request, and the IndexNow script submits the new host's
+sitemap.
 
-1. Point the domain at the deployment, apex (`example.com`) or `www`
-   (`www.example.com`); either works.
-2. Set `APP_URL` to the name that should be canonical, with or without the
-   scheme.
-3. Forget the old host. The canonical, `og:url`, JSON-LD ids, sitemap, robots
-   `Sitemap:` line, feed, `llms.txt` and the app shell all move to `APP_URL` on
-the next request, and the IndexNow script submits the new host's sitemap.
-
-The other name of the same domain is 301'd to the configured one: with
-`APP_URL=https://example.com`, `https://www.example.com/astrology` answers 301 to
-`https://example.com/astrology`, and with `APP_URL=https://www.example.com` the
-redirect runs the other way. Only that twin name is redirected. A preview URL or
-the original deployment host still serves the site, with a canonical pointing at
-`APP_URL`, so the deployment stays reviewable before the domain is switched.
-Because the redirect is limited to the two names of one domain, a site attached
-only at `www.example.com` is never sent to an apex that does not resolve. With no
-`APP_URL` the host that answered is canonical and no host redirect runs at all.
-
-Path redirects stay on the host that answered, so a capitalised path or a
-trailing slash on a preview URL does not bounce the reader to production.
+Only the other name of that same domain is redirected, so `APP_URL` at
+`https://example.com` sends `https://www.example.com/astrology` 301 to
+`https://example.com/astrology`, and the reverse when `APP_URL` is the www name.
+A preview URL or the old deployment host still serves, with its canonical
+pointing at `APP_URL`, so the site stays reviewable before the switch. A site
+attached only at `www.example.com` is never sent to an apex that does not
+resolve, and with no `APP_URL` the host that answered is canonical and no host
+redirect runs. Path redirects stay on the host that answered, so a capitalised
+path or a trailing slash on a preview does not bounce the reader to production.
 
 The app shell is the one part `APP_URL` cannot reach directly, because
 `index.html` is built before the domain is known. Its canonical and Open Graph
 URLs are written against the build origin and the Worker rewrites that exact
 string to the live origin as it serves the document. A deployment on
 `astraea.example` therefore never publishes a `freebuff.site` canonical, and a
-test covers the apex case, the www case, the unrelated preview host, the no
-`APP_URL` fallback and the app shell rewrite.
+test covers the apex, www, preview-host, no-`APP_URL` and app shell cases.
 
 ### Redirects and status codes
 

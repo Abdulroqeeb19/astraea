@@ -77,12 +77,6 @@ const newToken = () => {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 };
 
-/* The public origin for links we mail. A forwarded Host could point elsewhere,
-   so an explicit APP_URL wins when the deployment sets one. This is the same
-   origin resolution the SEO pages use, so a mail link and a canonical always
-   name the same host. */
-const appOrigin = (env, url) => siteOrigin(env, url);
-
 function sameSecret(a, b) {
   if (!a || !b || a.length !== b.length) return false;
   let diff = 0;
@@ -132,7 +126,7 @@ async function subscribe(request, env, url) {
     email, token, confirmToken, profile,
   });
 
-  const appUrl = appOrigin(env, url);
+  const appUrl = siteOrigin(env, url);
   const confirmUrl = `${appUrl}/api/confirm?t=${confirmToken}`;
   const mail = confirmEmail({ confirmUrl, appUrl });
   try {
@@ -145,7 +139,7 @@ async function subscribe(request, env, url) {
 }
 
 async function confirm(env, url) {
-  const appUrl = appOrigin(env, url);
+  const appUrl = siteOrigin(env, url);
   const token = url.searchParams.get('t');
   if (!token || !env.DB) return htmlPage(invalidPage(appUrl), 400);
   const store = await openStore(env.DB);
@@ -156,7 +150,7 @@ async function confirm(env, url) {
 }
 
 async function unsubscribe(env, url) {
-  const appUrl = appOrigin(env, url);
+  const appUrl = siteOrigin(env, url);
   const token = url.searchParams.get('t');
   if (!token || !env.DB) return htmlPage(invalidPage(appUrl), 400);
   const store = await openStore(env.DB);
@@ -365,7 +359,7 @@ async function submitTransfer(request, env, ctx) {
     note,
     createdAt: new Date().toISOString(),
   };
-  const notified = await notifyOwner(env, claim, appOrigin(env, new URL(request.url)));
+  const notified = await notifyOwner(env, claim, siteOrigin(env, new URL(request.url)));
   return json({ ok: true, status: 'pending', id, feature, chartKey, notified });
 }
 
@@ -550,7 +544,7 @@ async function digest(request, env, url) {
   if (url.searchParams.get('dry') === '1') {
     if (!subscribers.length) return json({ ok: true, sent: 0, skipped: 0, failed: 0, preview: null });
     const { day } = computeDigest(subscribers[0].profile);
-    const appUrl = appOrigin(env, url);
+    const appUrl = siteOrigin(env, url);
     const mail = digestEmail({
       day, reason: decidingReason(day), profile: subscribers[0].profile, appUrl,
       unsubUrl: `${appUrl}/api/unsubscribe?t=preview`,
@@ -563,7 +557,7 @@ async function digest(request, env, url) {
     subscribers,
     save: (sub, patch) => store.markSent(sub.id, patch.lastSent),
     send: (message) => sendMail(env, message),
-    appUrl: appOrigin(env, url),
+    appUrl: siteOrigin(env, url),
     digestHour: Number(env.DIGEST_HOUR || 6),
     log: console,
   });

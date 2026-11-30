@@ -16,7 +16,7 @@
  * code change: set APP_URL to the domain, apex or www, and the canonical, the
  * sitemap, robots, the feed and the app shell all move to it.
  */
-import { siteOrigin, siteAt, canonicalHost, BUILD_ORIGIN } from './config.js';
+import { siteOrigin, siteAt, canonicalTwin, BUILD_ORIGIN } from './config.js';
 import { machineFiles } from './feeds.js';
 import { pageFor } from './pages.js';
 import { layout } from './render.js';
@@ -74,8 +74,8 @@ export async function serveSeo(request, env, url) {
   /* Canonical host: when the deployment names its domain in APP_URL, the other
      name for that same domain is 301'd to it. A host that is not the configured
      domain, such as a preview URL, is served where it is. */
-  const canonical = canonicalHost(env, url);
-  if (canonical) return redirect(url, `${canonical}${path}`);
+  const twin = canonicalTwin(env, url);
+  if (twin) return redirect(url, `${twin}${path}`);
 
   /* Canonical case: every generated route is lowercase. The redirect stays on
      the host that answered, so a preview URL is not bounced to production just

@@ -62,7 +62,6 @@ async function assets(request, env, url) {
   if (!type.includes('text/html') || request.method === 'HEAD') return response;
 
   const origin = siteOrigin(env, url);
-  if (!origin) return response;
   /* The body is read either way, so the answer is rebuilt from the text even
      when nothing was replaced: returning the original response now would hand
      on a consumed stream. */

@@ -78,18 +78,6 @@ What is generated, and where it lives:
   `WebApplication` JSON-LD, font preloads and a footer of ordinary links, because
   a single page app otherwise gives a crawler no path into the site.
 
-### A custom domain
-
-No URL in the code names a host. To serve the site on a domain, point the domain
-at the deployment and set `APP_URL` to the name that should be canonical, for
-example `https://www.example.info` or `https://example.com`. The canonical,
-`og:url`, JSON-LD ids, sitemap, robots, feed, `llms.txt` and the app shell all
-follow on the next request, and the IndexNow script submits the new domain's
-sitemap. The other name of the same domain, apex or www, is 301'd to the
-configured one; a preview URL still serves with a canonical pointing at
-`APP_URL`. With no `APP_URL`, the host that answered is canonical and no host
-redirect runs. `SEO.md` has the full behaviour.
-
 Tell IndexNow (Bing and others) that the site changed after a deploy:
 
 ```bash

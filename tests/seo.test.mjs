@@ -12,7 +12,7 @@ import { layout, siteGraph, appSchema, breadcrumbSchema, faqSchema } from '../wo
 import { sitemap, robots, llmsTxt, atom, skyToday, openapi } from '../worker/seo/feeds.js';
 import {
   ALLOWED_AGENTS, ROUTES, SIGN_KEYS, signPath, siteOrigin, siteAt, BUILD_ORIGIN,
-  normalizeOrigin, canonicalHost,
+  canonicalTwin,
 } from '../worker/seo/config.js';
 import { rebaseDocument, serveSeo } from '../worker/seo/index.js';
 import { snapshot, solarHouse, stations } from '../worker/seo/sky.js';
@@ -282,20 +282,20 @@ test('public URLs follow the deployment origin, with the request host as fallbac
 test('a custom domain works on the apex or on its www name', async () => {
   /* A configured origin is normalised: bare host, trailing slash, www, a stray
      path and a scheme-less value all reduce to one clean origin. */
-  assert.equal(normalizeOrigin('example.com'), 'https://example.com');
-  assert.equal(normalizeOrigin('www.example.info/'), 'https://www.example.info');
-  assert.equal(normalizeOrigin('https://www.example.com/deep/path'), 'https://www.example.com');
-  assert.equal(normalizeOrigin('http://localhost:3000'), 'http://localhost:3000');
-  assert.equal(normalizeOrigin('ftp://example.com'), '');
-  assert.equal(normalizeOrigin('not a host'), '');
-  assert.equal(normalizeOrigin(''), '');
+  const configured = (APP_URL) => siteOrigin({ APP_URL }, null);
+  assert.equal(configured('example.com'), 'https://example.com');
+  assert.equal(configured('www.example.info/'), 'https://www.example.info');
+  assert.equal(configured('https://www.example.com/deep/path'), 'https://www.example.com');
+  assert.equal(configured('http://localhost:3000'), 'http://localhost:3000');
+  assert.equal(configured('ftp://example.com'), '');
+  assert.equal(configured(''), '');
 
   /* Only the twin name of the configured domain is redirected. */
-  assert.equal(canonicalHost({ APP_URL: 'https://example.com' }, new URL('https://www.example.com/astrology')), 'https://example.com');
-  assert.equal(canonicalHost({ APP_URL: 'www.example.info' }, new URL('https://example.info/astrology')), 'https://www.example.info');
-  assert.equal(canonicalHost({ APP_URL: 'https://example.com' }, new URL('https://example.com/astrology')), null);
-  assert.equal(canonicalHost({ APP_URL: 'https://example.com' }, new URL('https://preview-123.agent37.app/astrology')), null);
-  assert.equal(canonicalHost({}, new URL('https://www.example.com/astrology')), null);
+  assert.equal(canonicalTwin({ APP_URL: 'https://example.com' }, new URL('https://www.example.com/astrology')), 'https://example.com');
+  assert.equal(canonicalTwin({ APP_URL: 'www.example.info' }, new URL('https://example.info/astrology')), 'https://www.example.info');
+  assert.equal(canonicalTwin({ APP_URL: 'https://example.com' }, new URL('https://example.com/astrology')), null);
+  assert.equal(canonicalTwin({ APP_URL: 'https://example.com' }, new URL('https://preview-123.agent37.app/astrology')), null);
+  assert.equal(canonicalTwin({}, new URL('https://www.example.com/astrology')), null);
 
   /* Attached at www.example.info, a request on the apex is 301'd to www. */
   const apex = new URL('https://example.info/astrology');
