@@ -11,7 +11,9 @@
  * The URL list is read from the live sitemap, so this script can never announce
  * a page the sitemap does not list.
  */
-const ORIGIN = process.env.APP_URL || 'https://astraea-project-hrsbi6.freebuff.site';
+import { normalizeOrigin } from '../worker/seo/config.js';
+
+const ORIGIN = normalizeOrigin(process.env.APP_URL) || 'https://astraea-project-hrsbi6.freebuff.site';
 const KEY = String(process.env.INDEXNOW_KEY || '').trim();
 const dry = process.argv.includes('--dry');
 

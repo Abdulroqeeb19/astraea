@@ -47,8 +47,9 @@ enforces, what the owner must configure, and what remains outside the app.
 
 ## Owner setup checklist
 
-1. Set `APP_URL` to the exact public origin. It is used for mailed links and
-   for the same-origin check.
+1. Set `APP_URL` to the exact public origin. It is used for mailed links, for
+the same-origin check, and for every canonical, sitemap, feed and `llms.txt`
+URL. When the site moves to a custom domain, change this one value.
 2. Set `OWNER_SUBS` to the owner's Freebuff `sub`. Keep it exact; an email or a
    prefix is not accepted.
 3. Generate a long random `DIGEST_TOKEN` and send it only in the scheduler's

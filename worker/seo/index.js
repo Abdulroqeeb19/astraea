@@ -12,9 +12,11 @@
  *
  * Every absolute URL comes from `siteOrigin`, so a deployment that sets APP_URL
  * (or simply answers on another host) publishes its own origin, never the one
- * this code was developed on.
+ * this code was developed on. That is also how a custom domain works without a
+ * code change: set APP_URL to the domain, apex or www, and the canonical, the
+ * sitemap, robots, the feed and the app shell all move to it.
  */
-import { siteOrigin, siteAt, BUILD_ORIGIN } from './config.js';
+import { siteOrigin, siteAt, canonicalHost, BUILD_ORIGIN } from './config.js';
 import { machineFiles } from './feeds.js';
 import { pageFor } from './pages.js';
 import { layout } from './render.js';
@@ -69,17 +71,21 @@ export async function serveSeo(request, env, url) {
   const path = url.pathname;
   const site = siteAt(siteOrigin(env, url));
 
-  /* Canonical host: the site answers on one name. */
-  if (url.hostname.startsWith('www.')) {
-    return redirect(url, `${site.url}${path}`);
-  }
-  /* Canonical case: every generated route is lowercase. */
+  /* Canonical host: when the deployment names its domain in APP_URL, the other
+     name for that same domain is 301'd to it. A host that is not the configured
+     domain, such as a preview URL, is served where it is. */
+  const canonical = canonicalHost(env, url);
+  if (canonical) return redirect(url, `${canonical}${path}`);
+
+  /* Canonical case: every generated route is lowercase. The redirect stays on
+     the host that answered, so a preview URL is not bounced to production just
+     because a path was typed with a capital. */
   if (path !== path.toLowerCase() && !looksLikeFile(path)) {
-    return redirect(url, `${site.url}${path.toLowerCase()}`);
+    return redirect(url, path.toLowerCase());
   }
   /* Canonical trailing slash: none, except the root. */
   if (path.length > 1 && path.endsWith('/')) {
-    return redirect(url, `${site.url}${path.replace(/\/+$/, '')}`);
+    return redirect(url, path.replace(/\/+$/, ''));
   }
 
   /* IndexNow domain verification. The key file must be served from the root and

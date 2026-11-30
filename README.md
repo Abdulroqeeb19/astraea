@@ -45,7 +45,7 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | --- | --- | --- |
 | `RESEND_API_KEY` | _(empty)_ | [Resend](https://resend.com) key. Without it the subscribe form is hidden and the API says mail is not configured. |
 | `MAIL_FROM` | `Astraea <daily@astraea.example>` | From address on outgoing mail. |
-| `APP_URL` | request origin | Public origin used in confirm and unsubscribe links, and for every canonical, sitemap, feed and `llms.txt` URL. Set it when the site answers on a custom domain; without it the request's own host is used. |
+| `APP_URL` | request origin | Public origin: every canonical, `og:url`, JSON-LD id, sitemap, robots, feed, `llms.txt`, OpenAPI server, mailed link, and the app shell rewrite. Set it to the domain when the site answers on one, with or without `https://`, apex or www. Without it the request's own host is used, exactly as it arrived. |
 | `DIGEST_HOUR` | `6` | Hour of the subscriber's local day when the digest may go out. |
 | `DIGEST_TOKEN` | _(empty)_ | Bearer secret for `POST /api/digest`. While it is empty that route is closed. |
 | `PAYSTACK_SECRET_KEY` | _(empty)_ | Paystack secret. Without it the paid views offer no checkout. Card, bank transfer and USSD are opened by default; narrow them with `PAYSTACK_CHANNELS`. |
@@ -77,6 +77,18 @@ What is generated, and where it lives:
 - `/` is still the app. It gained Open Graph tags, `Organization`, `WebSite` and
   `WebApplication` JSON-LD, font preloads and a footer of ordinary links, because
   a single page app otherwise gives a crawler no path into the site.
+
+### A custom domain
+
+No URL in the code names a host. To serve the site on a domain, point the domain
+at the deployment and set `APP_URL` to the name that should be canonical, for
+example `https://www.example.info` or `https://example.com`. The canonical,
+`og:url`, JSON-LD ids, sitemap, robots, feed, `llms.txt` and the app shell all
+follow on the next request, and the IndexNow script submits the new domain's
+sitemap. The other name of the same domain, apex or www, is 301'd to the
+configured one; a preview URL still serves with a canonical pointing at
+`APP_URL`. With no `APP_URL`, the host that answered is canonical and no host
+redirect runs. `SEO.md` has the full behaviour.
 
 Tell IndexNow (Bing and others) that the site changed after a deploy:
 

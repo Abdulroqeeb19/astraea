@@ -12,8 +12,9 @@ import { layout, siteGraph, appSchema, breadcrumbSchema, faqSchema } from '../wo
 import { sitemap, robots, llmsTxt, atom, skyToday, openapi } from '../worker/seo/feeds.js';
 import {
   ALLOWED_AGENTS, ROUTES, SIGN_KEYS, signPath, siteOrigin, siteAt, BUILD_ORIGIN,
+  normalizeOrigin, canonicalHost,
 } from '../worker/seo/config.js';
-import { rebaseDocument } from '../worker/seo/index.js';
+import { rebaseDocument, serveSeo } from '../worker/seo/index.js';
 import { snapshot, solarHouse, stations } from '../worker/seo/sky.js';
 
 const URL_BASE = 'https://astraea.test';
@@ -263,17 +264,69 @@ test('public URLs follow the deployment origin, with the request host as fallbac
   assert.match(docs.robots, /Sitemap: https:\/\/astraea\.example\/sitemap\.xml/);
   assert.match(docs.atom, /<id>https:\/\/astraea\.example\/feed\.xml<\/id>/);
 
-  /* APP_URL wins, its trailing slash is trimmed, and without it the origin of
-     the request is used with any www prefix removed. */
+  /* APP_URL wins and its trailing slash is trimmed. Without it the origin of
+     the request is used exactly as it arrived, so a site attached only at
+     www.example.com never publishes a canonical for a bare name that may not
+     resolve. */
   assert.equal(siteOrigin({ APP_URL: 'https://astraea.example/' }, new URL('http://internal:8787/x')), 'https://astraea.example');
   assert.equal(siteOrigin({}, new URL('https://preview-123.freebuff.site/astrology')), 'https://preview-123.freebuff.site');
-  assert.equal(siteOrigin({ APP_URL: '' }, new URL('https://www.astraea.example/')), 'https://astraea.example');
+  assert.equal(siteOrigin({ APP_URL: '' }, new URL('https://www.astraea.example/')), 'https://www.astraea.example');
   assert.equal(siteOrigin(undefined, null), '');
 
   /* The app shell rewrite only touches the build origin string. */
   assert.equal(rebaseDocument(`<a href="${BUILD_ORIGIN}/">`, 'https://astraea.example'), '<a href="https://astraea.example/">');
   assert.equal(rebaseDocument('<p>untouched</p>', 'https://astraea.example'), '<p>untouched</p>');
   assert.equal(rebaseDocument(BUILD_ORIGIN, BUILD_ORIGIN), BUILD_ORIGIN);
+});
+
+test('a custom domain works on the apex or on its www name', async () => {
+  /* A configured origin is normalised: bare host, trailing slash, www, a stray
+     path and a scheme-less value all reduce to one clean origin. */
+  assert.equal(normalizeOrigin('example.com'), 'https://example.com');
+  assert.equal(normalizeOrigin('www.example.info/'), 'https://www.example.info');
+  assert.equal(normalizeOrigin('https://www.example.com/deep/path'), 'https://www.example.com');
+  assert.equal(normalizeOrigin('http://localhost:3000'), 'http://localhost:3000');
+  assert.equal(normalizeOrigin('ftp://example.com'), '');
+  assert.equal(normalizeOrigin('not a host'), '');
+  assert.equal(normalizeOrigin(''), '');
+
+  /* Only the twin name of the configured domain is redirected. */
+  assert.equal(canonicalHost({ APP_URL: 'https://example.com' }, new URL('https://www.example.com/astrology')), 'https://example.com');
+  assert.equal(canonicalHost({ APP_URL: 'www.example.info' }, new URL('https://example.info/astrology')), 'https://www.example.info');
+  assert.equal(canonicalHost({ APP_URL: 'https://example.com' }, new URL('https://example.com/astrology')), null);
+  assert.equal(canonicalHost({ APP_URL: 'https://example.com' }, new URL('https://preview-123.agent37.app/astrology')), null);
+  assert.equal(canonicalHost({}, new URL('https://www.example.com/astrology')), null);
+
+  /* Attached at www.example.info, a request on the apex is 301'd to www. */
+  const apex = new URL('https://example.info/astrology');
+  const toWww = await serveSeo(new Request(apex), { APP_URL: 'https://www.example.info' }, apex);
+  assert.equal(toWww.status, 301);
+  assert.equal(toWww.headers.get('location'), 'https://www.example.info/astrology');
+
+  /* Attached at example.com, a request on the www name is 301'd to the apex. */
+  const www = new URL('https://www.example.com/astrology');
+  const toApex = await serveSeo(new Request(www), { APP_URL: 'https://example.com' }, www);
+  assert.equal(toApex.status, 301);
+  assert.equal(toApex.headers.get('location'), 'https://example.com/astrology');
+
+  /* A host that is not the configured domain is served, not redirected, and its
+     canonical names the configured domain. */
+  const preview = new URL('https://preview-123.agent37.app/astrology');
+  const served = await serveSeo(new Request(preview), { APP_URL: 'https://example.com' }, preview);
+  assert.equal(served.status, 200);
+  assert.match(await served.text(), /<link rel="canonical" href="https:\/\/example\.com\/astrology" \/>/);
+
+  /* With no APP_URL the host that answered is canonical, www included. */
+  const wwwOnly = new URL('https://www.example.com/astrology');
+  const fallback = await serveSeo(new Request(wwwOnly), {}, wwwOnly);
+  assert.equal(fallback.status, 200);
+  assert.match(await fallback.text(), /<link rel="canonical" href="https:\/\/www\.example\.com\/astrology" \/>/);
+
+  /* The sitemap, robots and the feed follow whichever name is configured. */
+  const wwwSite = siteAt('https://www.example.info');
+  assert.match(sitemap(wwwSite), /<loc>https:\/\/www\.example\.info\/<\/loc>/);
+  assert.match(robots(wwwSite), /Sitemap: https:\/\/www\.example\.info\/sitemap\.xml/);
+  assert.match(atom(wwwSite), /<id>https:\/\/www\.example\.info\/feed\.xml<\/id>/);
 });
 
 test('site graph is consistent between the app shell and the pages', () => {

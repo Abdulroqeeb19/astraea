@@ -78,8 +78,10 @@ const newToken = () => {
 };
 
 /* The public origin for links we mail. A forwarded Host could point elsewhere,
-   so an explicit APP_URL wins when the deployment sets one. */
-const appOrigin = (env, url) => (env.APP_URL || url.origin).replace(/\/$/, '');
+   so an explicit APP_URL wins when the deployment sets one. This is the same
+   origin resolution the SEO pages use, so a mail link and a canonical always
+   name the same host. */
+const appOrigin = (env, url) => siteOrigin(env, url);
 
 function sameSecret(a, b) {
   if (!a || !b || a.length !== b.length) return false;

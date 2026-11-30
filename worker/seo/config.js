@@ -30,13 +30,62 @@ export const SITE = {
  * the request that is answering is used, which is the host the reader actually
  * visited and therefore the host a crawler reached.
  */
+
+/**
+ * A configured origin, in one clean form. `example.com`, `www.example.com`,
+ * `https://example.com/` and `https://www.example.com/chart` all reduce to their
+ * origin. A bare host gets https, because a deployment answers over https; an
+ * explicit http:// (local development) is kept.
+ *
+ * Returns an empty string for anything that is not a usable http(s) origin, so
+ * a typo in APP_URL falls back to the request host instead of publishing
+ * `undefined` in a canonical.
+ */
+export function normalizeOrigin(value) {
+  const raw = String(value == null ? '' : value).trim();
+  if (!raw) return '';
+  let parsed;
+  try {
+    parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
+  } catch {
+    return '';
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+  return parsed.origin;
+}
+
 export function siteOrigin(env, url) {
-  const configured = String(env && env.APP_URL ? env.APP_URL : '').trim().replace(/\/+$/, '');
+  const configured = normalizeOrigin(env && env.APP_URL);
   if (configured) return configured;
-  /* No configured origin: use the host the request arrived on, without a www
-     prefix, because www is redirected to the bare host above. */
   if (!url || !url.origin) return '';
-  return url.origin.replace(/\/+$/, '').replace('://www.', '://');
+  return url.origin.replace(/\/+$/, '');
+}
+
+/**
+ * The canonical host when the deployment names its domain in APP_URL.
+ *
+ * A custom domain usually answers on two names, `example.com` and
+ * `www.example.com`, and only one of them should be canonical. This returns the
+ * configured origin for the other name, and null in every case where no
+ * redirect is safe:
+ *   - the request already uses the canonical host;
+ *   - APP_URL is not set, so the owner has not said which name is canonical;
+ *   - the request is on a host unrelated to APP_URL, such as a preview URL or
+ *     the original deployment host, which must keep working where it is.
+ *
+ * Redirecting only between the two names of the same domain means a deployment
+ * attached at www.example.com never sends a visitor to an apex that does not
+ * resolve, and one attached at the apex never sends a visitor to a www name it
+ * does not own.
+ */
+export function canonicalHost(env, url) {
+  const configured = normalizeOrigin(env && env.APP_URL);
+  if (!configured || !url) return null;
+  const canonical = new URL(configured);
+  if (canonical.host === url.host) return null;
+  const bare = (host) => host.toLowerCase().replace(/^www\./, '');
+  if (!url.hostname || bare(url.hostname) !== bare(canonical.hostname)) return null;
+  return canonical.origin;
 }
 
 /** SITE plus the origin for this request. Passed to every page and feed. */
