@@ -13,7 +13,7 @@
 import { SITE } from './config.js';
 import { MACHINE_PATHS } from './feeds.js';
 import { pageFor } from './pages.js';
-import { layout, esc } from './render.js';
+import { layout } from './render.js';
 
 const HTML_CACHE = 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400';
 const FILE_CACHE = 'public, max-age=3600, s-maxage=86400';
@@ -110,19 +110,3 @@ export async function serveSeo(request, env, url) {
   }
   return notFound(url);
 }
-
-/**
- * The footer injected into the app shell at /. The app is a client-rendered
- * single page, so without this a crawler reaching the root would find no links
- * into the site at all. These are ordinary visible links to real pages.
- */
-export function appFooterHtml() {
-  return `<nav class="seo-footer-links" aria-label="Site">
-  <p><a href="/astrology">Astrology</a> | <a href="/natal-chart">Natal chart calculator</a> | <a href="/horoscope">Daily horoscope</a> | <a href="/ephemeris">Planetary positions</a> | <a href="/ephemeris/retrogrades">Retrogrades</a> | <a href="/forecast">Current sky</a> | <a href="/numerology">Numerology</a> | <a href="/daily-digest">Daily email</a></p>
-  <p><a href="/about">About</a> | <a href="/methodology">Methodology</a> | <a href="/editorial-policy">Editorial policy</a> | <a href="/privacy">Privacy</a> | <a href="/terms">Terms</a> | <a href="/contact">Contact</a></p>
-  <p>Astrology is offered for entertainment and reflection. No medical, financial or predictive guarantees.</p>
-</nav>`;
-}
-
-/** Exported for the test that checks every page escapes its content. */
-export const escapeForTest = esc;

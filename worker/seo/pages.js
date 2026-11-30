@@ -9,14 +9,14 @@
  * which is the convention a sign horoscope needs. The app itself uses Placidus
  * houses for an actual chart, and the pages say so where it matters.
  */
-import { SITE, SIGN_KEYS, signPath } from './config.js';
+import { SIGN_KEYS, signPath } from './config.js';
 import {
   layout, esc, keyFacts, answer, faqBlock, appSchema, faqSchema, articleSchema, datasetSchema,
 } from './render.js';
 import {
-  snapshot, week, monthOf, degreeLabel, signOf, solarHouse, phaseName, BODY_LIST, isoDay, dayLabel, stations,
+  snapshot, week, monthOf, degreeLabel, signOf, solarHouse, BODY_LIST, dayLabel, stations,
 } from './sky.js';
-import { SIGNS, HOUSES, PLANETS, bodyName } from '../../src/data/content.js';
+import { SIGNS, PLANETS, bodyName } from '../../src/data/content.js';
 import { SIGN_COPY, HOUSE_THEME, SIGN_RULER } from './signs.js';
 import { reduce, NUMBERS } from '../../src/astro/numerology.js';
 import { buildNatalChart as castNatalChart } from '../../src/astro/chart.js';

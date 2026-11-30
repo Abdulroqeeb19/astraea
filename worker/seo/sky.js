@@ -8,7 +8,6 @@
  */
 import {
   positionsAt, moonPhase, signIndex, norm360, inSignParts, searchMoonPhase, nextEclipses,
-  nextMoonIngress,
 } from '../../src/astro/astronomy.js';
 import { SIGNS } from '../../src/data/content.js';
 
@@ -59,7 +58,6 @@ export function snapshot(now = new Date()) {
   const at = new Date(`${day}T12:00:00Z`);
   const pos = positionsAt(at, BODY_LIST);
   const phase = moonPhase(at);
-  const ingress = nextMoonIngress(at);
   const value = {
     day,
     at,
@@ -70,7 +68,6 @@ export function snapshot(now = new Date()) {
     moonSign: signIndex(pos.Moon.lon),
     sunSign: signIndex(pos.Sun.lon),
     retro: BODY_LIST.filter((b) => pos[b].retro),
-    ingress,
   };
   return keep(`sky:${day}`, value);
 }

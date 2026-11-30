@@ -114,9 +114,9 @@ footer.site a:hover{color:#fff}
 /* structured data                                                     */
 /* ------------------------------------------------------------------ */
 
-export const ORG_ID = `${SITE.url}/#organization`;
-export const SITE_ID = `${SITE.url}/#website`;
-export const APP_ID = `${SITE.url}/#app`;
+const ORG_ID = `${SITE.url}/#organization`;
+const SITE_ID = `${SITE.url}/#website`;
+const APP_ID = `${SITE.url}/#app`;
 
 /** Organization and WebSite. Both appear on every page, once. */
 export function siteGraph() {
@@ -379,11 +379,3 @@ export function faqBlock(items, heading = 'Questions') {
 </section>`;
 }
 
-export function breadcrumbTrail(trail) {
-  return trail;
-}
-
-export function signGrid(linkFor, prefix = '') {
-  return `<div class="grid g4">${linkFor().map(({ path, glyph, name, note }) => `
-    <a class="tile" href="${path}"><b><span class="glyph">${glyph}</span> ${esc(name)}</b><span>${esc(note)}</span></a>`).join('')}</div>${prefix}`;
-}

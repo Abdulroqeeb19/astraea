@@ -5,9 +5,9 @@
  * All of them are generated from config.js and the same computed sky as the
  * HTML pages, so a URL cannot be listed in one place and missing in another.
  */
-import { SITE, ROUTES, ALLOWED_AGENTS, DISALLOWED_AGENTS, SIGN_KEYS, signPath, NAV } from './config.js';
+import { SITE, ROUTES, ALLOWED_AGENTS, DISALLOWED_AGENTS, SIGN_KEYS, signPath } from './config.js';
 import { snapshot, monthOf, signOf, degreeLabel, BODY_LIST, solarHouse } from './sky.js';
-import { SIGNS, PLANETS, bodyName } from '../../src/data/content.js';
+import { SIGNS, bodyName } from '../../src/data/content.js';
 import { esc } from './render.js';
 
 /* Daily pages carry the day they were computed for; policy pages carry the

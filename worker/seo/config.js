@@ -149,14 +149,6 @@ export const SIGN_KEYS = [
   'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
 ];
 
-/** Every URL the sitemap lists, in the order it lists them. */
-export function sitemapPaths() {
-  const paths = ROUTES.map((r) => r.path);
-  paths.push('/horoscope');
-  for (const key of SIGN_KEYS) paths.push(`/horoscope/${key}`);
-  return paths;
-}
-
 export const NAV = [
   { label: 'Age of the sky', links: [['/astrology', 'Astrology'], ['/natal-chart', 'Natal chart'], ['/horoscope', 'Horoscopes'], ['/ephemeris', 'Ephemeris']] },
   { label: 'The sky now', links: [['/forecast', 'Forecast'], ['/ephemeris/retrogrades', 'Retrogrades'], ['/numerology', 'Numerology']] },
@@ -164,9 +156,3 @@ export const NAV = [
 ];
 
 export const signPath = (key) => `/horoscope/${key}`;
-
-/** The sign record for a route key, or null. */
-export function signFor(key) {
-  const i = SIGN_KEYS.indexOf(String(key || '').toLowerCase());
-  return i === -1 ? null : i;
-}
