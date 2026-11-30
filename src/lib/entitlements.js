@@ -53,7 +53,7 @@ export async function loadEntitlements(force = false) {
   return inflight;
 }
 
-function signInHref() {
+export function signInHref() {
   const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   return `/auth/freebuff/signin?returnTo=${encodeURIComponent(here || '/')}`;
 }
