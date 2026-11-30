@@ -9,9 +9,13 @@
  *   - one canonical URL per page, with the variants 301'd to it;
  *   - an unknown path is a real 404, not the app shell with a 200;
  *   - nothing user-specific is ever rendered or cached.
+ *
+ * Every absolute URL comes from `siteOrigin`, so a deployment that sets APP_URL
+ * (or simply answers on another host) publishes its own origin, never the one
+ * this code was developed on.
  */
-import { SITE } from './config.js';
-import { MACHINE_PATHS } from './feeds.js';
+import { siteOrigin, siteAt, BUILD_ORIGIN } from './config.js';
+import { machineFiles } from './feeds.js';
 import { pageFor } from './pages.js';
 import { layout } from './render.js';
 
@@ -26,17 +30,18 @@ const html = (body, status = 200, cache = HTML_CACHE) => new Response(body, {
 /** Paths that belong to the app bundle or to a public file. */
 const looksLikeFile = (path) => /\.[a-zA-Z0-9]{2,5}$/.test(path);
 
-function redirect(url, path) {
-  const target = new URL(path, SITE.url);
-  target.search = url.search;
+function redirect(url, target) {
+  const to = new URL(target, url.origin);
+  to.search = url.search;
   return new Response(null, {
     status: 301,
-    headers: { Location: target.toString(), 'Cache-Control': 'public, max-age=3600' },
+    headers: { Location: to.toString(), 'Cache-Control': 'public, max-age=3600' },
   });
 }
 
-function notFound(url) {
+function notFound(url, site) {
   const body = layout({
+    site,
     title: 'Page not found | Astraea',
     description: 'That page does not exist. The astrology hub lists every page on the site.',
     path: url.pathname,
@@ -62,18 +67,19 @@ function notFound(url) {
 
 export async function serveSeo(request, env, url) {
   const path = url.pathname;
+  const site = siteAt(siteOrigin(env, url));
 
   /* Canonical host: the site answers on one name. */
   if (url.hostname.startsWith('www.')) {
-    return redirect(url, `${SITE.url.replace('https://www.', 'https://')}${path}`);
+    return redirect(url, `${site.url}${path}`);
   }
   /* Canonical case: every generated route is lowercase. */
   if (path !== path.toLowerCase() && !looksLikeFile(path)) {
-    return redirect(url, path.toLowerCase());
+    return redirect(url, `${site.url}${path.toLowerCase()}`);
   }
   /* Canonical trailing slash: none, except the root. */
   if (path.length > 1 && path.endsWith('/')) {
-    return redirect(url, path.replace(/\/+$/, ''));
+    return redirect(url, `${site.url}${path.replace(/\/+$/, '')}`);
   }
 
   /* IndexNow domain verification. The key file must be served from the root and
@@ -86,11 +92,11 @@ export async function serveSeo(request, env, url) {
     });
   }
 
-  const machine = MACHINE_PATHS[path];
-  if (machine) {
-    return new Response(machine.body(), {
+  const file = machineFiles(site)[path];
+  if (file) {
+    return new Response(file.body, {
       headers: {
-        'Content-Type': machine.type,
+        'Content-Type': file.type,
         'Cache-Control': path === '/api/openapi.json' ? FILE_CACHE : HTML_CACHE,
       },
     });
@@ -99,7 +105,7 @@ export async function serveSeo(request, env, url) {
   if (path === '/' || path === '/index.html') return null;
   if (looksLikeFile(path)) return null;
 
-  const page = pageFor(path, url);
+  const page = pageFor(path, url, site);
   if (page) return html(layout(page));
 
   /* Only claim the 404 for paths that are not API calls: worker/api.js owns
@@ -108,5 +114,20 @@ export async function serveSeo(request, env, url) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
   }
-  return notFound(url);
+  return notFound(url, site);
+}
+
+/**
+ * The app shell is a static build of index.html and cannot know the domain it
+ * will be served from, so its canonical and Open Graph URLs are written against
+ * the build origin. Rewrite them to the origin this request arrived on, or to
+ * APP_URL when the deployment sets one.
+ *
+ * Only the exact origin string is replaced, so nothing else in the document is
+ * touched, and a deployment that answers on the build origin gets the original
+ * body back.
+ */
+export function rebaseDocument(body, origin) {
+  if (!origin || !body || origin === BUILD_ORIGIN) return body;
+  return body.split(BUILD_ORIGIN).join(origin);
 }

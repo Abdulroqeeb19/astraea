@@ -45,7 +45,7 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | --- | --- | --- |
 | `RESEND_API_KEY` | _(empty)_ | [Resend](https://resend.com) key. Without it the subscribe form is hidden and the API says mail is not configured. |
 | `MAIL_FROM` | `Astraea <daily@astraea.example>` | From address on outgoing mail. |
-| `APP_URL` | request origin | Public origin used in confirm and unsubscribe links. |
+| `APP_URL` | request origin | Public origin used in confirm and unsubscribe links, and for every canonical, sitemap, feed and `llms.txt` URL. Set it when the site answers on a custom domain; without it the request's own host is used. |
 | `DIGEST_HOUR` | `6` | Hour of the subscriber's local day when the digest may go out. |
 | `DIGEST_TOKEN` | _(empty)_ | Bearer secret for `POST /api/digest`. While it is empty that route is closed. |
 | `PAYSTACK_SECRET_KEY` | _(empty)_ | Paystack secret. Without it the paid views offer no checkout. Card, bank transfer and USSD are opened by default; narrow them with `PAYSTACK_CHANNELS`. |

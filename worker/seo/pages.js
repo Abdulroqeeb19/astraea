@@ -9,7 +9,7 @@
  * which is the convention a sign horoscope needs. The app itself uses Placidus
  * houses for an actual chart, and the pages say so where it matters.
  */
-import { SIGN_KEYS, signPath } from './config.js';
+import { SIGN_KEYS, signPath, siteAt } from './config.js';
 import {
   layout, esc, keyFacts, answer, faqBlock, appSchema, faqSchema, articleSchema, datasetSchema,
 } from './render.js';
@@ -82,7 +82,7 @@ function bodyRow(body, pos, house) {
 /* ------------------------------------------------------------------ */
 /* hub                                                                 */
 /* ------------------------------------------------------------------ */
-function buildHub() {
+function buildHub(site) {
   const sky = snapshot();
   const moon = signOf(sky.pos.Moon.lon);
   const sun = signOf(sky.pos.Sun.lon);
@@ -90,7 +90,7 @@ function buildHub() {
   const d = 'What a natal chart actually is, how the current sky is calculated, and which parts of astrology Astraea computes instead of copying.';
   return {
     path: '/astrology', title: 'Astrology, Explained With Real Ephemeris Data | Astraea', description: d,
-    jsonLd: [appSchema(), faqSchema(FAQ_HUB)],
+    jsonLd: [appSchema(site), faqSchema(FAQ_HUB)],
     trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Astrology' }],
     body: `
 <p class="eyebrow">Start here</p>
@@ -183,7 +183,7 @@ function exampleChart() {
   }
 }
 
-function buildNatalChart() {
+function buildNatalChart(site) {
   const natal = exampleChart();
   const big = natal ? ['Sun', 'Moon'].map((b) => natal.placements.find((p) => p.body === b)) : [];
   const asc = natal ? natal.asc : null;
@@ -193,7 +193,7 @@ function buildNatalChart() {
     path: '/natal-chart',
     title: 'Free Natal Chart Calculator | Astraea',
     description: d,
-    jsonLd: [appSchema(), faqSchema(FAQ_NATAL)],
+    jsonLd: [appSchema(site), faqSchema(FAQ_NATAL)],
     trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Natal chart' }],
     body: `
 <p class="eyebrow">Tool</p>
@@ -287,14 +287,14 @@ const FAQ_NATAL = [
 /* ------------------------------------------------------------------ */
 /* how to read                                                         */
 /* ------------------------------------------------------------------ */
-function buildHowToRead() {
+function buildHowToRead(site) {
   const d = 'A working order for reading a birth chart: the big three, then houses, aspects and dignities, with the question to ask at each step.';
   return {
     path: '/natal-chart/how-to-read-your-birth-chart',
     title: 'How to Read Your Birth Chart | Astraea',
     description: d,
     ogType: 'article',
-    jsonLd: [articleSchema({
+    jsonLd: [articleSchema(site, {
       path: '/natal-chart/how-to-read-your-birth-chart',
       headline: 'How to read your birth chart',
       description: d,
@@ -408,7 +408,7 @@ const FAQ_HOROSCOPE = [
     { q: 'Do the twelve signs get different skies?', a: 'They get the same sky in different houses. The Moon is in one sign for everyone, but that sign is the first house for one sign and the seventh for another, and the house is what turns a planetary condition into a statement about a department of life.' },
 ];
 
-function buildSign(key, index) {
+function buildSign(key, index, site) {
   const sign = SIGNS[index];
   const copy = SIGN_COPY[key];
   const sky = snapshot();
@@ -456,7 +456,7 @@ function buildSign(key, index) {
     path,
     title,
     description,
-    jsonLd: [faqSchema(faq), articleSchema({
+    jsonLd: [faqSchema(faq), articleSchema(site, {
       path, headline: `${sign.name} horoscope`, description, published: '2026-11-29', modified: sky.day,
     })],
     trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Horoscope', path: '/horoscope' }, { label: sign.name }],
@@ -535,7 +535,7 @@ ${SIGN_KEYS.map((k, i) => (k === key ? '' : `<a class="tile" href="${signPath(k)
 /* ------------------------------------------------------------------ */
 /* ephemeris                                                           */
 /* ------------------------------------------------------------------ */
-function buildEphemeris() {
+function buildEphemeris(site) {
   const sky = snapshot();
   const month = monthOf();
   const path = '/ephemeris';
@@ -545,7 +545,7 @@ function buildEphemeris() {
     title: "Planetary Positions Today and This Month | Astraea",
     description: d,
     jsonLd: [
-      datasetSchema({
+      datasetSchema(site, {
         name: `Planetary positions, ${sky.day}`,
         description: 'Apparent geocentric ecliptic longitudes of the ten planets at 12:00 UTC, with daily motion and retrograde state.',
         path,
@@ -626,7 +626,7 @@ const FAQ_EPHEMERIS = [
 /* ------------------------------------------------------------------ */
 /* retrogrades                                                         */
 /* ------------------------------------------------------------------ */
-function buildRetrogrades() {
+function buildRetrogrades(site) {
   const sky = snapshot();
   const list = stations(new Date(`${sky.day}T00:00:00Z`), 150);
   const nowRetro = sky.retro;
@@ -638,7 +638,7 @@ function buildRetrogrades() {
     title: 'Retrograde Planets Right Now | Astraea',
     description: d,
     jsonLd: [
-      datasetSchema({
+      datasetSchema(site, {
         name: `Retrograde planets and stations, ${sky.day}`,
         description: 'Current retrograde state of the planets and the computed station dates for Mercury through Pluto over the next 150 days.',
         path,
@@ -719,7 +719,7 @@ const FAQ_RETRO = [
 /* ------------------------------------------------------------------ */
 /* forecast                                                            */
 /* ------------------------------------------------------------------ */
-function buildForecast() {
+function buildForecast(site) {
   const sky = snapshot();
   const wk = week();
   const aspects = currentAspects(sky.pos, 3);
@@ -729,7 +729,7 @@ function buildForecast() {
     title: 'Current Sky Forecast and Transits | Astraea',
     description: d,
     jsonLd: [
-      articleSchema({ path: '/forecast', headline: 'Current sky forecast', description: d, published: '2026-11-29', modified: sky.day }),
+      articleSchema(site, { path: '/forecast', headline: 'Current sky forecast', description: d, published: '2026-11-29', modified: sky.day }),
       faqSchema(FAQ_FORECAST),
     ],
     trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Forecast' }],
@@ -855,7 +855,7 @@ const FAQ_NUM = [
   { q: 'Does the personal year change on my birthday or in January?', a: 'Astraea uses the calendar year with your birth month and day, so the personal year changes with the calendar. Some traditions reset at the birthday instead. The app states which one it uses so a disagreement is easy to trace.' },
 ];
 
-function buildLifePath(url) {
+function buildLifePath(url, site) {
   const raw = url.searchParams.get('date') || '';
   let result = null;
   let error = '';
@@ -886,7 +886,7 @@ function buildLifePath(url) {
     path: '/numerology/life-path-number',
     title: 'Life Path Number Calculator | Astraea',
     description: d,
-    jsonLd: [faqSchema(FAQ_LIFE), appSchema()],
+    jsonLd: [faqSchema(FAQ_LIFE), appSchema(site)],
     trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Numerology', path: '/numerology' }, { label: 'Life path number' }],
     body: `
 <p class="eyebrow">Calculator</p>
@@ -1036,12 +1036,12 @@ function buildAbout() {
   };
 }
 
-function buildMethodology() {
+function buildMethodology(site) {
   const d = 'Tropical zodiac, apparent geocentric longitudes, Placidus houses with a Porphyry fallback, and the measured disagreement with the Swiss Ephemeris.';
   return {
     path: '/methodology', title: 'Methodology and Accuracy | Astraea', description: d,
     ogType: 'article',
-    jsonLd: [articleSchema({ path: '/methodology', headline: 'Methodology and accuracy', description: d, published: '2026-11-29', modified: UPDATED })],
+    jsonLd: [articleSchema(site, { path: '/methodology', headline: 'Methodology and accuracy', description: d, published: '2026-11-29', modified: UPDATED })],
     trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Methodology' }],
     body: `
 <p class="eyebrow">Method</p>
@@ -1256,14 +1256,23 @@ const STATIC = {
   '/contact': buildContact,
 };
 
-/** The page object for a path, or null when the Worker should not answer it. */
-export function pageFor(path, url) {
-  if (path === '/numerology/life-path-number') return buildLifePath(url);
-  if (STATIC[path]) return STATIC[path]();
+/**
+ * The page object for a path, or null when the Worker should not answer it.
+ * `site` carries the origin this request is being served on. It defaults to the
+ * request's own origin, which is the same fallback the Worker uses.
+ */
+export function pageFor(path, url, site = siteAt(url.origin)) {
+  const page = build(path, url, site);
+  return page ? { ...page, site } : null;
+}
+
+function build(path, url, site) {
+  if (path === '/numerology/life-path-number') return buildLifePath(url, site);
+  if (STATIC[path]) return STATIC[path](site);
   const m = /^\/horoscope\/([a-z]+)$/.exec(path);
   if (m) {
     const index = SIGN_KEYS.indexOf(m[1]);
-    if (index >= 0) return buildSign(m[1], index);
+    if (index >= 0) return buildSign(m[1], index, site);
   }
   return null;
 }

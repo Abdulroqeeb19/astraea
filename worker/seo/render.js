@@ -8,7 +8,7 @@
  * The CSP in worker/index.js already allows inline styles, and no page here
  * needs a script.
  */
-import { SITE, NAV } from './config.js';
+import { NAV } from './config.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -114,50 +114,52 @@ footer.site a:hover{color:#fff}
 /* structured data                                                     */
 /* ------------------------------------------------------------------ */
 
-const ORG_ID = `${SITE.url}/#organization`;
-const SITE_ID = `${SITE.url}/#website`;
-const APP_ID = `${SITE.url}/#app`;
+/* Every id is built from the origin in `site`, so a page served on a custom
+   domain describes that domain and not the one it was developed on. */
+const orgId = (site) => `${site.url}/#organization`;
+const siteId = (site) => `${site.url}/#website`;
+const appId = (site) => `${site.url}/#app`;
 
 /** Organization and WebSite. Both appear on every page, once. */
-export function siteGraph() {
+export function siteGraph(site) {
   return [
     {
       '@type': 'Organization',
-      '@id': ORG_ID,
-      name: SITE.name,
-      url: `${SITE.url}/`,
-      description: SITE.description,
-      sameAs: SITE.sameAs,
+      '@id': orgId(site),
+      name: site.name,
+      url: `${site.url}/`,
+      description: site.description,
+      sameAs: site.sameAs,
       logo: {
         '@type': 'ImageObject',
-        url: `${SITE.url}/icon.svg`,
+        url: `${site.url}/icon.svg`,
         width: 512,
         height: 512,
       },
     },
     {
       '@type': 'WebSite',
-      '@id': SITE_ID,
-      url: `${SITE.url}/`,
-      name: SITE.name,
-      description: SITE.tagline,
-      inLanguage: SITE.lang,
-      publisher: { '@id': ORG_ID },
+      '@id': siteId(site),
+      url: `${site.url}/`,
+      name: site.name,
+      description: site.tagline,
+      inLanguage: site.lang,
+      publisher: { '@id': orgId(site) },
     },
   ];
 }
 
 /** The application itself. Used on the home page and the tool pages. */
-export function appSchema() {
+export function appSchema(site) {
   return {
     '@type': 'WebApplication',
-    '@id': APP_ID,
-    name: SITE.name,
-    url: `${SITE.url}/`,
+    '@id': appId(site),
+    name: site.name,
+    url: `${site.url}/`,
     applicationCategory: 'LifestyleApplication',
     operatingSystem: 'Any browser',
     browserRequirements: 'Requires JavaScript. Charts are computed on the device.',
-    description: SITE.description,
+    description: site.description,
     isAccessibleForFree: true,
     offers: {
       '@type': 'Offer',
@@ -175,35 +177,35 @@ export function appSchema() {
       'Pythagorean numerology from name and birth date',
       'Optional daily email digest with double opt-in',
     ],
-    publisher: { '@id': ORG_ID },
-    sameAs: SITE.sameAs,
+    publisher: { '@id': orgId(site) },
+    sameAs: site.sameAs,
   };
 }
 
-export function breadcrumbSchema(trail) {
+export function breadcrumbSchema(site, trail) {
   return {
     '@type': 'BreadcrumbList',
     itemListElement: trail.map((item, i) => ({
       '@type': 'ListItem',
       position: i + 1,
       name: item.label,
-      ...(item.path ? { item: `${SITE.url}${item.path}` } : {}),
+      ...(item.path ? { item: `${site.url}${item.path}` } : {}),
     })),
   };
 }
 
-export function articleSchema({ path, headline, description, published, modified }) {
+export function articleSchema(site, { path, headline, description, published, modified }) {
   return {
     '@type': 'Article',
-    '@id': `${SITE.url}${path}#article`,
+    '@id': `${site.url}${path}#article`,
     headline,
     description,
     datePublished: published,
     dateModified: modified || published,
-    inLanguage: SITE.lang,
-    mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE.url}${path}` },
-    author: { '@id': ORG_ID },
-    publisher: { '@id': ORG_ID },
+    inLanguage: site.lang,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': `${site.url}${path}` },
+    author: { '@id': orgId(site) },
+    publisher: { '@id': orgId(site) },
     isAccessibleForFree: true,
   };
 }
@@ -220,16 +222,16 @@ export function faqSchema(items) {
 }
 
 /** A table of computed values, announced as a dataset with its method. */
-export function datasetSchema({ name, description, path, modified, variables }) {
+export function datasetSchema(site, { name, description, path, modified, variables }) {
   return {
     '@type': 'Dataset',
     name,
     description,
-    url: `${SITE.url}${path}`,
-    creator: { '@id': ORG_ID },
+    url: `${site.url}${path}`,
+    creator: { '@id': orgId(site) },
     isAccessibleForFree: true,
     dateModified: modified,
-    license: `${SITE.url}/terms`,
+    license: `${site.url}/terms`,
     variableMeasured: variables,
     measurementTechnique: 'Apparent geocentric ecliptic longitude computed with astronomy-engine; tropical zodiac.',
   };
@@ -302,13 +304,14 @@ function footer() {
  */
 export function layout({
   title, description, path, body, jsonLd = [], noindex = false, ogType = 'website',
-  trail = null, extraHead = '',
+  trail = null, extraHead = '', site,
 }) {
-  const url = `${SITE.url}${path === '/' ? '/' : path}`;
-  const graph = [...siteGraph(), ...jsonLd, ...(trail && trail.length > 1 ? [breadcrumbSchema(trail)] : [])];
-  const img = `${SITE.url}/og.jpg`;
+  if (!site || !site.url) throw new Error(`layout needs a site origin (${path})`);
+  const url = `${site.url}${path === '/' ? '/' : path}`;
+  const graph = [...siteGraph(site), ...jsonLd, ...(trail && trail.length > 1 ? [breadcrumbSchema(site, trail)] : [])];
+  const img = `${site.url}/og.jpg`;
   return `<!doctype html>
-<html lang="${SITE.lang}">
+<html lang="${site.lang}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -318,9 +321,9 @@ export function layout({
 ${noindex
     ? '<meta name="robots" content="noindex, nofollow" />'
     : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />'}
-<meta name="theme-color" content="${SITE.themeColor}" />
+<meta name="theme-color" content="${site.themeColor}" />
 <meta property="og:type" content="${ogType}" />
-<meta property="og:site_name" content="${esc(SITE.name)}" />
+<meta property="og:site_name" content="${esc(site.name)}" />
 <meta property="og:title" content="${esc(title)}" />
 <meta property="og:description" content="${esc(description)}" />
 <meta property="og:url" content="${url}" />

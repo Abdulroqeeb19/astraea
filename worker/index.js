@@ -11,7 +11,8 @@
  */
 import { createFreebuffAuth, isSameOriginRequest } from '@freebuff/auth';
 import { handleApi } from './api.js';
-import { serveSeo } from './seo/index.js';
+import { serveSeo, rebaseDocument } from './seo/index.js';
+import { siteOrigin } from './seo/config.js';
 
 const apps = new Map();
 
@@ -49,6 +50,28 @@ function harden(response, url) {
   });
 }
 
+/**
+ * Static assets, with one correction: the app shell is built with the origin it
+ * was built for, and a deployment on a custom domain must not publish that
+ * origin in its canonical or Open Graph tags. The replacement is limited to the
+ * exact build origin string, and only HTML is read.
+ */
+async function assets(request, env, url) {
+  const response = await env.ASSETS.fetch(request);
+  const type = response.headers.get('content-type') || '';
+  if (!type.includes('text/html') || request.method === 'HEAD') return response;
+
+  const origin = siteOrigin(env, url);
+  if (!origin) return response;
+  /* The body is read either way, so the answer is rebuilt from the text even
+     when nothing was replaced: returning the original response now would hand
+     on a consumed stream. */
+  const rebased = rebaseDocument(await response.text(), origin);
+  const headers = new Headers(response.headers);
+  headers.delete('content-length');
+  return new Response(rebased, { status: response.status, statusText: response.statusText, headers });
+}
+
 function plain() {
   return async (request, env) => {
     const url = new URL(request.url);
@@ -60,7 +83,7 @@ function plain() {
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       return handleApi(request, env, url);
     }
-    return env.ASSETS.fetch(request);
+    return assets(request, env, url);
   };
 }
 
@@ -84,7 +107,7 @@ function app(env) {
       }
       const seo = await serveSeo(request, runtime, url);
       if (seo) return seo;
-      return runtime.ASSETS.fetch(request);
+      return assets(request, runtime, url);
     }));
   }
   return apps.get(key);

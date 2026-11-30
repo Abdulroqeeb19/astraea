@@ -10,7 +10,6 @@
 export const SITE = {
   name: 'Astraea',
   shortName: 'Astraea',
-  url: 'https://astraea-project-hrsbi6.freebuff.site',
   tagline: 'Natal chart, current sky and cosmic calendar',
   description: 'Astraea casts a tropical natal chart in the browser from a birth date, time and place, then reads it against the live sky with a day-by-day calendar and an optional daily email digest.',
   locale: 'en',
@@ -21,6 +20,35 @@ export const SITE = {
   author: 'The Astraea project',
   appPath: '/',
 };
+
+/*
+ * The origin every public URL is built from. It is not a constant: a deployment
+ * that runs on a custom domain must publish canonicals, a sitemap and a feed on
+ * that domain, not on the host this code was first written against.
+ *
+ * APP_URL is the deployment's own setting, so it wins. Without it the origin of
+ * the request that is answering is used, which is the host the reader actually
+ * visited and therefore the host a crawler reached.
+ */
+export function siteOrigin(env, url) {
+  const configured = String(env && env.APP_URL ? env.APP_URL : '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+  /* No configured origin: use the host the request arrived on, without a www
+     prefix, because www is redirected to the bare host above. */
+  if (!url || !url.origin) return '';
+  return url.origin.replace(/\/+$/, '').replace('://www.', '://');
+}
+
+/** SITE plus the origin for this request. Passed to every page and feed. */
+export const siteAt = (origin) => ({ ...SITE, url: origin });
+
+/*
+ * The origin baked into index.html at build time. The app shell cannot know the
+ * deployment's domain, so the Worker rewrites this string in the served HTML
+ * when the deployment answers somewhere else. Keep it in step with the
+ * canonical, og:url and twitter tags in index.html.
+ */
+export const BUILD_ORIGIN = 'https://astraea-project-hrsbi6.freebuff.site';
 
 /* ------------------------------------------------------------------ */
 /* crawlers                                                            */

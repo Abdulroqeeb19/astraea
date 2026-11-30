@@ -24,6 +24,7 @@ import {
   ABUSE, blockIp, clientIp, isIpBlocked, listBlocked, rateLimit, strikeIp, unblockIp, validIp,
 } from './security.js';
 import { skyToday } from './seo/feeds.js';
+import { siteOrigin, siteAt } from './seo/config.js';
 
 const MAX_BODY = 16384;
 const MAX_WEBHOOK = 65536;
@@ -593,7 +594,7 @@ async function routeApi(request, env, url, ctx = {}) {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return json({ ok: false, error: 'Use GET.' }, 405);
       }
-      return new Response(JSON.stringify(skyToday()), {
+      return new Response(JSON.stringify(skyToday(siteAt(siteOrigin(env, url)))), {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'Cache-Control': 'public, max-age=300, s-maxage=3600',

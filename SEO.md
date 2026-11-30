@@ -166,6 +166,24 @@ Open Graph tags, `Organization`, `WebSite` and `WebApplication` JSON-LD, font
 preloads, and a visible footer of ordinary links into the site, because a single
 page app otherwise gives a crawler no path inwards.
 
+### The public origin
+
+No absolute URL is a constant. Every canonical, `og:url`, JSON-LD id, sitemap
+`<loc>`, robots `Sitemap:` line, feed id and link, `llms.txt` link and OpenAPI
+server is built from `siteOrigin(env, url)` in `worker/seo/config.js`:
+
+1. `APP_URL` when the deployment sets it, because that is the owner's stated
+   public origin;
+2. otherwise the origin of the request being answered, with a `www.` prefix
+   removed so the canonical host matches the redirect target.
+
+The app shell is the one exception, because `index.html` is built before the
+domain is known. Its canonical and Open Graph URLs are written against the build
+origin and the Worker rewrites that exact string to the live origin as it serves
+the document. A deployment on `astraea.example` therefore never publishes a
+`freebuff.site` canonical, and a test covers the page case and the app shell
+case together.
+
 ### Redirects and status codes
 
 - `www.` to the bare host: 301.

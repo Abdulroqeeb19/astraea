@@ -10,14 +10,18 @@ import assert from 'node:assert/strict';
 import { pageFor, htmlPaths } from '../worker/seo/pages.js';
 import { layout, siteGraph, appSchema, breadcrumbSchema, faqSchema } from '../worker/seo/render.js';
 import { sitemap, robots, llmsTxt, atom, skyToday, openapi } from '../worker/seo/feeds.js';
-import { ALLOWED_AGENTS, ROUTES, SIGN_KEYS, signPath, SITE } from '../worker/seo/config.js';
+import {
+  ALLOWED_AGENTS, ROUTES, SIGN_KEYS, signPath, siteOrigin, siteAt, BUILD_ORIGIN,
+} from '../worker/seo/config.js';
+import { rebaseDocument } from '../worker/seo/index.js';
 import { snapshot, solarHouse, stations } from '../worker/seo/sky.js';
 
 const URL_BASE = 'https://astraea.test';
+const TEST_SITE = siteAt(URL_BASE);
 
 function render(path) {
   const url = new URL(URL_BASE + path + (path.includes('life-path') ? '?date=1990-06-15' : ''));
-  const page = pageFor(path, url);
+  const page = pageFor(path, url, TEST_SITE);
   assert.ok(page, `${path} did not render`);
   return { page, html: layout(page) };
 }
@@ -56,7 +60,7 @@ test('every page declares one canonical equal to its own path', () => {
     const { html } = render(path);
     const canon = html.match(/<link rel="canonical" href="([^"]+)"/g) || [];
     assert.equal(canon.length, 1, path);
-    assert.ok(canon[0].includes(`${SITE.url}${path}"`), `${path} canonical points elsewhere: ${canon[0]}`);
+    assert.ok(canon[0].includes(`${TEST_SITE.url}${path}"`), `${path} canonical points elsewhere: ${canon[0]}`);
   }
 });
 
@@ -152,18 +156,18 @@ test('the natal chart page renders a real worked example', () => {
 });
 
 test('sitemap lists every route once, with a lastmod on each', () => {
-  const xml = sitemap();
+  const xml = sitemap(TEST_SITE);
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   assert.equal(new Set(locs).size, locs.length, 'sitemap has duplicate URLs');
-  for (const route of ROUTES) assert.ok(locs.includes(`${SITE.url}${route.path}`), `missing ${route.path}`);
-  for (const key of SIGN_KEYS) assert.ok(locs.includes(`${SITE.url}${signPath(key)}`));
+  for (const route of ROUTES) assert.ok(locs.includes(`${TEST_SITE.url}${route.path}`), `missing ${route.path}`);
+  for (const key of SIGN_KEYS) assert.ok(locs.includes(`${TEST_SITE.url}${signPath(key)}`));
   assert.equal((xml.match(/<lastmod>/g) || []).length, locs.length);
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
   assert.match(xml, /<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
 });
 
 test('robots.txt allows the named crawlers and points at the sitemap', () => {
-  const txt = robots();
+  const txt = robots(TEST_SITE);
   for (const { agent } of ALLOWED_AGENTS) {
     assert.match(txt, new RegExp(`User-agent: ${agent}\\nAllow: /`), `${agent} is not allowed`);
   }
@@ -176,15 +180,15 @@ test('robots.txt allows the named crawlers and points at the sitemap', () => {
 });
 
 test('llms.txt points at real pages only', () => {
-  const txt = llmsTxt();
+  const txt = llmsTxt(TEST_SITE);
   const links = [...txt.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]);
   const known = new Set([
-    ...ALL.map((p) => `${SITE.url}${p}`),
-    `${SITE.url}/sitemap.xml`,
-    `${SITE.url}/api/sky/today`,
-    `${SITE.url}/api/openapi.json`,
-    `${SITE.url}/feed.xml`,
-    `${SITE.url}/terms`,
+    ...ALL.map((p) => `${TEST_SITE.url}${p}`),
+    `${TEST_SITE.url}/sitemap.xml`,
+    `${TEST_SITE.url}/api/sky/today`,
+    `${TEST_SITE.url}/api/openapi.json`,
+    `${TEST_SITE.url}/feed.xml`,
+    `${TEST_SITE.url}/terms`,
   ]);
   for (const link of links) {
     assert.ok(known.has(link), `llms.txt links to an unknown URL: ${link}`);
@@ -192,19 +196,19 @@ test('llms.txt points at real pages only', () => {
 });
 
 test('the Atom feed parses structurally and every entry links to a page', () => {
-  const xml = atom();
+  const xml = atom(TEST_SITE);
   assert.match(xml, /<feed xmlns="http:\/\/www.w3.org\/2005\/Atom">/);
   const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)];
   assert.equal(entries.length, SIGN_KEYS.length + 3);
   for (const [, body] of entries) {
     const href = body.match(/<link href="([^"]+)"/)[1];
-    const path = href.replace(SITE.url, '');
+    const path = href.replace(TEST_SITE.url, '');
     assert.ok(ALL.includes(path), `feed links to ${path}`);
   }
 });
 
 test('the public sky API is non-personal and matches the ephemeris', () => {
-  const sky = skyToday();
+  const sky = skyToday(TEST_SITE);
   assert.equal(sky.bodies.length, 10);
   assert.equal(sky.zodiac, 'tropical');
   for (const body of sky.bodies) {
@@ -217,7 +221,7 @@ test('the public sky API is non-personal and matches the ephemeris', () => {
 });
 
 test('the OpenAPI description covers the public routes', () => {
-  const spec = openapi();
+  const spec = openapi(TEST_SITE);
   assert.equal(spec.openapi, '3.1.0');
   assert.ok(spec.paths['/api/sky/today'].get);
   assert.ok(spec.components.schemas.Sky);
@@ -232,12 +236,52 @@ test('station dates are ordered and never in the past', () => {
   for (let i = 1; i < list.length; i += 1) assert.ok(list[i].at >= list[i - 1].at, 'stations are out of order');
 });
 
+test('public URLs follow the deployment origin, with the request host as fallback', () => {
+  const custom = siteAt('https://astraea.example');
+  const page = pageFor('/horoscope/aries', new URL(`${custom.url}/horoscope/aries`), custom);
+  const html = layout(page);
+
+  assert.match(html, /<link rel="canonical" href="https:\/\/astraea\.example\/horoscope\/aries" \/>/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/astraea\.example\/horoscope\/aries" \/>/);
+  assert.match(html, /"@id":"https:\/\/astraea\.example\/#organization"/);
+  assert.match(html, /"@id":"https:\/\/astraea\.example\/horoscope\/aries#article"/);
+  assert.doesNotMatch(html, /freebuff\.site/, 'a page on a custom domain must not name the old host');
+
+  const docs = {
+    sitemap: sitemap(custom),
+    robots: robots(custom),
+    llms: llmsTxt(custom),
+    atom: atom(custom),
+    openapi: JSON.stringify(openapi(custom)),
+    sky: JSON.stringify(skyToday(custom)),
+  };
+  for (const [name, doc] of Object.entries(docs)) {
+    assert.ok(doc.includes('https://astraea.example'), `${name} does not use the deployment origin`);
+    assert.doesNotMatch(doc, /freebuff\.site/, `${name} names the build host`);
+  }
+  assert.match(docs.sitemap, /<loc>https:\/\/astraea\.example\/<\/loc>/);
+  assert.match(docs.robots, /Sitemap: https:\/\/astraea\.example\/sitemap\.xml/);
+  assert.match(docs.atom, /<id>https:\/\/astraea\.example\/feed\.xml<\/id>/);
+
+  /* APP_URL wins, its trailing slash is trimmed, and without it the origin of
+     the request is used with any www prefix removed. */
+  assert.equal(siteOrigin({ APP_URL: 'https://astraea.example/' }, new URL('http://internal:8787/x')), 'https://astraea.example');
+  assert.equal(siteOrigin({}, new URL('https://preview-123.freebuff.site/astrology')), 'https://preview-123.freebuff.site');
+  assert.equal(siteOrigin({ APP_URL: '' }, new URL('https://www.astraea.example/')), 'https://astraea.example');
+  assert.equal(siteOrigin(undefined, null), '');
+
+  /* The app shell rewrite only touches the build origin string. */
+  assert.equal(rebaseDocument(`<a href="${BUILD_ORIGIN}/">`, 'https://astraea.example'), '<a href="https://astraea.example/">');
+  assert.equal(rebaseDocument('<p>untouched</p>', 'https://astraea.example'), '<p>untouched</p>');
+  assert.equal(rebaseDocument(BUILD_ORIGIN, BUILD_ORIGIN), BUILD_ORIGIN);
+});
+
 test('site graph is consistent between the app shell and the pages', () => {
-  const graph = siteGraph();
+  const graph = siteGraph(TEST_SITE);
   const org = graph.find((n) => n['@type'] === 'Organization');
-  assert.equal(org.url, `${SITE.url}/`);
+  assert.equal(org.url, `${TEST_SITE.url}/`);
   assert.ok(org.sameAs[0].startsWith('https://github.com/'));
-  assert.equal(appSchema().applicationCategory, 'LifestyleApplication');
-  assert.equal(breadcrumbSchema([{ label: 'a', path: '/a' }, { label: 'b' }]).itemListElement.length, 2);
+  assert.equal(appSchema(TEST_SITE).applicationCategory, 'LifestyleApplication');
+  assert.equal(breadcrumbSchema(TEST_SITE, [{ label: 'a', path: '/a' }, { label: 'b' }]).itemListElement.length, 2);
   assert.equal(faqSchema([{ q: 'a', a: 'b' }]).mainEntity[0].acceptedAnswer.text, 'b');
 });
