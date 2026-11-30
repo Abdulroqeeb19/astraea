@@ -32,6 +32,9 @@ import { mountAssistant } from './lib/assistant.js';
 /* state                                                               */
 /* ------------------------------------------------------------------ */
 const STORE = 'astraea.profile.v2';
+/** False until this browser has saved a chart of its own. Declared before the
+    state initializer, which loads the saved profile. */
+let hasSavedProfile = false;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -79,7 +82,10 @@ const state = {
 function loadProfile() {
   try {
     const raw = localStorage.getItem(STORE);
-    if (raw) return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+    if (raw) {
+      hasSavedProfile = true;
+      return { ...DEFAULT_PROFILE, ...JSON.parse(raw) };
+    }
   } catch (e) { /* ignore */ }
   return { ...DEFAULT_PROFILE };
 }
@@ -1082,7 +1088,11 @@ function wireBirthPlace(root) {
 }
 
 function openBirthModal() {
-  const p = state.profile;
+  /* A first visit holds only the sample chart, so the form starts empty: the
+     reader should not be offered Alex Rivera's details as their own. */
+  const p = state.profile.sample
+    ? { ...state.profile, name: '', date: '', time: '', offset: '', lat: '', lon: '', place: '', timezone: '' }
+    : state.profile;
   const root = document.getElementById('modal-root');
   root.innerHTML = `
   <div class="modal-back" data-close-modal>
@@ -1614,6 +1624,9 @@ if (!bootShared && bootPage >= 0) state.dbPage = bootPage;
    ephemeris work is heavy enough that waiting for it leaves the page blank. */
 state.booting = true;
 render();
+/* A visitor with no saved chart is asked for birth details before the sample
+   day reads as their own. A shared link is exempt: it is what was sent. */
+if (!hasSavedProfile && !bootShared) openBirthModal();
 /* A frame callback runs before the paint, so the compute goes into the task
    queued after it - the loader is on screen while the chart is cast. */
 requestAnimationFrame(() => setTimeout(() => {
