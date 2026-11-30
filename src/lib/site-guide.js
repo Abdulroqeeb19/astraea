@@ -66,7 +66,7 @@ CASTING AND EDITING A CHART
 The "Birth data" button opens a form: name (used only for numerology), birth date, local birth time, birth place (type to search, then pick a result so the timezone and coordinates are set), and the house system. "I don't know my birth time" casts for noon; signs, aspects, the calendar and the Playbook stay useful, while the Ascendant, house cusps, Moon house and void-of-course share are marked approximate or left out. Casting a new chart or changing the birth data creates a new chart, and paid unlocks are tied to one chart.
 
 SHARING AND EXPORTING
-- The Chart page has a share link. The profile travels in the URL hash, so the other person sees the same chart without an account.
+- The Chart page has "Save image", which draws the wheel to a PNG on the device. It prints no name, date or place, and nothing is uploaded. Links are no longer created; an older #chart&c= link still opens, and its address carries the birth details.
 - The Playbook page has "Download PDF", built in the browser. Nothing is uploaded.
 
 DAILY EMAIL

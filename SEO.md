@@ -91,7 +91,7 @@ the build alone.
 | 12 | Analytics events and Search Console verification | high for iteration | low | not done, needs owner accounts |
 | 13 | Pages for each planet and each house | medium | medium | deliberately not shipped yet |
 | 14 | Weekly and monthly horoscope as separate URLs | low | medium | folded into one strong page per sign |
-| 15 | Birth data in share-link URLs | medium risk | low | flagged, needs a decision |
+| 15 | Birth data in share-link URLs | medium risk | low | resolved: no new links, a wheel PNG replaces them |
 
 Two backlog items were deliberately **not** built, on the rule that fewer strong
 pages beat many weak ones:
@@ -105,14 +105,20 @@ pages beat many weak ones:
   one page with all three sections and anchors, which answers the intent without
   the duplication.
 
-### One finding that needs a decision from the owner
+### The share-link finding, resolved
 
-`src/lib/share.js` puts the whole birth profile (name, date, time, coordinates,
-place) into a **URL fragment** for a share link. The fragment is never sent to a
-server, so this is not an exposure to the backend, and it is user-initiated. It
-does contradict the brief's rule that birth data must never be in a URL, and a
-copied link is a URL. Nothing was changed here because share links are existing
-behaviour that a user may already have sent. Options are in the roadmap.
+`src/lib/share.js` used to put the whole birth profile (name, date, time,
+coordinates, place) into a **URL fragment** for a share link. The fragment was
+never sent to the server, but base64 is encoding, not secrecy, and a URL ends up
+in browser history, in sync, in chat logs and in link previews. That contradicted
+the rule that birth data must not be in a URL.
+
+The decision was to stop creating those links. The chart page's share action is
+now **Save image**, which draws the wheel to a PNG on the device through
+`src/lib/chart-image.js`. The image is the wheel only, with no name, date, time or
+place printed on it, and it is not a URL, so nothing is left in an address bar or
+picked up by a preview. The old decoder stays so links already in circulation
+still open, and `/privacy` describes both halves in the same change.
 
 ---
 
@@ -419,9 +425,8 @@ Run these against the deployed origin. Each one has a pass condition.
   backed by a computation rather than only a description.
 - Add `/ephemeris/2027` and a yearly retrograde calendar. It is the one original
   data asset that earns links in December and January.
-- Decide the share-link question: keep the fragment, move it to an uploaded
-  short link, or generate a chart PNG for sharing. Whichever is chosen, update
-  `/privacy` in the same commit.
+- Check the share change on the live app: the image downloads, an old
+  `#chart&c=` link still opens, and `/privacy` matches both.
 - Build planet and house pages **only** with a real chart example each.
 
 ### Days 46 to 90: authority, not more pages
@@ -446,7 +451,7 @@ Run these against the deployed origin. Each one has a pass condition.
 - **No analytics were added.** Choosing a provider is the owner's call, and
   adding one without asking would put a third-party script on a page whose whole
   security model is `script-src 'self'`.
-- **The share-link finding was reported, not changed.** It touches user data and
-  existing URLs.
+- **Legacy share links are still readable.** The decoder was kept so links
+  already sent keep working; the app cannot create another one.
 - **No edge rules were applied.** `EDGE-PROTECTION.md` covers that, and it needs
   a Cloudflare zone the owner controls.

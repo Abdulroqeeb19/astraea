@@ -14,7 +14,8 @@ import { searchPlaces } from './ui/place-search.js';
 import {
   offsetForLocal, zoneAbbr, isValidZone, todayIn, dayZone, dayZoneNote,
 } from './lib/timezone.js';
-import { shareUrl, profileFromHash } from './lib/share.js';
+import { profileFromHash } from './lib/share.js';
+import { chartImageSvg, chartImageBlob, chartImageName } from './lib/chart-image.js';
 import { subscribeCard, wireSubscribe, gateSubscribe } from './ui/subscribe.js';
 import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } from './ui/journal.js';
 import { buildPlaybook } from './lib/playbook.js';
@@ -271,44 +272,43 @@ function chartNarrative(natal) {
     `The chart leans ${ELEMENT_TEXT[el]} and ${MODALITY_TEXT[mod]}.`;
 }
 
-/* Copy the chart's link. The clipboard API needs a secure context and a
-   permission the browser may refuse, so the old selection trick is the backup;
-   if both fail the link is shown as selectable text instead. */
-async function copyShareLink(button) {
-  const url = shareUrl(state.profile, window.location.href);
+/* Save the wheel as a PNG, drawn on the device. The file carries no name,
+   date, time or place text, and because it is not a URL nothing is left in the
+   address bar, in history or in a link preview. */
+async function saveChartImage(button) {
   const status = document.getElementById('share-status');
-  let copied = false;
+  const label = button?.textContent || 'Save image';
+  if (button) { button.disabled = true; button.textContent = 'Drawing...'; }
 
   try {
-    if (window.navigator?.clipboard?.writeText) {
-      await window.navigator.clipboard.writeText(url);
-      copied = true;
+    const wheel = document.querySelector('.wheel-wrap svg');
+    if (!wheel) throw new Error('no wheel on screen');
+    const blob = await chartImageBlob(chartImageSvg(wheel.outerHTML));
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = chartImageName(state.profile);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+    if (status) {
+      status.textContent = 'Image saved. It is the wheel only: no name, date or place is printed on it.';
+      status.classList.remove('bad');
     }
-  } catch { /* fall through to the manual path */ }
-
-  if (!copied) {
-    const field = document.createElement('textarea');
-    field.value = url;
-    field.setAttribute('readonly', '');
-    field.style.position = 'fixed';
-    field.style.top = '-1000px';
-    document.body.appendChild(field);
-    field.select();
-    try { copied = !!(document.execCommand && document.execCommand('copy')); } catch { copied = false; }
-    field.remove();
-  }
-
-  if (status) {
-    status.textContent = copied
-      ? 'Link copied. It opens this chart in any browser.'
-      : `Copy this link: ${url}`;
-    status.classList.toggle('bad', !copied);
-  }
-  if (button) {
-    button.textContent = copied ? 'Link copied' : 'Copy failed';
-    setTimeout(() => {
-      if (button.isConnected) button.textContent = 'Copy link';
-    }, 2400);
+    if (button) {
+      button.textContent = 'Image saved';
+      setTimeout(() => { if (button.isConnected) button.textContent = label; }, 2400);
+    }
+  } catch {
+    if (status) {
+      status.textContent = 'This browser could not draw the image. A screenshot of the wheel works just as well.';
+      status.classList.add('bad');
+    }
+    if (button) button.textContent = label;
+  } finally {
+    if (button) button.disabled = false;
   }
 }
 
@@ -342,12 +342,12 @@ function renderChart() {
       <h1 class="who">${esc(profile.name || 'Unnamed chart')}</h1>
       <div class="meta">${birth} | ${esc(profile.place || 'no place set')}</div>
       <div class="meta meta-2">${fmtLong(Number(profile.lat), 'N', 'S')} ${fmtLong(Number(profile.lon), 'E', 'W')} | age ${ageAt(profile, today)} | ${profile.houseSystem === 'whole' ? 'whole sign' : 'Placidus'} houses</div>
-      ${state.shared ? '<p class="shared-note">Opened from a share link. Your own saved chart stays on this device; casting a chart replaces it.</p>' : ''}
+      ${state.shared ? '<p class="shared-note">Opened from a legacy share link. Its address carries the birth details, so treat the link like the chart itself. Your own saved chart stays on this device; casting a chart replaces it.</p>' : ''}
     </div>
     <div class="chart-side">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         ${profile.sample ? `<span class="sample-flag">Sample chart - enter your own data</span>` : ''}
-        <button class="btn" data-share-link>Copy link</button>
+        <button class="btn" data-save-image>Save image</button>
         <button class="btn" data-open-birth>Edit birth data</button>
       </div>
       <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
@@ -1400,8 +1400,8 @@ function replacePageHash(i) {
   window.history.replaceState(null, '', pageUrl(i));
 }
 
-/* A share link pasted into the address bar opens that chart, without touching
-   the profile saved on this device. */
+/* A legacy share link pasted into the address bar still opens that chart,
+   without touching the profile saved on this device. No new links are made. */
 function openSharedChart(profile) {
   state.profile = profile;
   state.shared = true;
@@ -1451,10 +1451,10 @@ window.addEventListener('resize', () => {
 });
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-share-link],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage]');
+  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage]');
   if (!t) return;
 
-  if (t.hasAttribute('data-share-link')) { e.preventDefault(); copyShareLink(t); return; }
+  if (t.hasAttribute('data-save-image')) { e.preventDefault(); saveChartImage(t); return; }
   if (t.dataset.dbpage !== undefined) {
     e.preventDefault();
     const next = Math.max(0, Number(t.dataset.dbpage) || 0);

@@ -272,7 +272,7 @@ const FAQ_NATAL = [
   },
   {
     q: 'Does the birth data leave my browser?',
-    a: 'No. The chart is computed on your device and saved in this browser. A share link you create yourself carries the profile in the URL fragment, which is never sent to a server.',
+    a: 'No. The chart is computed on your device and saved in this browser. Sharing saves a picture of the wheel on your device, with no name, date or place printed on it, and no birth details are ever put into a URL.',
   },
   {
     q: 'Which house system does it use?',
@@ -1154,11 +1154,15 @@ ${keyFacts('The short version', [
     'No account is needed to cast a chart, and no chart is uploaded.',
     'Only the optional email digest sends anything to a server, and only after you confirm the address.',
     'There is no advertising, no third-party analytics script and no tracking pixel in the email.',
-    'A share link you create yourself carries the profile in the URL fragment, which is not sent to any server.',
+    'Sharing saves a picture of the wheel on your device. The app never puts birth details in a link.',
   ])}
 
 <h2>What stays in your browser</h2>
 <p>The birth profile (name, date, time, coordinates, place, timezone and house system), the journal entries and the last viewed state are kept in your browser's local storage. Clearing site data removes them. Nothing about a chart is transmitted when you cast it, change it or read it.</p>
+
+<h2>Sharing a chart</h2>
+<p>The chart view has <em>Save image</em>, which draws the wheel to a PNG file in your browser and downloads it to your device. Nothing is uploaded. The image shows the wheel only, so your name, birth date, time and place are not printed on it, and no birth data is placed in a web address.</p>
+<p>Earlier versions of the app could create a share link, with the profile encoded in the part of the address after the <code>#</code>. Those links still open, because someone may already have sent one, but the app no longer creates them. If you have an old link, treat the whole address like the chart itself: the text after the <code>#</code> decodes to the name, date, time and place. Opening one shows the chart in the recipient's browser without saving it there.</p>
 
 <h2>What the digest stores</h2>
 <p>If you subscribe, the server stores: the email address, a confirmation token, an unsubscribe token, the minimal profile needed to calculate the day (birth date, time, place, coordinates and timezone), the time the address was confirmed, and the date the last message was sent. That is the whole record. It exists to send one email a day and to honour an unsubscribe.</p>
@@ -1173,7 +1177,7 @@ ${keyFacts('The short version', [
 <h2>Your choices</h2>
 <p>You can use every free feature without giving an address. You can unsubscribe with one click from any digest. You can clear the chart from your browser by clearing site data. For anything else, use the <a href="/contact">contact page</a>.</p>
 
-<p class="small muted">Reviewed ${UPDATED_LABEL}.</p>
+<p class="small muted">Reviewed 30 November 2026. The sharing section changed on that date, when links stopped being created.</p>
 `,
   };
 }
