@@ -23,6 +23,7 @@ import {
 import {
   ABUSE, blockIp, clientIp, isIpBlocked, listBlocked, rateLimit, strikeIp, unblockIp, validIp,
 } from './security.js';
+import { factAnswer } from '../src/lib/assistant-facts.js';
 import { skyToday } from './seo/feeds.js';
 import { siteOrigin, siteAt } from './seo/config.js';
 
@@ -456,6 +457,12 @@ async function assistant(request, env, ctx) {
   try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
   const question = cleanQuestion(body.question);
   if (!question) return json({ ok: false, error: 'Ask a short question, up to 700 characters.' }, 400);
+
+  /* A question whose answer is already computed is answered from the computed
+     facts, without spending a model call or a budget token. This is what keeps
+     positions, phases and scores from being paraphrased. */
+  const grounded = factAnswer(question, body.context);
+  if (grounded) return json({ ok: true, reply: grounded, grounded: true });
 
   /* The per-visitor limit above lives in one isolate. This one is shared and
      durable, so a crowd with fresh IPs still cannot spend past the day's cap. */

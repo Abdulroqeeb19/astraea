@@ -3,14 +3,14 @@
 
 const KEY = 'astraea.journal.v1';
 const COLORS = ['green', 'yellow', 'red'];
-const LABEL = { green: 'Favorable', yellow: 'Fairy', red: 'Non-attempt' };
+const LABEL = { green: 'Favorable', yellow: 'Mixed', red: 'Challenging' };
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const ASK = {
   green: 'Green said attempt, ask, begin. Did it deliver?',
-  yellow: 'Fairy said thin veil, mixed. Was it?',
+  yellow: 'Mixed said thin veil, proceed with care. Was it?',
   red: 'Red said withhold, do not launch. Did it hold?',
 };
 const YES = {

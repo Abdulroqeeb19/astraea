@@ -7,15 +7,29 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  validate:
+    # The full validation suite. A red job here blocks a deploy: the site is
+    # published from a commit whose CI run passed, never from a failing one.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The content stamp reads the history of the content files for the
+          # reviewed date and the changelog, so a shallow clone is not enough.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Unit, ephemeris, events, angles, numerology, copy and consistency tests.
       - run: npm test
-      - run: npm run build
+      # Regenerates the accuracy table and the reviewed dates from this run, then
+      # builds. A drifted generated file or a failed build fails the job.
+      - run: npm run build:site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7

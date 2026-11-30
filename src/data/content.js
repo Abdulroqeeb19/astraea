@@ -401,19 +401,19 @@ export const MOON_PHASES = [
     dont: ['Announce a plan that has no roots yet', 'Expect results today'],
   },
   {
-    name: 'Waxing Crescent', glyph: '',
+    name: 'Waxing crescent', glyph: '',
     reading: 'The first light returns - the moment to take the first concrete step and protect the young idea',
     do: ['Make the first call', 'Gather the support you will need later'],
     dont: ['Judge the outcome by the first attempt', 'Let doubt hold the pen'],
   },
   {
-    name: 'First Quarter', glyph: '',
+    name: 'First quarter', glyph: '',
     reading: 'Half lit and under pressure - action is required, and the obstacle is the instruction',
     do: ['Push through the sticking point', 'Decide with the information you have'],
     dont: ['Mistake resistance for a verdict', 'Argue with the obstacle instead of working it'],
   },
   {
-    name: 'Waxing Gibbous', glyph: '',
+    name: 'Waxing gibbous', glyph: '',
     reading: 'Nearly full - refine and edit, because the shape is visible now and the details matter',
     do: ['Edit the thing properly', 'Ask for the hard feedback'],
     dont: ['Start something new in the final stretch'],
@@ -425,29 +425,27 @@ export const MOON_PHASES = [
     dont: ['Sign in the emotional peak', 'Pick a fight with the mirror'],
   },
   {
-    name: 'Waning Gibbous', glyph: '',
+    name: 'Waning gibbous', glyph: '',
     reading: 'The light begins to leave - the work now is to share what was learned and to be generous with it',
     do: ['Teach what you now know', 'Thank the people who helped'],
     dont: ['Keep the insight as leverage'],
   },
   {
-    name: 'Last Quarter', glyph: '',
+    name: 'Last quarter', glyph: '',
     reading: 'Half empty on purpose - release what has finished, even if it still looks good on paper',
     do: ['Close the loop', 'Cut the commitment that no longer fits'],
     dont: ['Hold on for the sake of the story'],
   },
   {
-    name: 'Waning Crescent', glyph: '',
+    name: 'Waning crescent', glyph: '',
     reading: 'A thin light before the dark - rest, review and make room for the next beginning',
     do: ['Sleep, walk, be unproductive on purpose', 'Review before you plan'],
     dont: ['Force a decision on an empty tank'],
   },
 ];
 
-export function moonPhaseInfo(angle) {
-  const idx = Math.floor((((angle % 360) + 360) % 360 + 22.5) % 360 / 45);
-  return MOON_PHASES[idx];
-}
+/* Phase naming lives in astro/lunar.js, derived from the elongation. The
+   entries above are only the written readings; do not index them directly. */
 
 /* ------------------------------------------------------------------ */
 /* readings                                                            */

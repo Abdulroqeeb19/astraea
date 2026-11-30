@@ -1,4 +1,6 @@
 import { buildDashboard, judgeDomainDay, DOMAIN_ACTIVITIES } from '../astro/dashboard.js';
+import { COMPONENT_LABEL } from '../astro/forecast.js';
+import { formatUtc } from '../astro/lunar.js';
 import { moonDisc } from './wheel.js';
 import { SIGNS, PLANETS, ordinal } from '../data/content.js';
 import { dayZoneNote } from '../lib/timezone.js';
@@ -174,6 +176,25 @@ const tagClass = (tone) => (tone === 'easy' ? 'easy' : tone === 'hard' ? 'hard' 
 /* ------------------------------------------------------------------ */
 /* A. today                                                           */
 /* ------------------------------------------------------------------ */
+/* The score is a composite, and the personal-day number is one component of
+   it. The summary states both halves; opening it lists every component, so the
+   numerology share can be read on its own. */
+function scoreBreakdown(o) {
+  const c = o.moon && o.moon.components;
+  if (!c) return '';
+  const num = Number(c.numerology) || 0;
+  const skyOnly = o.score - num;
+  const rows = Object.entries(c)
+    .filter(([key, v]) => key !== 'base' && Number(v) !== 0)
+    .map(([key, v]) => `<div class="reason"><span class="d ${v > 0 ? 'pos' : 'neg'}">${v > 0 ? '+' : ''}${Number(v).toFixed(1)}</span><span>${esc(COMPONENT_LABEL[key] || key)}</span></div>`)
+    .join('');
+  return `<details class="db-breakdown">
+          <summary>Composite score ${o.score} = sky ${skyOnly} + personal number ${num > 0 ? '+' : ''}${num.toFixed(1)}</summary>
+          ${rows || '<div class="reason"><span class="d zero">0</span><span>No component moved this day.</span></div>'}
+          <p class="tiny muted">The score starts at ${c.base} and adds each component. Numerology is the personal-day tone at a small weight; the sky components carry the rest.</p>
+        </details>`;
+}
+
 function overviewSection(d) {
   const o = d.overview;
   const m = o.moon;
@@ -201,6 +222,7 @@ function overviewSection(d) {
           <span class="d ${r.delta > 0.2 ? 'pos' : r.delta < -0.2 ? 'neg' : 'zero'}">${r.delta > 0 ? '+' : ''}${Number(r.delta).toFixed(1)}</span>
           <span>${esc(r.text)}</span>
         </div>`).join('')}
+        ${scoreBreakdown(o)}
       </div>
       <div class="db-dodont">
         <span class="chip gold">Do: ${esc(o.do[0] || 'Proceed deliberately')}</span>
@@ -220,6 +242,7 @@ function overviewSection(d) {
           <div class="db-fact-k">The Moon</div>
           <div class="db-fact-v">${esc(m.phase)} in ${esc(m.signName)}</div>
           <div class="db-fact-n">${m.house ? `${ordinal(m.house)} house - ${esc(m.houseTheme)}. ` : ''}${esc(m.waxing ? 'Waxing: build.' : 'Waning: release.')} ${esc(cap(ingress))}.</div>
+          <div class="db-fact-n">${m.nextQuarter ? `Next exact phase ${esc(m.nextQuarter.name)} ${esc(formatUtc(m.nextQuarter.at))}. ` : ''}${m.ingress ? `Ingress ${esc(formatUtc(m.ingress.time))}.` : ''}</div>
         </div>
       </div>
       <div class="db-fact db-fact-wide">

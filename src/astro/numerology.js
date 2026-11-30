@@ -7,6 +7,32 @@ const LETTERS = {
 };
 const VOWELS = new Set(['a', 'e', 'i', 'o', 'u']);
 
+/*
+ * The letter rule, stated once so the page and the calculator cannot drift:
+ *
+ * - A name is folded to the basic Latin letters below. Diacritics are removed
+ *   (Zoe with a diaeresis is Z-o-e); a few letters that NFKD does not split are
+ *   mapped by hand (ss, ae, oe, o-slash, d-stroke, eth, thorn, l-stroke).
+ * - Anything that is not one of the 26 letters is skipped: spaces, hyphens,
+ *   apostrophes, digits.
+ * - Y is a consonant here. Some systems count it as a vowel; this one does not,
+ *   and the page says so.
+ * - Master numbers are kept at every intermediate step, not only at the end:
+ *   11, 22 and 33 are returned unreduced. 33 is kept, which many systems do not
+ *   do.
+ */
+const FOLD = { '\u00df': 'ss', '\u00e6': 'ae', '\u0153': 'oe', '\u00f8': 'o', '\u0111': 'd', '\u00f0': 'd', '\u00fe': 'th', '\u0142': 'l' };
+
+export function foldName(name) {
+  return String(name ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .split('')
+    .map((ch) => FOLD[ch] ?? ch)
+    .join('');
+}
+
 export function reduce(n, keepMasters = true) {
   while (n > 9) {
     if (keepMasters && (n === 11 || n === 22 || n === 33)) return n;
@@ -17,7 +43,7 @@ export function reduce(n, keepMasters = true) {
 
 export function lettersSum(name, mode) {
   let sum = 0;
-  for (const ch of name.toLowerCase()) {
+  for (const ch of foldName(name)) {
     if (!LETTERS[ch]) continue;
     const isVowel = VOWELS.has(ch);
     if (mode === 'vowels' && !isVowel) continue;
@@ -119,9 +145,16 @@ export function numerology(profile) {
   const lifePathRaw = sumDigits(`${m}${d}${y}`);
   const lifePath = reduce(lifePathRaw);
 
-  const expression = name ? reduce(lettersSum(name, 'all')) : null;
-  const soul = name ? reduce(lettersSum(name, 'vowels')) : null;
-  const personality = name ? reduce(lettersSum(name, 'consonants')) : null;
+  /* A name with no Latin letters (or no vowels at all, such as Lynn) has no
+     number rather than a zero, so the app can say it has none. */
+  const sumOf = (mode) => {
+    if (!name) return null;
+    const total = lettersSum(name, mode);
+    return total > 0 ? reduce(total) : null;
+  };
+  const expression = sumOf('all');
+  const soul = sumOf('vowels');
+  const personality = sumOf('consonants');
   const birthday = reduce(d);
 
   const nowLocal = new Date(currentDate.getTime() + offset * 3600 * 1000);
@@ -134,6 +167,9 @@ export function numerology(profile) {
     lifePath, expression, soul, personality, birthday,
     personalYear, personalMonth, personalDay,
     birthDayNum: d,
+    birthMonthNum: m,
+    birthDay: d,
+    birthMonth: m,
     local,
     meanings: {
       lifePath: NUMBERS[lifePath],
@@ -145,13 +181,20 @@ export function numerology(profile) {
   };
 }
 
+/**
+ * The personal day for a calendar date. The birth month and birth day come from
+ * the profile, never from the date being asked about, so the personal year is
+ * the same figure the dashboard shows.
+ */
 export function numerologyForDay(n, dateLocal) {
-  const m = dateLocal.getMonth() + 1;
-  const d = dateLocal.getDate();
-  const y = dateLocal.getFullYear();
-  const py = reduce(reduce(n.birthDayNum) + reduce(m) + reduce(y));
-  const pm = reduce(py + reduce(m));
-  const pd = reduce(pm + reduce(d));
+  const currentMonth = dateLocal.getMonth() + 1;
+  const currentDay = dateLocal.getDate();
+  const currentYear = dateLocal.getFullYear();
+  const birthDay = n.birthDay ?? n.birthDayNum;
+  const birthMonth = n.birthMonth ?? n.birthMonthNum;
+  const py = reduce(reduce(birthDay) + reduce(birthMonth) + reduce(currentYear));
+  const pm = reduce(py + reduce(currentMonth));
+  const pd = reduce(pm + reduce(currentDay));
   return { personalYear: py, personalMonth: pm, personalDay: pd, meaning: NUMBERS[pd] };
 }
 

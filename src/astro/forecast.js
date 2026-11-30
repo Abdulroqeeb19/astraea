@@ -3,7 +3,8 @@ import {
   moonPhase, nextMoonIngress, nextEclipses, searchMoonPhase, houseOf, Astronomy,
 } from './astronomy.js';
 import { transitsToNatal, moonToNatal, transitToTransit, aspectBetween, buildNatalChart } from './chart.js';
-import { SIGNS, PLANETS, HOUSES, MOON_PHASES, moonPhaseInfo, WEEKDAY_RULER, ELEMENT_COMPAT } from '../data/content.js';
+import { SIGNS, PLANETS, HOUSES, WEEKDAY_RULER, ELEMENT_COMPAT } from '../data/content.js';
+import { phaseFor, nextCardinal } from './lunar.js';
 import { numerologyForDay, TONE } from './numerology.js';
 
 const DAY = 86400000;
@@ -32,9 +33,7 @@ function localNoonUTC(y, m, d, offset) {
   return new Date(Date.UTC(y, m, d, 12, 0, 0) - offset * HOUR);
 }
 
-function moonPhaseIndex(angle) {
-  return Math.floor(((angle + 22.5) % 360) / 45);
-}
+
 
 /* ------------------------------------------------------------------ */
 /* monthly context: hourly samples for VOC + ingress                  */
@@ -209,8 +208,22 @@ export function colorFor(score) {
 
 export const COLOR_LABEL = {
   green: { label: 'Favorable', sub: 'green light - attempt, ask, begin' },
-  yellow: { label: 'Fairy', sub: 'thin veil - mixed, proceed with care' },
-  red: { label: 'Non-attempt', sub: 'withhold, protect, do not launch' },
+  yellow: { label: 'Mixed', sub: 'thin veil - mixed, proceed with care' },
+  red: { label: 'Challenging', sub: 'withhold, protect, do not launch' },
+};
+
+/** Names for the components of the composite day score, in display order. */
+export const COMPONENT_LABEL = {
+  phase: 'Lunar phase',
+  element: 'Moon element to your Sun',
+  house: 'Moon house',
+  voc: 'Void of course',
+  moon: 'Moon to your chart',
+  slow: 'Slow transits',
+  retro: 'Retrogrades',
+  eclipse: 'Eclipse',
+  weekday: 'Weekday ruler',
+  numerology: 'Personal day number',
 };
 
 /* ------------------------------------------------------------------ */
@@ -227,8 +240,8 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
 
   /* --- lunar phase --- */
   const mp = moonPhase(noon);
-  const phaseIdx = moonPhaseIndex(mp.angle);
-  const phase = MOON_PHASES[phaseIdx];
+  const phase = phaseFor(mp.angle);
+  const phaseIdx = phase.index;
   score += PHASE_SCORE[phaseIdx];
   components.phase = PHASE_SCORE[phaseIdx];
   reasons.push({ text: `${phase.name} - ${phase.reading.split('.')[0].toLowerCase()}.`, delta: PHASE_SCORE[phaseIdx] });
@@ -804,7 +817,7 @@ export function currentSky(natal, now, offset, num) {
   const dayCtx = buildMonthContext(y, m, offset);
   const trans = positionsAt(now);
   const mp = moonPhase(now);
-  const phase = moonPhaseInfo(mp.angle);
+  const phase = phaseFor(mp.angle);
   const moonSign = signIndex(trans.Moon.lon);
   const moonHouse = natal.approx ? null : houseOf(trans.Moon.lon, natal.cusps);
   const voc = vocAt(dayCtx, now);
@@ -813,6 +826,8 @@ export function currentSky(natal, now, offset, num) {
 
   const sky = {
     trans, mp, phase, moonSign, moonHouse, voc, ingress, hits,
+    computedAt: now,
+    nextQuarter: nextCardinal(now, mp.angle),
     retro: BODIES.filter((b) => trans[b].retro),
   };
   // A full chart pass for today. The dashboard reads the same day from the month

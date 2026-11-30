@@ -155,6 +155,12 @@ export function moonPhase(dateUTC) {
   return { angle, illumination: illum };
 }
 
+/** TT minus UT, in seconds, from the library's own delta T model. */
+export function deltaTSeconds(dateUTC) {
+  const t = A.MakeTime(dateUTC);
+  return (t.tt - t.ut) * 86400;
+}
+
 export function gast(dateUTC) {
   return A.SiderealTime(A.MakeTime(dateUTC)); // hours
 }
@@ -310,7 +316,13 @@ export function houseCusps(dateUTC, lat, lon, system = 'placidus') {
   let cusps = null;
   let used = system;
 
-  if (system === 'placidus') {
+  /* Placidus divides the semi-arcs, which stops existing at the latitude where
+     the ecliptic becomes circumpolar: |lat| >= 90 - obliquity. Within half a
+     degree of that line the semi-arcs are numerically unstable and the cusps
+     stop being Placidus cusps, so the fallback starts there rather than at the
+     mathematical limit. */
+  const placidusLimit = 90 - eps - 0.5;
+  if (system === 'placidus' && Math.abs(lat) < placidusLimit) {
     const ic = norm360(mc + 180);
     const c11 = placidusCusp(ramc, lat, eps, 11, mc, asc);
     const c12 = c11 !== null ? placidusCusp(ramc, lat, eps, 12, c11, asc) : null;

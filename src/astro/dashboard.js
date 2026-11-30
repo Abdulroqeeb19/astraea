@@ -870,7 +870,13 @@ export function buildDashboard({ natal, sky, num, offset, now = new Date() }, pa
         houseTheme: sky.moonHouse ? HOUSES[sky.moonHouse - 1].theme : null,
         voc: sky.voc,
         ingress: sky.ingress,
+        nextQuarter: sky.nextQuarter,
+        computedAt: sky.computedAt,
         waxing: sky.mp.angle < 180,
+        /** Numerology's share of the day's score, in points, so the composite
+            can be shown as itself plus the sky. */
+        numerologyDelta: today.components ? today.components.numerology : 0,
+        components: today.components || null,
       },
       retro,
       aspects,

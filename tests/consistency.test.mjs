@@ -1,0 +1,129 @@
+/**
+ * Cross-page consistency checks. Text grep is the cheapest way to keep five
+ * different pages from describing the same behaviour differently, and to keep a
+ * retired claim or label from creeping back in.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { pageFor, buildSignAt } from '../worker/seo/pages.js';
+import { snapshot } from '../worker/seo/sky.js';
+import { siteAt } from '../worker/seo/config.js';
+import { MOON_PHASES, SIGNS } from '../src/data/content.js';
+import { PHASE_NAMES } from '../src/astro/lunar.js';
+import { CONTENT_STAMP } from '../src/data/content-stamp.js';
+
+const ROOT = new URL('../', import.meta.url);
+
+async function sources(dir) {
+  const out = [];
+  for (const entry of await readdir(new URL(dir, ROOT), { withFileTypes: true })) {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) out.push(...await sources(path));
+    else if (/\.(js|mjs)$/.test(entry.name)) out.push(path);
+  }
+  return out;
+}
+
+const files = [...await sources('src'), ...await sources('worker')];
+const text = Object.fromEntries(await Promise.all(
+  files.map(async (f) => [f, await readFile(new URL(f, ROOT), 'utf8')]),
+));
+const all = Object.values(text).join('\n');
+
+test('retired score labels do not appear anywhere', () => {
+  for (const [file, body] of Object.entries(text)) {
+    assert.ok(!/\bFairy\b/.test(body), `${file} still uses "Fairy"`);
+    assert.ok(!/\bNon-attempt\b/.test(body), `${file} still uses "Non-attempt"`);
+  }
+  assert.match(all, /Mixed/);
+  assert.match(all, /Challenging/);
+});
+
+test('the retired claims are gone', () => {
+  assert.ok(!/most traditions keep/i.test(all), '"most traditions keep" is back');
+  assert.ok(!/Calculated, not pre-written/i.test(all), '"Calculated, not pre-written" is back');
+  assert.ok(!/not written in advance/i.test(all), '"not written in advance" is back');
+  assert.ok(!/JPL DE405-derived/i.test(all), 'astronomy-engine is not DE405-derived');
+  assert.ok(!/Astrae\b(?!a)/.test(all), 'the "Astrae" typo is back');
+  assert.ok(!/review, not launch/i.test(all), 'the invented retrograde rule is back');
+  assert.ok(!/five months/i.test(all), 'the uncomputed Pluto duration is back');
+  assert.ok(!/timezone history wrong/i.test(all), 'the "more than a degree means the timezone is wrong" claim is back');
+  assert.ok(!/it start\b|from mistake speed/i.test(all), 'a known template error is back');
+});
+
+test('the 15 degree claim is qualified as an average', () => {
+  for (const [file, body] of Object.entries(text)) {
+    if (!/fifteen degrees/i.test(body)) continue;
+    assert.match(body, /on average|varies/i, `${file} states fifteen degrees without the caveat`);
+  }
+});
+
+test('the caching statement is identical on the three pages that make it', () => {
+  const pages = ['/editorial-policy', '/ephemeris', '/horoscope', '/horoscope/aries']
+    .map((p) => pageFor(p, new URL(`https://astraea.test${p}`)));
+  const lines = pages.map((page) => (page.body.match(/Caching: [^<]+/) || [])[0]);
+  assert.ok(lines.every(Boolean), 'every page carries the caching note');
+  assert.equal(new Set(lines).size, 1, `the notes differ: ${lines.join(' | ')}`);
+  for (const page of pages) {
+    assert.ok(!/computed per request/i.test(page.body),
+      `${page.path} still claims the sky is computed per request`);
+  }
+});
+
+test('the phase names have one list and one spelling', () => {
+  assert.deepEqual(MOON_PHASES.map((p) => p.name), PHASE_NAMES,
+    'the written phase readings and the naming module disagree');
+  for (const name of PHASE_NAMES) {
+    assert.ok(all.includes(name) || name === 'Waxing crescent', `${name} is never referenced`);
+  }
+});
+
+test('every daily page states the instant it was computed for', () => {
+  for (const path of ['/horoscope/aries', '/ephemeris', '/forecast', '/ephemeris/retrogrades']) {
+    const page = pageFor(path, new URL(`https://astraea.test${path}`));
+    assert.match(page.body, /Computed for \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/,
+      `${path} does not state its computed instant`);
+  }
+});
+
+test('the reviewed date names a commit, and the trust pages print it', () => {
+  assert.match(CONTENT_STAMP.commit, /^[0-9a-f]{7,40}$/, 'the stamp does not name a commit');
+  assert.match(CONTENT_STAMP.reviewed, /^\d{4}-\d{2}-\d{2}$/, 'the stamp has no review date');
+  assert.ok(!CONTENT_STAMP.dirty, 'the stamp marks the tree as uncommitted');
+  for (const path of ['/methodology', '/editorial-policy', '/contact', '/corrections', '/privacy']) {
+    const page = pageFor(path, new URL(`https://astraea.test${path}`));
+    assert.ok(page.body.includes(CONTENT_STAMP.label), `${path} does not show the reviewed date`);
+    assert.ok(page.body.includes(CONTENT_STAMP.commit), `${path} does not show the reviewed commit`);
+  }
+});
+
+test('a UTC day with a Moon ingress names both signs', () => {
+  const site = siteAt('https://astraea.test');
+  let found = null;
+  for (let i = 0; i < 40 && !found; i += 1) {
+    const at = new Date(Date.UTC(2026, 10, 1) + i * 86400000);
+    const sky = snapshot(at);
+    if (sky.dayIngresses.length) found = { at, sky };
+  }
+  assert.ok(found, 'no sampled day had a Moon ingress');
+  const page = buildSignAt('aries', 0, site, found.at);
+  for (const index of found.sky.moonSigns) {
+    assert.ok(page.body.includes(SIGNS[index].name),
+      `the page does not mention ${SIGNS[index].name}, which the Moon holds that day`);
+  }
+});
+
+test('retrograde frequency and duration are measured, not remembered', () => {
+  assert.ok(!/three or four times a year/i.test(all), 'a remembered Mercury cadence is back in the copy');
+  assert.ok(!/about three weeks/i.test(all), 'a remembered Mercury duration is back in the copy');
+  const page = pageFor('/ephemeris/retrogrades', new URL('https://astraea.test/ephemeris/retrogrades'));
+  assert.match(page.body, /Mercury completed \d+ retrogrades in the two years/, 'the Mercury cadence is not computed');
+});
+
+test('numerology copy calls the score a composite wherever it is folded in', () => {
+  const pages = pageFor('/numerology', new URL('https://astraea.test/numerology'));
+  assert.match(pages.body, /composite/i, 'the numerology page does not label the score composite');
+  assert.match(pages.body, /component/i);
+});

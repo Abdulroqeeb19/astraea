@@ -8,7 +8,9 @@
  */
 import {
   positionsAt, moonPhase, signIndex, norm360, inSignParts, searchMoonPhase, nextEclipses,
+  nextMoonIngress,
 } from '../../src/astro/astronomy.js';
+import { phaseFor, nextCardinal, formatUtc } from '../../src/astro/lunar.js';
 import { SIGNS } from '../../src/data/content.js';
 
 export const BODY_LIST = [
@@ -35,14 +37,9 @@ export function signOf(lon) {
   return SIGNS[signIndex(lon)];
 }
 
-const PHASES = [
-  'New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous',
-  'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent',
-];
-
-/** Phase name from the Sun to Moon angle, 45 degree buckets centred on exact. */
+/** Phase name from the Sun to Moon angle. One implementation, in astro/lunar.js. */
 export function phaseName(angle) {
-  return PHASES[Math.floor((((norm360(angle) + 22.5) % 360)) / 45)];
+  return phaseFor(angle).name;
 }
 
 /**
@@ -58,6 +55,23 @@ export function snapshot(now = new Date()) {
   const at = new Date(`${day}T12:00:00Z`);
   const pos = positionsAt(at, BODY_LIST);
   const phase = moonPhase(at);
+
+  /* The Moon covers about 13 degrees a day, so a UTC day can hold two signs.
+     Report both ends of the day and every ingress between them, rather than
+     asserting the noon sign for the whole day. */
+  const dayStart = new Date(`${day}T00:00:00Z`);
+  const dayEnd = new Date(`${day}T23:59:59.999Z`);
+  const moonSignStart = signIndex(positionsAt(dayStart, ['Moon']).Moon.lon);
+  const moonSignEnd = signIndex(positionsAt(dayEnd, ['Moon']).Moon.lon);
+  const dayIngresses = [];
+  let cursor = new Date(dayStart);
+  for (let i = 0; i < 3; i += 1) {
+    const ing = nextMoonIngress(cursor);
+    if (!ing || ing.time > dayEnd) break;
+    dayIngresses.push({ sign: ing.sign, at: ing.time });
+    cursor = new Date(ing.time.getTime() + 60000);
+  }
+
   const value = {
     day,
     at,
@@ -65,11 +79,99 @@ export function snapshot(now = new Date()) {
     phaseAngle: phase.angle,
     illumination: phase.illumination,
     phaseName: phaseName(phase.angle),
+    nextQuarter: nextCardinal(at, phase.angle),
+    ingress: nextMoonIngress(at),
     moonSign: signIndex(pos.Moon.lon),
+    moonSignStart,
+    moonSignEnd,
+    moonSigns: [...new Set([moonSignStart, moonSignEnd, ...dayIngresses.map((i) => i.sign)])],
+    dayIngresses,
     sunSign: signIndex(pos.Sun.lon),
     retro: BODY_LIST.filter((b) => pos[b].retro),
   };
   return keep(`sky:${day}`, value);
+}
+
+/** One sentence with the Moon's next exact phase and next sign ingress, in UTC. */
+export function moonTiming(sky) {
+  const parts = [];
+  if (sky.nextQuarter) parts.push(`next exact phase ${sky.nextQuarter.name} on ${formatUtc(sky.nextQuarter.at)}`);
+  if (sky.ingress) parts.push(`next sign ingress on ${formatUtc(sky.ingress.time)}`);
+  return parts.join('; ');
+}
+
+/**
+ * The measured length of the retrograde each outer planet is in, or the next
+ * one if it is direct today. Sampled daily and reported in whole days, so the
+ * pages state a computed span rather than a remembered rule of thumb.
+ */
+export function retrogradeDurations(now = new Date(), bodies = ['Uranus', 'Neptune', 'Pluto']) {
+  const day = 86400000;
+  const start = Date.UTC(now.getUTCFullYear() - 1, 0, 1);
+  const days = 900;
+  const out = [];
+  for (const body of bodies) {
+    const retroAt = (i) => positionsAt(new Date(start + i * day), [body])[body].speed < 0;
+    let from = null;
+    let best = null;
+    for (let i = 0; i <= days; i++) {
+      const retro = retroAt(i);
+      if (retro && from === null) from = i;
+      if (!retro && from !== null) {
+        const candidate = { body, start: new Date(start + from * day), end: new Date(start + i * day), days: i - from };
+        const nowIndex = (now.getTime() - start) / day;
+        if (!best || (from <= nowIndex && i >= nowIndex) ||
+            Math.abs(from - nowIndex) < Math.abs((best.start - start) / day - nowIndex)) best = candidate;
+        from = null;
+      }
+    }
+    if (best) out.push(best);
+  }
+  return out;
+}
+
+/**
+ * Lunations between two instants, computed from the phase search rather than
+ * read from a table. Used by the monthly sections so a page in the last days of
+ * a month can also list next month's new and full moons.
+ */
+export function lunationsBetween(fromUTC, toUTC) {
+  const out = [];
+  for (const target of [0, 180]) {
+    let t = searchMoonPhase(target, fromUTC, Math.ceil((toUTC - fromUTC) / 86400000) + 3);
+    while (t && t < toUTC) {
+      if (t >= fromUTC) {
+        out.push({
+          kind: target === 0 ? 'New Moon' : 'Full Moon',
+          at: t,
+          sign: signIndex(positionsAt(t, ['Moon']).Moon.lon),
+        });
+      }
+      t = searchMoonPhase(target, new Date(t.getTime() + 86400000), 40);
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+/**
+ * Completed retrograde spans for one body over a window, measured from daily
+ * samples of its computed motion. The retrogrades page reports these instead of
+ * a remembered rule of thumb.
+ */
+export function retrogradeHistory(body, fromUTC, months = 24) {
+  const day = 86400000;
+  const end = new Date(fromUTC.getTime() + months * 30.44 * day);
+  const out = [];
+  let start = null;
+  for (let t = new Date(fromUTC); t < end; t = new Date(t.getTime() + day)) {
+    const retro = positionsAt(t, [body])[body].speed < 0;
+    if (retro && start === null) start = new Date(t);
+    if (!retro && start !== null) {
+      out.push({ start, end: new Date(t), days: Math.round((t - start) / day) });
+      start = null;
+    }
+  }
+  return out;
 }
 
 /** Whole-sign house of `lon` counted from `sign`, 1 to 12. */
@@ -102,6 +204,7 @@ export function week(now = new Date()) {
       moonSign: signIndex(pos.Moon.lon),
       phaseName: phaseName(ph.angle),
       illumination: ph.illumination,
+      nextQuarter: nextCardinal(at, ph.angle),
     });
   }
   return keep(key, days, 4);

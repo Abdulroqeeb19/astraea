@@ -184,6 +184,20 @@ p { margin: 0; }
 
 .sample-flag-btn:hover { border-color: var(--gold); color: var(--gold); }
 
+.chart-facts summary {
+  cursor: pointer; font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--gold-soft);
+}
+.chart-facts-text {
+  margin: 12px 0 10px; padding: 12px; border: 1px solid var(--line-soft); border-radius: 10px;
+  white-space: pre-wrap; user-select: all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px; line-height: 1.7; color: var(--ink);
+}
+.db-breakdown { margin-top: 10px; }
+.db-breakdown summary { cursor: pointer; color: var(--gold-soft); font-size: 11px; letter-spacing: .04em; }
+.db-breakdown .reason { margin-top: 6px; }
+.db-breakdown .tiny { margin-top: 8px; }
+
 .wheel-wrap { padding: 10px; display: grid; place-items: center; }
 .wheel-wrap svg { width: 100%; height: auto; max-width: 620px; display: block; }
 

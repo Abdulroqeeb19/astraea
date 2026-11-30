@@ -1,10 +1,12 @@
 import { buildNatalChart } from './astro/chart.js';
-import { positionsAt, inSignParts, norm360, houseOf } from './astro/astronomy.js';
+import { positionsAt, inSignParts, norm360, houseOf, deltaTSeconds } from './astro/astronomy.js';
+import { ACCURACY } from './data/accuracy.js';
 import * as F from './astro/forecast.js';
 import { numerology, numerologyForDay, NUMBERS, cycleNine } from './astro/numerology.js';
+import { phaseFor, nextCardinal, moonSignWindow, formatUtc, instantStamp, formatLocal } from './astro/lunar.js';
 import {
   SIGNS, PLANETS, HOUSES, ASPECT_MEANING, placementReading, aspectReading, dignityOf, bodyName,
-  MOON_PHASES, ordinal, ELEMENT_TEXT, MODALITY_TEXT, WEEKDAY_RULER,
+  ordinal, ELEMENT_TEXT, MODALITY_TEXT, WEEKDAY_RULER,
 } from './data/content.js';
 import { dignityReport } from './astro/dignity.js';
 import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
@@ -143,6 +145,31 @@ function localNow(offset) {
   return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), 12, 0, 0);
 }
 
+const localStamp = (date, offset) => date
+  ? new Date(date.getTime() + offset * 3600000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+  : '';
+
+/** The panel behind every chart number: instant, coordinates, offsets, engine. */
+function chartFactsText(profile, natal) {
+  const dateUTC = birthUTC(profile);
+  const zone = profile.timezone || dayZone(profile) || 'not set';
+  const lines = [
+    `Birth instant: ${instantStamp(dateUTC)}`,
+    `Local clock: ${profile.time || '12:00'} on ${profile.date} at UTC${Number(profile.offset) >= 0 ? '+' : ''}${Number(profile.offset)}`,
+    `Coordinates: ${Number(profile.lat).toFixed(4)} N/S, ${Number(profile.lon).toFixed(4)} E/W`,
+    `Place: ${profile.place || 'not set'}`,
+    `Timezone rule: ${zone} (IANA timezone database through the browser Intl API)`,
+    `House system: ${natal.houseSystem === 'whole' ? 'whole sign' : 'Placidus, with Porphyry fallback above the polar circle'}${natal.approx ? '; birth time unknown, cast for 12:00 local' : ''}`,
+    `Delta T: ${deltaTSeconds(dateUTC).toFixed(1)} s`,
+    `Ephemeris: ${ACCURACY.library.name} ${ACCURACY.library.version} (VSOP87 planetary series)`,
+    `Zodiac: tropical, apparent geocentric ecliptic longitude of date`,
+  ];
+  if (natal.moonWindow && natal.moonWindow.ambiguous) {
+    lines.push(`Moon sign window: could be ${natal.moonWindow.signs.map((i) => SIGNS[i].name).join(' or ')}`);
+  }
+  return lines.join('\n');
+}
+
 function birthUTC(profile) {
   const [y, m, d] = profile.date.split('-').map(Number);
   const [hh, mm] = (profile.time || '12:00').split(':').map(Number);
@@ -191,6 +218,11 @@ function compute() {
   // Everything that leans on the cusps is a guess when the birth time is one,
   // so the flag travels with the chart and the readers below honour it.
   state.natal.approx = !!profile.timeUnknown;
+  /* With no birth time the Moon can cross a sign boundary inside the twelve
+     hours either side of noon. Keep both signs so the page can say so. */
+  state.natal.moonWindow = profile.timeUnknown
+    ? moonSignWindow(dateUTC, 12, (ms) => Math.floor(positionsAt(new Date(ms), ['Moon']).Moon.lon / 30))
+    : null;
   state.natal.conditions = Object.fromEntries(
     dignityReport(state.natal).rows.map((r) => [r.body, r]),
   );
@@ -340,7 +372,7 @@ function renderChart() {
     .slice(0, 18);
 
   const moonDay = sky.day;
-  const phase = MOON_PHASES[Math.floor(((sky.mp.angle + 22.5) % 360) / 45)];
+  const phase = phaseFor(sky.mp.angle);
 
   return `
   <div class="chart-head">
@@ -417,11 +449,13 @@ function renderChart() {
             <div style="font-family:var(--serif);font-size:24px;line-height:1.15">${phase.name} in ${SIGNS[sky.moonSign].name}</div>
             <div class="small muted" style="margin-top:4px">${degOf(sky.trans.Moon.lon)}${sky.moonHouse ? ` | ${ordinal(sky.moonHouse)} house` : ''} | ${Math.round(sky.mp.illumination * 100)}% illuminated</div>
             <div class="small" style="margin-top:8px;color:#cfc9bf">${phase.reading}</div>
+            ${state.natal.moonWindow && state.natal.moonWindow.ambiguous ? `<p class="small muted" style="margin-top:8px"><b>Birth time unknown:</b> across the twelve hours either side of noon the Moon moves through ${state.natal.moonWindow.signs.map((i) => SIGNS[i].name).join(' and ')}, so the Moon could be in either sign.</p>` : ''}
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
               ${sky.voc ? `<span class="pill red">Void of course</span>` : `<span class="pill green">Not void of course</span>`}
-              <span class="pill">${sky.ingress ? `Enters ${SIGNS[sky.ingress.sign].name} ${new Date(sky.ingress.time.getTime() + dayOffsetFor(profile) * 3600000).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : ''}</span>
+              <span class="pill">${sky.ingress ? `Enters ${SIGNS[sky.ingress.sign].name} ${formatLocal(sky.ingress.time, dayOffsetFor(profile))} your time (${formatUtc(sky.ingress.time)})` : ''}</span>
               ${sky.retro.length ? `<span class="pill violet">${sky.retro.length} retrograde</span>` : ''}
             </div>
+            <div class="small muted" style="margin-top:8px">Computed for ${instantStamp(sky.computedAt)}.${sky.nextQuarter ? ` Next exact phase: ${sky.nextQuarter.name} ${formatUtc(sky.nextQuarter.at)} (${formatLocal(sky.nextQuarter.at, dayOffsetFor(profile))} your time).` : ''}</div>
           </div>
         </div>
         <div class="kv" style="margin-top:18px">
@@ -452,6 +486,13 @@ function renderChart() {
           </tbody>
         </table>
       </div>
+
+      <details class="card chart-facts">
+        <summary>Chart facts, copyable</summary>
+        <pre id="chart-facts-text" class="chart-facts-text">${esc(chartFactsText(profile, natal))}</pre>
+        <button type="button" class="btn ghost sm" data-copy-facts>Copy chart facts</button>
+        <p class="share-status" id="facts-status" role="status" aria-live="polite"></p>
+      </details>
 
       <div class="card">
         <div class="card-head"><div class="card-title">Balance<small>element and mode</small></div></div>
@@ -630,8 +671,8 @@ function renderCalendar() {
     </div>
     <div class="legend">
       <span class="li"><i class="dot green"></i> Favorable ${counts.green}</span>
-      <span class="li"><i class="dot amber"></i> Fairy ${counts.yellow}</span>
-      <span class="li"><i class="dot red"></i> Non-attempt ${counts.red}</span>
+      <span class="li"><i class="dot amber"></i> Mixed ${counts.yellow}</span>
+      <span class="li"><i class="dot red"></i> Challenging ${counts.red}</span>
     </div>
   </div>
 
@@ -640,7 +681,7 @@ function renderCalendar() {
       ${DOW.map((d) => `<div class="dow">${d.slice(0, 3)}</div>`).join('')}
       ${cells.join('')}
     </div>
-    <p class="tiny muted" style="margin:12px 4px 0;line-height:1.7;max-width:980px">Each colour ranks the day against the rest of the month and blends the absolute sky weight: transits to your natal chart, lunar phase, sign and house, void-of-course hours, retrogrades, eclipses and your personal-day number. Green - attempt, ask, sign. Fairy - thin veil, proceed carefully. Non-attempt - protect and withhold.</p>
+    <p class="tiny muted" style="margin:12px 4px 0;line-height:1.7;max-width:980px">Each colour ranks the day against the rest of the month and blends the absolute sky weight: transits to your natal chart, lunar phase, sign and house, void-of-course hours, retrogrades, eclipses and your personal-day number. Favorable - attempt, ask, sign. Mixed - thin veil, proceed carefully. Challenging - protect and withhold. The personal day number is the only numerology input, and its share is shown with the other components under the score.</p>
     <p class="cal-zone tiny muted">${esc(dayZoneNote(state.dayZone))}</p>
   </div>
 
@@ -872,7 +913,7 @@ function renderNumerology() {
   return `
     <p class="eyebrow">Numerology | Pythagoras</p>
     <h1 style="margin-bottom:8px">The numbers underneath</h1>
-    <p class="muted" style="max-width:720px;margin-bottom:22px">Calculated from the name and birth date on file, then read alongside the calendar. Your personal day number is folded into every daily colour on the Calendar page.</p>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Calculated from the name and birth date on file, then read alongside the calendar. The personal day number is one weighted component of each daily composite score, and its share is listed with the other components under the score.</p>
 
     <div class="num-grid" style="margin-bottom:26px">
       ${cards.map(([label, n, m]) => `<div class="num-card">
@@ -1515,6 +1556,16 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.dataset.openBirth !== undefined) { openBirthModal(); return; }
+  if (t.dataset.copyFacts !== undefined) {
+    const pre = document.getElementById('chart-facts-text');
+    const status = document.getElementById('facts-status');
+    if (pre && navigator.clipboard) {
+      navigator.clipboard.writeText(pre.textContent)
+        .then(() => { if (status) status.textContent = 'Chart facts copied.'; })
+        .catch(() => { if (status) status.textContent = 'Could not copy; select the text instead.'; });
+    }
+    return;
+  }
   if (t.hasAttribute('data-close-modal')) {
     // The backdrop closes on a click; a click inside the dialog does not,
     // unless it landed on a close control such as Cancel.
@@ -1586,12 +1637,19 @@ function assistantContext() {
   if (natal.chartRuler) out.ruler = natal.chartRuler;
   if (natal.balance) { out.element = natal.balance.dominantElement; out.modality = natal.balance.dominantModality; }
   out.approx = !!natal.approx;
+  if (natal.moonWindow && natal.moonWindow.ambiguous) {
+    out.moonWindow = natal.moonWindow.signs.map((i) => SIGNS[i].name).join(' or ');
+  }
 
   const sky = state.sky;
   if (sky) {
     out.moonSignNow = SIGNS[sky.moonSign]?.name;
     out.moonPhase = sky.phase?.name;
+    out.moonWaxing = sky.mp ? sky.mp.angle < 180 : undefined;
     out.retro = (sky.retro || []).join(', ');
+    out.computedFor = sky.computedAt ? instantStamp(sky.computedAt) : undefined;
+    out.nextQuarter = sky.nextQuarter ? `${sky.nextQuarter.name} ${instantStamp(sky.nextQuarter.at)}` : undefined;
+    out.nextIngress = sky.ingress ? `${SIGNS[sky.ingress.sign].name} ${instantStamp(sky.ingress.time)}` : undefined;
     try {
       const day = sky.day;
       if (day) { out.todayScore = day.score; out.todayColour = day.color; out.todayLabel = day.label; }

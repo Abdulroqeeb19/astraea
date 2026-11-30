@@ -11,6 +11,7 @@ import { ROUTES, ALLOWED_AGENTS, DISALLOWED_AGENTS, SIGN_KEYS, signPath } from '
 import { snapshot, monthOf, signOf, degreeLabel, BODY_LIST, solarHouse } from './sky.js';
 import { SIGNS, bodyName } from '../../src/data/content.js';
 import { esc } from './render.js';
+import { ACCURACY } from '../../src/data/accuracy.js';
 
 /* Daily pages carry the day they were computed for; policy pages carry the
    review date. A lastmod that never changes is a signal a crawler learns to
@@ -217,16 +218,27 @@ ${body}
 export function skyToday(site) {
   const sky = snapshot();
   return {
+    schemaVersion: '1.2.0',
+    libraryVersion: ACCURACY.library.version,
     date: sky.day,
     computedFor: sky.at.toISOString(),
+    cachePolicy: 'Computed once per UTC day (12:00 UTC snapshot) and memoised in the isolate for that day.',
     frame: 'apparent geocentric ecliptic longitude',
     zodiac: 'tropical',
     source: 'astronomy-engine',
     moon: {
       sign: signOf(sky.pos.Moon.lon).name,
+      signsToday: sky.moonSigns.map((i) => SIGNS[i].name),
+      ingressesToday: sky.dayIngresses.map((i) => ({
+        sign: SIGNS[i.sign].name,
+        at: i.at.toISOString(),
+      })),
       phase: sky.phaseName,
       illumination: Number(sky.illumination.toFixed(4)),
       angle: Number(sky.phaseAngle.toFixed(4)),
+      angleDefinition: 'Sun to Moon elongation in degrees: 0 new, 90 first quarter, 180 full, 270 last quarter.',
+      nextQuarter: sky.nextQuarter ? { name: sky.nextQuarter.name, at: sky.nextQuarter.at.toISOString() } : null,
+      nextIngress: sky.ingress ? { sign: SIGNS[sky.ingress.sign].name, at: sky.ingress.time.toISOString() } : null,
     },
     sun: { sign: signOf(sky.pos.Sun.lon).name },
     retrograde: sky.retro,
@@ -264,7 +276,7 @@ export function openapi(site) {
         get: {
           operationId: 'getSkyToday',
           summary: "Today's planetary positions and lunar state",
-          description: 'Apparent geocentric ecliptic longitudes for the ten planets at 12:00 UTC, with daily motion and retrograde state. Values are computed once per UTC day.',
+          description: 'Apparent geocentric ecliptic longitudes for the ten planets at 12:00 UTC, with daily motion and retrograde state. Values are computed once per UTC day. `schemaVersion` and `libraryVersion` name the response shape and the ephemeris library that produced it.',
           responses: {
             200: {
               description: 'A snapshot of the sky.',
@@ -308,6 +320,9 @@ export function openapi(site) {
           type: 'object',
           required: ['date', 'computedFor', 'bodies'],
           properties: {
+            schemaVersion: { type: 'string' },
+            libraryVersion: { type: 'string', description: 'Version of astronomy-engine used for the computation.' },
+            cachePolicy: { type: 'string' },
             date: { type: 'string', format: 'date' },
             computedFor: { type: 'string', format: 'date-time' },
             frame: { type: 'string' },
@@ -316,10 +331,30 @@ export function openapi(site) {
             moon: {
               type: 'object',
               properties: {
-                sign: { type: 'string' },
-                phase: { type: 'string' },
+                sign: { type: 'string', description: 'Moon sign at 12:00 UTC.' },
+                signsToday: {
+                  type: 'array',
+                  items: { type: 'string' },
+                  description: 'Every sign the Moon occupies during the UTC day, in order. Two entries when an ingress falls inside the day.',
+                },
+                ingressesToday: {
+                  type: 'array',
+                  description: 'Moon sign changes inside the UTC day, each with its UTC instant.',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      sign: { type: 'string' },
+                      at: { type: 'string', format: 'date-time' },
+                    },
+                    required: ['sign', 'at'],
+                  },
+                },
+                phase: { type: 'string', description: 'Phase name derived from the elongation: New Moon, Waxing crescent, First quarter, Waxing gibbous, Full Moon, Waning gibbous, Last quarter or Waning crescent.' },
                 illumination: { type: 'number', minimum: 0, maximum: 1 },
-                angle: { type: 'number' },
+                angle: { type: 'number', description: 'Sun to Moon elongation: 0 new, 90 first quarter, 180 full, 270 last quarter.' },
+                angleDefinition: { type: 'string' },
+                nextQuarter: { type: 'object', nullable: true, properties: { name: { type: 'string' }, at: { type: 'string', format: 'date-time' } } },
+                nextIngress: { type: 'object', nullable: true, properties: { sign: { type: 'string' }, at: { type: 'string', format: 'date-time' } } },
               },
             },
             sun: { type: 'object', properties: { sign: { type: 'string' } } },

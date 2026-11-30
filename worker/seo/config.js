@@ -133,7 +133,7 @@ export const ROUTES = [
   {
     path: '/horoscope', group: 'today', priority: '0.9', changefreq: 'daily',
     title: 'Daily Horoscope From Live Planetary Data | Astraea',
-    description: 'Twelve sign horoscopes generated from the current planetary positions, not written in advance. Today, this week and this month for every sign.',
+    description: 'Twelve sign horoscopes from the current computed positions, with the interpretation written per sign. Today, this week and this month for every sign.',
   },
   {
     path: '/ephemeris', group: 'today', priority: '0.9', changefreq: 'daily',
@@ -169,6 +169,11 @@ export const ROUTES = [
     path: '/about', group: 'about', priority: '0.5', changefreq: 'yearly',
     title: 'About Astraea',
     description: 'Who builds Astraea, what the app does and does not claim, and how it is paid for.',
+  },
+  {
+    path: '/corrections', group: 'about', priority: '0.3', changefreq: 'weekly',
+    title: 'Corrections and Changelog | Astraea',
+    description: 'Every published change to the written copy, with the commit and date that made it, and how to report something that is wrong.',
   },
   {
     path: '/methodology', group: 'about', priority: '0.6', changefreq: 'yearly',

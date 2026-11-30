@@ -12,7 +12,8 @@ import {
 } from './astronomy.js';
 import { transitsToNatal } from './chart.js';
 import { essentialDignities, solarState } from './dignity.js';
-import { SIGNS, PLANETS, bodyName, ordinal, MOON_PHASES } from '../data/content.js';
+import { SIGNS, PLANETS, bodyName, ordinal } from '../data/content.js';
+import { phaseFor } from './lunar.js';
 
 const MAJOR = [
   { key: 'conjunction', name: 'conjunction', angle: 0, tone: 'fusion' },
@@ -182,9 +183,7 @@ function moonAspectsAt(positions, dateUTC, ingressTime) {
   return out;
 }
 
-function moonPhaseName(angle) {
-  return MOON_PHASES[Math.floor(((angle + 22.5) % 360) / 45)];
-}
+
 
 function moonState(sign) {
   const d = essentialDignities('Moon', sign);
@@ -211,7 +210,7 @@ export function evaluateMoment({ natal, activity, dateUTC, dateLocal, lat, lon, 
   const moon = positions.Moon;
   const moonSign = signIndex(moon.lon);
   const mp = moonPhase(dateUTC);
-  const phase = moonPhaseName(mp.angle);
+  const phase = phaseFor(mp.angle);
   const waxing = mp.angle < 180;
   const hour = planetaryHour(dateLocal, lat, lon, offset);
   const aspects = moonAspectsAt(positions, dateUTC, ingress?.time);

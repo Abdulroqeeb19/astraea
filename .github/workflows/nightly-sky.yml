@@ -1,0 +1,44 @@
+name: Nightly sky check
+
+# Two checks run against the deployed /api/sky/today. They prove different
+# things and neither replaces the other:
+#
+#  1. Deployment drift (npm run check:sky)
+#     The deployed JSON is compared with the same module running here at the
+#     same instant. A failure means the deployment is stale, cached for the
+#     wrong UTC day, or serving a different build. It proves nothing about
+#     whether the sky values are correct, because both sides are the same code.
+#
+#  2. Sky correctness against the Swiss Ephemeris (npm run check:sky:reference)
+#     The deployed JSON and the local module are compared with a fresh Swiss
+#     Ephemeris computation for the deployed instant, and the phase name and
+#     illumination are re-derived from the Swiss Sun and Moon. A failure here
+#     means the numbers themselves are wrong even when the deployment agrees
+#     with itself. The same step re-derives three instants of the committed
+#     reference fixture, so a stale or edited baseline fails too.
+
+on:
+  schedule:
+    # One minute past 03:00 UTC, after the site's UTC day has turned over.
+    - cron: '1 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  sky:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Proves the deployment serves the current computation (drift only).
+      - name: Deployment drift (deployed JSON vs local module)
+        run: npm run check:sky
+
+      # Proves the values are right against an independent ephemeris.
+      - name: Sky correctness (deployed JSON and local module vs Swiss Ephemeris)
+        run: npm run check:sky:reference
