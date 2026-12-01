@@ -1,31 +1,68 @@
 /**
- * The prose a reader sees: outgoing mail and the two documents at the root.
- * It is written in plain punctuation, and this keeps it that way: em dashes,
- * curly quotes, ellipses, arrows and the middle dot are the marks a generated
- * draft leaves behind. Astronomy glyphs (☉, ☽, ♈ and the aspect symbols) are
- * not covered here: they are chart notation, not decoration.
+ * The prose a reader sees: outgoing mail, the two documents at the root, and
+ * the copy the site itself renders (templates' data, the guide, and every UI
+ * module). It is written in plain punctuation, and this keeps it that way: em
+ * dashes, curly quotes, ellipses, arrows and the middle dot are the marks a
+ * generated draft leaves behind.
+ *
+ * Astronomy glyphs (☉, ☽, ♈ and the aspect symbols) and the degree sign are
+ * not covered: they are chart notation, not decoration, and the dashboard
+ * cannot show a placement without them.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
-const DOCUMENTS = ['worker/templates.js', 'README.md', 'BACKUP.md'];
+/** Whole files that are prose all the way down. */
+const PROSE = ['worker/templates.js', 'README.md', 'BACKUP.md'];
+
+/** Code files whose reader-facing text is in their string literals. */
+const UI_COPY = [
+  'src/data/content.js',
+  'src/lib/site-guide.js',
+  ...readdirSync(new URL('../src/ui', import.meta.url))
+    .filter((name) => name.endsWith('.js'))
+    .sort()
+    .map((name) => `src/ui/${name}`),
+];
 
 const MARKS = {
-  'em dash': /\u2014/,
-  'en dash': /\u2013/,
-  'curly quote': /[\u2018\u2019\u201c\u201d]/,
-  ellipsis: /\u2026/,
-  arrow: /\u2192/,
-  'middle dot': /\u00b7/,
+  'em dash': /\u2014/g,
+  'en dash': /\u2013/g,
+  'curly quote': /[\u2018\u2019\u201c\u201d]/g,
+  ellipsis: /\u2026/g,
+  arrow: /\u2192/g,
+  'middle dot': /\u00b7/g,
 };
 
+/** Every single, double and template literal in a module, escapes intact. */
+const literals = (source) => [...source.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/gs)].map((m) => m[2]);
+
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+
+/** The first mark in a piece of text, or null. */
+function firstMark(text) {
+  for (const [name, pattern] of Object.entries(MARKS)) {
+    const hit = new RegExp(pattern.source, 'u').exec(text);
+    if (hit) return { name, index: hit.index, mark: hit[0] };
+  }
+  return null;
+}
+
 test('the mail templates and root documents use plain punctuation', () => {
-  for (const file of DOCUMENTS) {
-    const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-    for (const [name, pattern] of Object.entries(MARKS)) {
-      const hit = text.match(pattern);
-      if (hit) assert.fail(`${file} contains a ${name} at character ${hit.index}`);
+  for (const file of PROSE) {
+    const hit = firstMark(read(file));
+    if (hit) assert.fail(`${file}: ${hit.name} found (${JSON.stringify(hit.mark)}) at character ${hit.index}`);
+  }
+});
+
+test('the site copy shown to visitors uses plain punctuation', () => {
+  for (const file of UI_COPY) {
+    for (const text of literals(read(file))) {
+      const hit = firstMark(text);
+      if (!hit) continue;
+      const context = text.slice(Math.max(0, hit.index - 30), hit.index + 30).replace(/\s+/g, ' ');
+      assert.fail(`${file}: ${hit.name} found (${JSON.stringify(hit.mark)}) in: ${context}`);
     }
   }
 });
