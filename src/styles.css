@@ -506,6 +506,9 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
   transition: border-color .2s, background .2s;
 }
 .field textarea, .journal-note { min-height: 80px; padding: var(--s2) var(--s3); line-height: var(--leading-body); }
+/* Native date/time pickers ignore min-height and choose their own; pin them to
+   the control height so a date field lines up with the text field beside it. */
+.field input[type="date"], .field input[type="time"] { height: var(--control-h); }
 .field input::placeholder, .field textarea::placeholder,
 .subscribe-input input::placeholder, .journal-note::placeholder, .ai-form input::placeholder { color: var(--muted-2); }
 .field input:hover, .field select:hover, .field textarea:hover,
