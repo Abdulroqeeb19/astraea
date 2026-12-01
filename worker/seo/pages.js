@@ -1160,7 +1160,7 @@ ${answer('Each body is evaluated with astronomy-engine, an open-source implement
 <p>Chiron is propagated from orbital elements published by the JPL Small-Body Database rather than from a planetary ephemeris, so it is not held to the same tolerance. Lilith is the mean lunar apogee, not the osculating one. The lunar nodes are mean nodes. The Part of Fortune is calculated by sect: the day and night formulas differ. Each of these is labelled on the chart rather than mixed in silently.</p>
 
 <h2>Accuracy, measured</h2>
-<p>This table is generated from the accuracy run, not typed. It was measured on ${ACCURACY.generated} at commit <code>${esc(ACCURACY.commit)}</code> with ${esc(ACCURACY.library.name)} ${esc(ACCURACY.library.version)} against ${esc(ACCURACY.reference)}. The fixture holds ${ACCURACY.instants} instants between 1900 and 2100 and ${ACCURACY.charts} charts covering both hemispheres, the equator, the polar circle, the date line and daylight-saving transitions in both directions.</p>
+<p>This table is generated from the accuracy run, not typed. It was measured on ${ACCURACY.generated} with ${esc(ACCURACY.library.name)} ${esc(ACCURACY.library.version)} against ${esc(ACCURACY.reference)}, using the code at commit <code>${esc(ACCURACY.commit)}</code>${ACCURACY.dirty ? ', in a working tree that also held uncommitted changes' : ''}. The fixture holds ${ACCURACY.instants} instants between 1900 and 2100 and ${ACCURACY.charts} charts covering both hemispheres, the equator, the polar circle, the date line and daylight-saving transitions in both directions.</p>
 <div class="card scroll">
 <table>
   <caption>Measured disagreement, arcseconds of longitude. Max and mean over ${ACCURACY.instants} instants.</caption>
