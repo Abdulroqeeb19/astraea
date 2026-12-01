@@ -143,7 +143,16 @@ nav.tabs { display: flex; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
 .tab:hover { color: var(--ivory); background: rgba(255,255,255,.04); }
 .tab.active { color: var(--gold-soft); background: rgba(201,168,106,.10); box-shadow: inset 0 0 0 1px rgba(201,168,106,.22); }
 
-.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: var(--s3); }
+
+/* Ten tabs no longer fit beside the brand and the birth-data button below
+   1560px, so the bar takes two lines: brand and action on the first, the tab
+   row across the full width on the second. One tab alone on a second line was
+   the alternative, and it read as a mistake. */
+@media (max-width: 1560px) {
+  .topbar-inner { flex-wrap: wrap; gap: var(--s3); }
+  nav.tabs { order: 3; width: 100%; margin-left: 0; }
+}
 
 .moon-chip {
   display: flex; align-items: center; gap: 10px;
@@ -162,6 +171,7 @@ nav.tabs { display: flex; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
   min-height: var(--control-h); padding: 0 var(--s5);
   font-family: var(--sans); font-size: var(--text-sm); letter-spacing: 0.12em; text-transform: uppercase;
   border-radius: var(--radius-pill); cursor: pointer; text-decoration: none;
+  white-space: nowrap;
   border: 1px solid var(--gold-dim); background: transparent; color: var(--gold-soft);
   transition: background .2s, color .2s, border-color .2s, opacity .2s;
 }
@@ -774,6 +784,14 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
   }
   nav.tabs::-webkit-scrollbar { display: none; }
   .tab { flex: 0 0 auto; }
+}
+
+/* Tablet: keep the tabs on one line; the 10-item set is too wide for 720px
+   at desktop sizing, so it shrinks slightly instead of wrapping. */
+@media (min-width: 761px) and (max-width: 900px) {
+  nav.tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 0 0 auto; padding: 7px 6px; font-size: 10px; letter-spacing: .03em; }
 }
 
 /* ---------------------------------------------------------------- */
