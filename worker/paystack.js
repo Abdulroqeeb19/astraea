@@ -67,6 +67,19 @@ export async function verifyPayment(env, reference) {
   return data;
 }
 
+/**
+ * Ask Paystack to reverse a charge. No amount means the whole transaction, which
+ * is what the owner console uses; a partial amount refunds only that much.
+ */
+export async function refundPayment(env, { reference, amount, note }) {
+  const body = {
+    transaction: String(reference),
+    ...(Number(amount) > 0 ? { amount: Math.round(Number(amount)) } : {}),
+    ...(note ? { merchant_note: String(note).slice(0, 200) } : {}),
+  };
+  return await call(env, '/refund', { method: 'POST', body: JSON.stringify(body) });
+}
+
 /** HMAC-SHA512 of the raw request body, as Paystack signs webhooks. */
 export async function paystackSignature(rawBody, secret) {
   const key = await crypto.subtle.importKey(

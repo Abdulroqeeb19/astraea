@@ -70,6 +70,30 @@ export async function openEntitlements(db) {
 
     paymentByReference: (reference) => first('SELECT * FROM paystack_orders WHERE reference = ?', reference),
 
+    /** Mark the order behind a reversed payment, so the record stays truthful. */
+    markRefunded: (reference) => run(
+      "UPDATE paystack_orders SET status = 'refunded' WHERE reference = ?", reference,
+    ),
+
+    /** Take back the feature a fully refunded payment granted. */
+    revoke: (reference) => run('DELETE FROM chart_unlocks WHERE reference = ?', reference),
+
+    /** Recent orders, newest first, for the owner's payments view. */
+    recentOrders: async (limit = 25) => {
+      const n = Math.max(1, Math.min(100, Number(limit) || 25));
+      const { results } = await all(
+        'SELECT reference, user_sub, feature, chart_key, amount, currency, status, created_at FROM paystack_orders ORDER BY created_at DESC LIMIT ?',
+        n,
+      );
+      return results || [];
+    },
+
+    /** How many unlocks each reference still holds, so a refund is visible. */
+    unlockCounts: async () => {
+      const { results } = await all('SELECT reference, COUNT(*) AS n FROM chart_unlocks GROUP BY reference');
+      return Object.fromEntries((results || []).map((r) => [r.reference, Number(r.n) || 0]));
+    },
+
     grant: (sub, feature, chartKey, { reference, amount, currency }) => run(
       `INSERT INTO chart_unlocks (user_sub, feature, chart_key, reference, amount, currency, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)

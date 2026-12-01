@@ -15,7 +15,7 @@ import { sendMail } from './mail.js';
 import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
 import { validChartKey } from '../src/lib/chart-key.js';
 import { isOwner, openEntitlements } from './entitlements.js';
-import { initializePayment, verifyPayment, validWebhook } from './paystack.js';
+import { initializePayment, verifyPayment, refundPayment, validWebhook } from './paystack.js';
 import { bankDetails, cleanNote, cleanPayerName, cleanTransferRef, openTransfers } from './transfers.js';
 import {
   askAssistant, assistantDailyLimit, budgetDay, cleanQuestion, refundBudgetToken, takeBudgetToken,
@@ -306,7 +306,62 @@ async function paystackWebhook(request, env) {
       await store.grant(sub, feature, chartKey, { reference: d.reference, amount, currency });
     }
   }
+  /* A refund is the reverse of a grant. Only a full refund takes the feature
+     back: a partial refund leaves the buyer with part of what they paid for. */
+  if (event?.event === 'refund.processed' && event.data && env.DB) {
+    const d = event.data;
+    const txn = d.transaction || {};
+    const reference = String(txn.reference || '');
+    if (reference && d.status === 'processed') {
+      const store = await openEntitlements(env.DB);
+      await store.markRefunded(reference);
+      const paid = Number(txn.amount) || 0;
+      const refunded = Number(d.amount) || 0;
+      if (paid > 0 && refunded >= paid) await store.revoke(reference);
+    }
+  }
   return json({ ok: true });
+}
+
+/* ------------------------------------------------------------------ */
+/* owner payment console                                               */
+/* ------------------------------------------------------------------ */
+/** Every order with the number of unlocks it still holds. Owner only. */
+async function ownerPayments(request, env, ctx) {
+  const user = await ctx.user();
+  if (!isOwner(env, user)) return json({ ok: false, error: 'Owner only.' }, 403);
+  if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
+  const store = await openEntitlements(env.DB);
+  const counts = await store.unlockCounts();
+  const orders = (await store.recentOrders(25)).map((o) => ({
+    reference: o.reference, sub: o.user_sub, feature: o.feature, chartKey: o.chart_key,
+    amount: o.amount, currency: o.currency, status: o.status, createdAt: o.created_at,
+    unlocks: counts[o.reference] || 0,
+  }));
+  return json({ ok: true, orders, payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured' });
+}
+
+/** Reverse a charge at Paystack. The webhook does the revoking, not this call. */
+async function refundUnlock(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!isOwner(env, user)) return json({ ok: false, error: 'Owner only.' }, 403);
+  if (!env.PAYSTACK_SECRET_KEY) return json({ ok: false, error: 'Payments are not configured.' }, 503);
+  if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
+
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const reference = String(body.reference || '').trim();
+  if (!/^[A-Za-z0-9._-]{6,120}$/.test(reference)) return json({ ok: false, error: 'Enter a transaction reference.' }, 400);
+
+  const order = await (await openEntitlements(env.DB)).paymentByReference(reference);
+  if (!order) return json({ ok: false, error: 'No order has that reference.' }, 404);
+  try {
+    const refund = await refundPayment(env, { reference, note: 'Refunded by the owner from the Astraea console.' });
+    return json({ ok: true, refund: { id: refund?.id ?? null, status: refund?.status ?? 'queued' } });
+  } catch (err) {
+    return json({ ok: false, error: `Paystack refused the refund: ${err.message}` }, 502);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -620,6 +675,14 @@ async function routeApi(request, env, url, ctx = {}) {
     if (path === '/api/paystack/webhook') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await paystackWebhook(request, env);
+    }
+    if (path === '/api/owner/payments') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
+      return await ownerPayments(request, env, context);
+    }
+    if (path === '/api/paystack/refund') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await refundUnlock(request, env, context);
     }
     if (path === '/api/assistant') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);

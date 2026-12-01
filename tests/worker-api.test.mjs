@@ -64,11 +64,31 @@ function fakeD1() {
       return [];
     }
     if (/^INSERT INTO chart_unlocks/.test(sql)) {
-      const [user_sub, feature, chart_key] = args;
+      const [user_sub, feature, chart_key, reference] = args;
       if (!unlocks.some((u) => u.user_sub === user_sub && u.feature === feature && u.chart_key === chart_key)) {
-        unlocks.push({ user_sub, feature, chart_key });
+        unlocks.push({ user_sub, feature, chart_key, reference });
       }
       return [];
+    }
+    if (/^DELETE FROM chart_unlocks WHERE reference = \?/.test(sql)) {
+      const before = unlocks.length;
+      for (let i = unlocks.length - 1; i >= 0; i--) {
+        if (unlocks[i].reference === args[0]) unlocks.splice(i, 1);
+      }
+      return [{ changes: before - unlocks.length }];
+    }
+    if (/^UPDATE paystack_orders SET status = 'refunded'/.test(sql)) {
+      const row = orders.find((o) => o.reference === args[0]);
+      if (row) row.status = 'refunded';
+      return [];
+    }
+    if (/^SELECT reference, user_sub, feature, chart_key, amount, currency, status, created_at FROM paystack_orders/.test(sql)) {
+      return [...orders].reverse().slice(0, Number(args[0]) || 25);
+    }
+    if (/^SELECT reference, COUNT\(\*\) AS n FROM chart_unlocks/.test(sql)) {
+      const counts = {};
+      for (const u of unlocks) counts[u.reference || ''] = (counts[u.reference || ''] || 0) + 1;
+      return Object.entries(counts).map(([reference, n]) => ({ reference, n }));
     }
     if (/SELECT feature, chart_key FROM chart_unlocks WHERE user_sub = \?/.test(sql)) {
       return unlocks.filter((u) => u.user_sub === args[0]);
@@ -425,7 +445,7 @@ test('a transfer claim is queued, and only the owner can approve it into an unlo
     });
     assert.equal(decided.status, 200);
     assert.equal(h.db.unlocks.length, 1);
-    assert.deepEqual(h.db.unlocks[0], { user_sub: 'user-1', feature: 'analysis', chart_key: KEY });
+    assert.deepEqual(h.db.unlocks[0], { user_sub: 'user-1', feature: 'analysis', chart_key: KEY, reference: 'BANK-TRX-9001' });
     assert.equal(h.db.orders[0].reference, 'BANK-TRX-9001');
 
     const replay = await call(h.env, '/api/transfers/decide', {
@@ -439,6 +459,75 @@ test('a transfer claim is queued, and only the owner can approve it into an unlo
 
     const settledOwner = await (await call(h.env, '/api/entitlements', { ctx: signedIn('owner-1') })).json();
     assert.equal(settledOwner.pendingTransfers, 0, 'the count clears once decided');
+  } finally { h.restore(); }
+});
+
+/* ---------------------------------------------------------------- */
+/* payments: a grant, then a refund that takes it back              */
+/* ---------------------------------------------------------------- */
+const PAYSTACK_SECRET = 'sk_test_refund_probe';
+
+async function signWebhook(body) {
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(PAYSTACK_SECRET),
+    { name: 'HMAC', hash: 'SHA-512' }, false, ['sign'],
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body));
+  return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const postWebhook = async (env, body) => {
+  const request = new Request('https://astraea.test/api/paystack/webhook', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-paystack-signature': await signWebhook(body) },
+    body,
+  });
+  return handleApi(request, env, new URL(request.url), { user: async () => null, sameOrigin: () => false });
+};
+
+test('the webhook grants a paid feature and a full refund takes it back', async () => {
+  const h = harness({ env: { PAYSTACK_SECRET_KEY: PAYSTACK_SECRET, OWNER_SUBS: 'owner-1' } });
+  const reference = 'ASTRAEA-analysis-refund-probe';
+  const event = (name, data) => JSON.stringify({ event: name, data });
+  try {
+    const paid = event('charge.success', {
+      reference, status: 'success', amount: 650000, currency: 'NGN',
+      metadata: { sub: 'buyer-1', feature: 'analysis', chartKey: KEY },
+    });
+    assert.equal((await postWebhook(h.env, paid)).status, 200);
+    assert.equal(h.db.orders.length, 1);
+    assert.equal(h.db.orders[0].status, 'success');
+    assert.equal(h.db.unlocks.length, 1, 'the payment unlocked the view');
+
+    const before = await (await call(h.env, '/api/owner/payments', { ctx: signedIn('owner-1') })).json();
+    assert.equal(before.orders[0].reference, reference);
+    assert.equal(before.orders[0].unlocks, 1);
+    assert.equal(before.payments, 'paystack');
+    assert.equal((await call(h.env, '/api/owner/payments', { ctx: signedIn('buyer-1') })).status, 403);
+
+    /* A partial refund leaves the buyer with the feature. */
+    const partial = event('refund.processed', {
+      status: 'processed', amount: 200000, transaction: { reference, amount: 650000 },
+    });
+    assert.equal((await postWebhook(h.env, partial)).status, 200);
+    assert.equal(h.db.orders[0].status, 'refunded');
+    assert.equal(h.db.unlocks.length, 1, 'a partial refund does not revoke');
+
+    const full = event('refund.processed', {
+      status: 'processed', amount: 650000, transaction: { reference, amount: 650000 },
+    });
+    assert.equal((await postWebhook(h.env, full)).status, 200);
+    assert.equal(h.db.unlocks.length, 0, 'a full refund takes the feature back');
+
+    const after = await (await call(h.env, '/api/owner/payments', { ctx: signedIn('owner-1') })).json();
+    assert.equal(after.orders[0].unlocks, 0);
+
+    const forged = new Request('https://astraea.test/api/paystack/webhook', {
+      method: 'POST', headers: { 'x-paystack-signature': 'deadbeef' }, body: full,
+    });
+    assert.equal((await handleApi(forged, h.env, new URL(forged.url), {
+      user: async () => null, sameOrigin: () => false,
+    })).status, 401, 'an unsigned refund event is refused');
   } finally { h.restore(); }
 });
 
