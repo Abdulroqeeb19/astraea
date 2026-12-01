@@ -203,7 +203,7 @@ test('health names the state of each dependency', async () => {
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), {
       ok: true, db: 'd1', mail: 'resend', digest: 'closed',
-      auth: 'unconfigured', payments: 'unconfigured', owner: 'unset', bank: 'unset',
+      auth: 'unconfigured', payments: 'unconfigured', owner: 'unset', backup: 'closed', bank: 'unset',
       assistant: 'unset',
     });
   } finally { h.restore(); }

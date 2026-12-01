@@ -15,6 +15,7 @@ import { sendMail } from './mail.js';
 import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
 import { validChartKey } from '../src/lib/chart-key.js';
 import { isOwner, openEntitlements } from './entitlements.js';
+import { backupDump, bearerToken, validBackupToken } from './backup.js';
 import { initializePayment, verifyPayment, refundPayment, validWebhook } from './paystack.js';
 import { bankDetails, cleanNote, cleanPayerName, cleanTransferRef, openTransfers } from './transfers.js';
 import {
@@ -55,7 +56,7 @@ const STRIKE_WEIGHT = { 401: 3, 403: 3, 404: 1, 405: 1, 413: 3, 429: 2 };
 
 /* The owner must be able to release an address even while their own is blocked,
    and Paystack signs its webhooks, so that route needs no reputation gate. */
-const BLOCK_EXEMPT = new Set(['/api/health', '/api/security/ips', '/api/paystack/webhook']);
+const BLOCK_EXEMPT = new Set(['/api/health', '/api/security/ips', '/api/paystack/webhook', '/api/backup']);
 
 const htmlPage = (body, status = 200) => new Response(body, {
   status,
@@ -321,6 +322,31 @@ async function paystackWebhook(request, env) {
     }
   }
   return json({ ok: true });
+}
+
+/* ------------------------------------------------------------------ */
+/* database export                                                     */
+/* ------------------------------------------------------------------ */
+/** A JSON dump for the daily backup workflow. Token only, never a session. */
+async function backupRoute(request, env) {
+  if (!env.BACKUP_TOKEN) return json({ ok: false, error: 'No BACKUP_TOKEN is set, so this route is closed.' }, 503);
+  if (!validBackupToken(env.BACKUP_TOKEN, bearerToken(request))) {
+    return json({ ok: false, error: 'Bad backup token.' }, 401);
+  }
+  if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
+  try {
+    const dump = await backupDump(env);
+    return new Response(JSON.stringify(dump), {
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        /* A backup of personal data must never sit in a cache. */
+        'Cache-Control': 'no-store',
+        'Content-Disposition': `attachment; filename="astraea-d1-${dump.generatedAt.slice(0, 10)}.json"`,
+      },
+    });
+  } catch (err) {
+    return json({ ok: false, error: `The export failed: ${err.message}` }, 500);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -642,6 +668,7 @@ async function routeApi(request, env, url, ctx = {}) {
         auth: env.FREEBUFF_CLIENT_ID ? 'freebuff' : 'unconfigured',
         payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
         owner: env.OWNER_SUBS ? 'configured' : 'unset',
+        backup: env.BACKUP_TOKEN ? 'configured' : 'closed',
         bank: bankDetails(env) ? 'open' : 'unset',
         assistant: env.OPENAI_API_KEY ? 'ready' : 'unset',
       });
@@ -659,6 +686,10 @@ async function routeApi(request, env, url, ctx = {}) {
           'Access-Control-Allow-Origin': '*',
         },
       });
+    }
+    if (path === '/api/backup') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return json({ ok: false, error: 'Use GET.' }, 405);
+      return await backupRoute(request, env);
     }
     if (path === '/api/entitlements') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);

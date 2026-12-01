@@ -1,0 +1,70 @@
+name: D1 backup
+
+# Downloads a full JSON export of the rows that cannot be recomputed and keeps
+# it as a workflow artifact: subscribers, transfer claims, paid unlocks and the
+# Paystack orders behind them. BACKUP.md is the restore procedure; this file only
+# takes the copy, and fails loudly instead of storing a partial one.
+#
+# Needs one random string in two places, with the same value:
+#   - BACKUP_TOKEN in this repository's Actions secrets, and
+#   - BACKUP_TOKEN in the site's environment secrets (Sites -> Secrets).
+# The site refuses the export with 503 until its own copy is set.
+
+on:
+  schedule:
+    # Daily, after the nightly sky check and away from it.
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the export
+        env:
+          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+        run: |
+          set -euo pipefail
+          if [ -z "${BACKUP_TOKEN}" ]; then
+            echo "BACKUP_TOKEN is not set as a repository secret" >&2
+            exit 1
+          fi
+          day=$(date -u +%Y-%m-%d)
+          file="astraea-d1-${day}.json"
+          code=$(curl -sS -o "${file}" -w '%{http_code}' \
+            -H "Authorization: Bearer ${BACKUP_TOKEN}" \
+            "${BASE_URL}/api/backup")
+          echo "GET /api/backup -> HTTP ${code}"
+          if [ "${code}" != "200" ]; then
+            cat "${file}" >&2
+            exit 1
+          fi
+
+      - name: Refuse a partial export
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("node:fs");
+            const file = fs.readdirSync(".").filter((f) => f.startsWith("astraea-d1-")).sort().pop();
+            if (!file) throw new Error("no export file was written");
+            const dump = JSON.parse(fs.readFileSync(file, "utf8"));
+            if (dump.schemaVersion !== 1) throw new Error("unexpected schemaVersion: " + dump.schemaVersion);
+            const want = ["subscribers", "bank_transfers", "chart_unlocks", "paystack_orders"];
+            for (const name of want) {
+              const rows = dump.tables && dump.tables[name];
+              if (!Array.isArray(rows)) throw new Error("the export has no " + name + " table");
+              if (!dump.counts || dump.counts[name] !== rows.length) throw new Error("count mismatch for " + name);
+            }
+            console.log(file);
+            console.log(want.map((n) => n + ": " + dump.counts[n]).join("\n"));
+          '
+
+      - name: Keep the export
+        uses: actions/upload-artifact@v4
+        with:
+          name: d1-backup-${{ github.run_id }}
+          path: astraea-d1-*.json
+          retention-days: 90
+          if-no-files-found: error
