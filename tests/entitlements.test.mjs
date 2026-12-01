@@ -50,16 +50,11 @@ test('the owner is matched by exact sub, never by prefix or email', () => {
   assert.equal(isOwner(env, null), false);
 });
 
-test('the owner can also be named by the email their sign-in proved', () => {
-  const env = { OWNER_EMAILS: ' Owner@Astraea.test , second@astraea.test' };
-  assert.equal(isOwner(env, { sub: 'u1', email: 'owner@astraea.test' }), true);
-  assert.equal(isOwner(env, { sub: 'u1', email: 'OWNER@ASTRAEA.TEST' }), true);
-  assert.equal(isOwner(env, { sub: 'u1', email: 'owner@astraea.test', email_verified: true }), true);
-  assert.equal(isOwner(env, { sub: 'u1', email: 'owner@astraea.test', email_verified: false }), false);
-  assert.equal(isOwner(env, { sub: 'u1', email: 'someone@astraea.test' }), false);
-  assert.equal(isOwner(env, { sub: 'u1' }), false);
-  assert.equal(isOwner(env, { email: 'owner@astraea.test' }), false, 'an address without a signed-in account is not an owner');
-  assert.equal(isOwner({ OWNER_EMAILS: '' }, { sub: 'u1', email: 'owner@astraea.test' }), false);
+test('an email is never an owner, whatever env var names it', () => {
+  const env = { OWNER_SUBS: 'abc123', OWNER_EMAILS: 'owner@astraea.test' };
+  assert.equal(isOwner(env, { sub: 'u1', email: 'owner@astraea.test' }), false);
+  assert.equal(isOwner(env, { sub: 'u1', email: 'owner@astraea.test', email_verified: true }), false);
+  assert.equal(isOwner(env, { sub: 'abc123', email: 'someone@astraea.test' }), true);
 });
 
 test('a transfer reference is short, printable and has no spaces', () => {
