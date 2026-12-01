@@ -8,20 +8,13 @@
  * The schema must exist first; apply worker/schema.sql before this file on a
  * fresh database. See BACKUP.md for the whole procedure.
  *
- * The script empties each table before writing it, because it restores a point
- * in time rather than merging two histories. Run it against a fresh database or
- * a copy first, and read the row counts it prints before applying it.
+ * Columns come from the rows themselves, so this file never repeats the schema.
+ * It empties each table before writing it, because it restores a point in time
+ * rather than merging two histories: run it against a fresh database or a copy
+ * first, and read the row counts it prints before applying it.
  */
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-
-/** Mirrors worker/schema.sql; a dump that does not carry these keys is refused. */
-export const RESTORE_TABLES = [
-  { name: 'subscribers', columns: ['id', 'email', 'token', 'confirm_token', 'profile', 'created_at', 'confirmed_at', 'unsubscribed_at', 'last_sent'] },
-  { name: 'bank_transfers', columns: ['id', 'user_sub', 'feature', 'chart_key', 'amount', 'currency', 'payer_name', 'transfer_ref', 'note', 'status', 'created_at', 'decided_at'] },
-  { name: 'chart_unlocks', columns: ['user_sub', 'feature', 'chart_key', 'reference', 'amount', 'currency', 'created_at'] },
-  { name: 'paystack_orders', columns: ['reference', 'user_sub', 'feature', 'chart_key', 'amount', 'currency', 'status', 'created_at'] },
-];
 
 const quote = (value) => {
   if (value === null || value === undefined) return 'NULL';
@@ -33,13 +26,20 @@ const quote = (value) => {
   return `'${String(value).replace(/'/g, "''")}'`;
 };
 
-/**
- * The SQL for a dump, as a string. Pure, so the test can call it without
- * touching a database.
- */
+/** A table or column name from the file, or a refusal. */
+const identifier = (name, kind) => {
+  const text = String(name);
+  if (!/^[a-z][a-z0-9_]*$/.test(text)) throw new Error(`refusing the ${kind} name ${text}`);
+  return text;
+};
+
+/** The SQL for a dump, as a string. Pure, so the test can call it. */
 export function backupToSql(dump) {
   if (!dump || dump.schemaVersion !== 1) throw new Error('not a schemaVersion 1 backup');
-  if (!dump.tables || typeof dump.tables !== 'object') throw new Error('the backup has no tables');
+  const tables = dump.tables;
+  if (!tables || typeof tables !== 'object' || !Object.keys(tables).length) {
+    throw new Error('the backup has no tables');
+  }
 
   const lines = [
     `-- Astraea restore, generated from a backup taken at ${dump.generatedAt || 'an unknown time'}.`,
@@ -48,20 +48,15 @@ export function backupToSql(dump) {
     'BEGIN TRANSACTION;',
   ];
 
-  for (const table of RESTORE_TABLES) {
-    const rows = dump.tables[table.name];
-    if (!Array.isArray(rows)) throw new Error(`the backup has no ${table.name} table`);
+  for (const [name, rows] of Object.entries(tables)) {
+    if (!Array.isArray(rows)) throw new Error(`${name} is not a list of rows`);
+    const table = identifier(name, 'table');
+    lines.push(`DELETE FROM ${table};`);
     for (const row of rows) {
-      for (const column of table.columns) {
-        if (!Object.prototype.hasOwnProperty.call(row, column)) {
-          throw new Error(`${table.name} row is missing the column ${column}`);
-        }
-      }
-    }
-    lines.push(`DELETE FROM ${table.name};`);
-    for (const row of rows) {
-      const values = table.columns.map((c) => quote(row[c])).join(', ');
-      lines.push(`INSERT INTO ${table.name} (${table.columns.join(', ')}) VALUES (${values});`);
+      const columns = Object.keys(row).map((column) => identifier(column, 'column'));
+      if (!columns.length) throw new Error(`a ${name} row has no columns`);
+      const values = columns.map((column) => quote(row[column])).join(', ');
+      lines.push(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${values});`);
     }
   }
 
@@ -77,9 +72,7 @@ function main() {
   }
   const dump = JSON.parse(readFileSync(file, 'utf8'));
   const sql = backupToSql(dump);
-  const counts = RESTORE_TABLES
-    .map((t) => `${t.name}: ${(dump.tables[t.name] || []).length}`)
-    .join(', ');
+  const counts = Object.entries(dump.tables).map(([name, rows]) => `${name}: ${rows.length}`).join(', ');
   console.error(`restoring ${counts}`);
   process.stdout.write(sql);
 }

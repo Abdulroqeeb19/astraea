@@ -50,15 +50,11 @@ jobs:
             const file = fs.readdirSync(".").filter((f) => f.startsWith("astraea-d1-")).sort().pop();
             if (!file) throw new Error("no export file was written");
             const dump = JSON.parse(fs.readFileSync(file, "utf8"));
-            if (dump.schemaVersion !== 1) throw new Error("unexpected schemaVersion: " + dump.schemaVersion);
-            const want = ["subscribers", "bank_transfers", "chart_unlocks", "paystack_orders"];
-            for (const name of want) {
+            for (const name of ["subscribers", "bank_transfers", "chart_unlocks", "paystack_orders"]) {
               const rows = dump.tables && dump.tables[name];
               if (!Array.isArray(rows)) throw new Error("the export has no " + name + " table");
-              if (!dump.counts || dump.counts[name] !== rows.length) throw new Error("count mismatch for " + name);
+              console.log(file + " " + name + ": " + rows.length);
             }
-            console.log(file);
-            console.log(want.map((n) => n + ": " + dump.counts[n]).join("\n"));
           '
 
       - name: Keep the export

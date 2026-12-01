@@ -35,10 +35,12 @@ The export is JSON:
 {
   "schemaVersion": 1,
   "generatedAt": "2026-12-01T02:17:04.512Z",
-  "counts": { "subscribers": 0, "bank_transfers": 0, "chart_unlocks": 0, "paystack_orders": 0 },
   "tables": { "subscribers": [], "bank_transfers": [], "chart_unlocks": [], "paystack_orders": [] }
 }
 ```
+
+Each table is copied as it stands (`SELECT *`), so a column added to the schema
+later is in the next export without a code change.
 
 ## Setup, once
 
