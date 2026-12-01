@@ -50,16 +50,16 @@ later is in the next export without a code change.
    openssl rand -hex 32
    ```
 
-2. Add it as `BACKUP_TOKEN` in **Sites → Secrets** for this project (Preview and
+2. Add it as `BACKUP_TOKEN` in **Sites > Secrets** for this project (Preview and
    Production if you use both). Until it is set, `GET /api/backup` answers
    `503 No BACKUP_TOKEN is set, so this route is closed.`
 
-3. Add the **same** value as `BACKUP_TOKEN` in **GitHub → Settings → Secrets and
-   variables → Actions**. The workflow cannot read the site's copy, so the two
+3. Add the **same** value as `BACKUP_TOKEN` in **GitHub > Settings > Secrets and
+   variables > Actions**. The workflow cannot read the site's copy, so the two
    must match by hand.
 
-4. Check it end to end without waiting for the schedule: Actions → **D1 backup**
-   → *Run workflow*. A good run logs one line per table with its row count.
+4. Check it end to end without waiting for the schedule: Actions > **D1 backup**
+   > *Run workflow*. A good run logs one line per table with its row count.
 
 The endpoint is reachable only with the token: a wrong or missing one gets 401,
 an unset one gets 503, and the answer is `Cache-Control: no-store` so no CDN
@@ -94,7 +94,7 @@ instant is lost. Take an export first if the current state matters.
 
 1. Download the artifact from the workflow run (or take a fresh export).
 
-2. Make sure the schema exists. On a fresh database, apply it first — the
+2. Make sure the schema exists. On a fresh database, apply it first. The
    Worker also creates these tables on first use, but a restore is easier to
    verify when the schema is known:
 
@@ -138,7 +138,7 @@ instant is lost. Take an export first if the current state matters.
 ## What a backup does not cover
 
 - **Secrets and variables.** Paystack key, mail key, owner allowlist and prices
-  live in Sites → Secrets, not in D1. Record which ones you set somewhere safe.
+  live in Sites > Secrets, not in D1. Record which ones you set somewhere safe.
 - **The 90-day artifact window.** Download an export you intend to keep past
   three months; Time Travel will not reach back that far either.
 - **Rows written between the last export and the failure.** The schedule is

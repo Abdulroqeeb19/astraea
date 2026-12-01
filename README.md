@@ -143,8 +143,8 @@ curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKE
 | Route | Does |
 | --- | --- |
 | `POST /api/subscribe` | Validates the address and profile, stores a pending subscriber, mails a confirm link. Rate limited per client. |
-| `GET /api/confirm?t=…` | Confirms the address. |
-| `GET /api/unsubscribe?t=…` | Stops the daily mail. |
+| `GET /api/confirm?t=<token>` | Confirms the address. |
+| `GET /api/unsubscribe?t=<token>` | Stops the daily mail. |
 | `POST /api/digest` | Sends the day's mail; needs `DIGEST_TOKEN`. |
 | `GET /api/health` | Reports which parts are configured. |
 | `GET /api/sky/today` | Public, non-personal snapshot of the sky: ten bodies, lunar state, retrogrades. 60 requests per 10 minutes per address. |

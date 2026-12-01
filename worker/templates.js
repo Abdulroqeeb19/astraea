@@ -33,8 +33,8 @@ function shell({ preheader, body, unsubUrl, footer }) {
     <tr><td style="padding:18px 28px 28px">${body}</td></tr>
     <tr><td style="padding:0 28px 26px;border-top:1px solid #1c1827">
       <p style="margin:16px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.7;color:${MUTED}">
-        ${footer || `You asked for one email each morning with the day's colour. That is all this is.
-        <a href="${esc(unsubUrl)}" style="color:${MUTED};text-decoration:underline">Unsubscribe</a> — one click, no questions.`}
+        ${footer || `You asked for one email each morning with the day's colour.
+        <a href="${esc(unsubUrl)}" style="color:${MUTED};text-decoration:underline">Unsubscribe</a> in one click.`}
       </p>
     </td></tr>
   </table>
@@ -43,21 +43,21 @@ function shell({ preheader, body, unsubUrl, footer }) {
 
 export function digestEmail({ day, reason, profile, appUrl, unsubUrl }) {
   const p = PALETTE[day.color] || PALETTE.yellow;
-  const subject = `${shortDate(day.date)} — ${day.label} ${day.score}`;
-  const moonLine = `Moon in ${day.moon.signName} · ${day.moon.phase} · ${Math.round(day.moon.illum * 100)}% lit`;
+  const subject = `${shortDate(day.date)}: ${day.label} ${day.score}`;
+  const moonLine = `Moon in ${day.moon.signName}, ${day.moon.phase}, ${Math.round(day.moon.illum * 100)}% lit`;
   const firstName = String(profile?.name || '').trim().split(/\s+/)[0];
 
   const body = `
     <div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${MUTED};margin-bottom:10px">
-      ${esc(shortDate(day.date))}${firstName ? ` · for ${esc(firstName)}` : ''}
+      ${esc(shortDate(day.date))}${firstName ? `, for ${esc(firstName)}` : ''}
     </div>
     <div style="background:${p.bg};border:1px solid ${p.edge};border-radius:10px;padding:20px 22px">
       <div style="font-family:Georgia,serif;font-size:28px;line-height:1.1;color:${p.ink};text-transform:capitalize">${esc(day.label)}</div>
-      <div style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:${INK};opacity:.8;margin-top:6px">${day.score} out of 100 — ${esc(day.sub || '')}</div>
+      <div style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:${INK};opacity:.8;margin-top:6px">${day.score} out of 100${day.sub ? `. ${esc(day.sub)}` : ''}</div>
     </div>
 
     ${reason ? `
-    <div style="margin-top:22px;font-family:Helvetica,Arial,sans-serif;font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:${MUTED}">What is driving it</div>
+    <div style="margin-top:22px;font-family:Helvetica,Arial,sans-serif;font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:${MUTED}">Why this score</div>
     <p style="margin:8px 0 0;font-family:Georgia,serif;font-size:16px;line-height:1.65;color:${INK}">${esc(reason.text)}</p>` : ''}
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px">
@@ -82,12 +82,12 @@ export function digestEmail({ day, reason, profile, appUrl, unsubUrl }) {
     </table>`;
 
   const text = [
-    `ASTRAEA — ${shortDate(day.date)}`,
+    `ASTRAEA: ${shortDate(day.date)}`,
     ``,
     `${day.label.toUpperCase()} ${day.score}/100`,
     day.sub || '',
     ``,
-    reason ? `What is driving it: ${reason.text}` : '',
+    reason ? `Why this score: ${reason.text}` : '',
     ``,
     `Do: ${day.do?.[0] || ''}`,
     `Don't: ${day.dont?.[0] || ''}`,
@@ -99,12 +99,12 @@ export function digestEmail({ day, reason, profile, appUrl, unsubUrl }) {
     `Unsubscribe: ${unsubUrl}`,
   ].filter((l) => l !== undefined).join('\n');
 
-  return { subject, html: shell({ preheader: `${day.label} · ${reason ? reason.text : day.sub}`, body, unsubUrl }), text };
+  return { subject, html: shell({ preheader: `${day.label}: ${reason ? reason.text : day.sub}`, body, unsubUrl }), text };
 }
 
 export function confirmEmail({ confirmUrl, appUrl }) {
   const body = `
-    <p style="margin:0 0 14px;font-family:Georgia,serif;font-size:22px;color:${INK}">One click and you are in</p>
+    <p style="margin:0 0 14px;font-family:Georgia,serif;font-size:22px;color:${INK}">Confirm your email address</p>
     <p style="margin:0 0 22px;font-family:Helvetica,Arial,sans-serif;font-size:13.5px;line-height:1.7;color:${MUTED}">
       Confirm your address and tomorrow morning you will get the day's colour, the score, and the single strongest reason behind it. One email a day, at 06:00 your local time.
     </p>
@@ -116,7 +116,7 @@ export function confirmEmail({ confirmUrl, appUrl }) {
     </p>`;
   return {
     subject: 'Confirm your daily colour',
-    html: shell({ preheader: 'One click to start your daily colour.', body, unsubUrl: appUrl }),
+    html: shell({ preheader: 'Confirm your address to start the daily email.', body, unsubUrl: appUrl }),
     text: `Confirm your daily colour: ${confirmUrl}\n\nIf this was not you, ignore this message.`,
   };
 }
@@ -175,7 +175,7 @@ export function claimEmail({ payerName, featureLabel, amountLabel, transferRef, 
 
 function page(title, body, appUrl) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" /><title>${esc(title)} — Astraea</title></head>
+<meta name="viewport" content="width=device-width,initial-scale=1" /><title>${esc(title)} | Astraea</title></head>
 <body style="margin:0;background:${BG};color:${INK};font-family:Helvetica,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:440px;text-align:center">
   <div style="font-family:Georgia,serif;font-size:12px;letter-spacing:.34em;color:${GOLD};margin-bottom:22px">ASTRAEA</div>
@@ -187,4 +187,4 @@ function page(title, body, appUrl) {
 
 export const confirmPage = (appUrl) => page('You are confirmed', 'Your first colour arrives tomorrow at 06:00 your local time. You can stop it any time from the link in the email.', appUrl);
 export const unsubscribePage = (appUrl) => page('You are unsubscribed', 'No more daily emails. Your chart is still there whenever you want it.', appUrl);
-export const invalidPage = (appUrl) => page('That link has expired', 'Ask for a new confirmation from the calendar page and it will arrive in a moment.', appUrl);
+export const invalidPage = (appUrl) => page('That link has expired', 'Ask for a new confirmation from the calendar page and it will arrive shortly.', appUrl);

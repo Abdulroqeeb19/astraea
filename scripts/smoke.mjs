@@ -23,7 +23,7 @@ try {
   for (const view of ['calendar', 'events', 'playbook', 'numerology', 'chart']) {
     click(`[data-view="${view}"]`);
     await new Promise((r) => setTimeout(r, 900));
-    console.log(view, '→', document.querySelector('main')?.textContent.length, 'chars, h1/h2:', (document.querySelector('main h1,h2')?.textContent || '').slice(0, 42));
+    console.log(view, '->', document.querySelector('main')?.textContent.length, 'chars, h1/h2:', (document.querySelector('main h1,h2')?.textContent || '').slice(0, 42));
   }
   click('[data-view="calendar"]');
   await new Promise((r) => setTimeout(r, 600));
