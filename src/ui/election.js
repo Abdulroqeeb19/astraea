@@ -185,7 +185,7 @@ export function electionView(state) {
       <button class="btn primary" type="submit">${e.results ? 'Search again' : 'Find windows'}</button>
       <span class="el-hint">Scored at 20-minute steps across the range.</span>
     </div>
-    ${e.error ? `<p class="el-error">${esc(e.error)}</p>` : ''}
+    ${e.error ? `<p class="el-error state state-error" role="alert">${esc(e.error)}</p>` : ''}
   </form>
 
   <div id="el-output">${resultSection(state, natal)}</div>`;

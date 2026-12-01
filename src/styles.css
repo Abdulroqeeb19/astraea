@@ -23,7 +23,9 @@
   --gold-dim: rgba(201, 168, 106, 0.55);
   --ivory: #efe9dd;
   --muted: #938ca4;
-  --muted-2: #6d677d;
+  /* 5.7:1 on the page and 5.3:1 on a panel. The old #6d677d sat at 3.7:1 and
+     carried most of the 9px labels, which is below AA for small text. */
+  --muted-2: #8b8598;
   --green: #58c993;
   --green-dim: rgba(88, 201, 147, 0.13);
   --amber: #e2b455;
@@ -35,8 +37,27 @@
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --symbol: 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif;
   --radius: 18px;
-  /* A wide, soft shadow is expensive to rasterise once per card; this reads
-     the same on a near-black page at a fraction of the blur radius. */
+
+  /* One 4px grid. Shared paddings and gaps use these steps, so two screens do
+     not drift apart by two pixels; page-specific internals may still be tuned
+     by hand, but they start from a step. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s7: 32px; --s8: 40px;
+
+  /* Type scale. Body copy and every label come from these steps, so hierarchy
+     is a decision made once instead of a font-size per component. */
+  --text-xs: 10.5px; --text-sm: 12px; --text-md: 13.5px; --text-lg: 17px; --text-xl: 20px; --text-2xl: 27px;
+  --leading-tight: 1.15;
+  --leading-body: 1.6;
+
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 18px; --radius-pill: 999px;
+  /* Every control is the same height, so a button next to an input lines up. */
+  --control-h: 40px;
+  /* The smallest target a finger may be asked to hit. */
+  --tap: 44px;
+
+  --focus: #e8d5a8;
+  --icon: 20px;
+  --icon-stroke: 1.25;
 }
 
 * { box-sizing: border-box; }
@@ -58,6 +79,23 @@ html, body {
 
 a { color: var(--gold-soft); }
 
+/* One focus ring for the whole app. :focus-visible leaves a mouse click alone,
+   so the ring is a keyboard affordance rather than a decoration. Components
+   keep their own hover and active looks; they no longer remove the outline. */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* An icon is drawn on the same grid as the text: one size, one stroke. */
+.icon { width: var(--icon); height: var(--icon); stroke-width: var(--icon-stroke); color: var(--gold-soft); flex: 0 0 auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 ::selection { background: rgba(201, 168, 106, 0.28); }
 
 /* ---------------- header ---------------- */
@@ -74,10 +112,10 @@ header.topbar {
 .topbar-inner {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 14px 26px;
+  padding: var(--s3) var(--s6);
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: var(--s6);
 }
 
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
@@ -117,20 +155,27 @@ nav.tabs { display: flex; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
 }
 .moon-chip b { color: var(--ivory); font-weight: 500; }
 
+/* One button. Variants change colour and weight, never height, radius or
+   type, so a primary and a ghost button beside each other stay one component. */
 .btn {
-  font-family: var(--sans); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
-  padding: 10px 18px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--control-h); padding: 0 var(--s5);
+  font-family: var(--sans); font-size: var(--text-sm); letter-spacing: 0.12em; text-transform: uppercase;
+  border-radius: var(--radius-pill); cursor: pointer; text-decoration: none;
   border: 1px solid var(--gold-dim); background: transparent; color: var(--gold-soft);
-  transition: background .2s, color .2s, border-color .2s;
+  transition: background .2s, color .2s, border-color .2s, opacity .2s;
 }
 .btn:hover { background: rgba(201,168,106,.14); }
+.btn:active { background: rgba(201,168,106,.2); }
 .btn.primary { background: var(--gold); color: #17120a; border-color: transparent; font-weight: 600; }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.ghost { border-color: var(--line-soft); color: var(--muted); }
-.btn.sm { padding: 7px 13px; font-size: 10px; }
+.btn.sm { min-height: var(--s7); padding: 0 var(--s3); font-size: var(--text-xs); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.btn:disabled:hover, .btn[aria-disabled="true"]:hover { filter: none; }
 
 /* ---------------- layout ---------------- */
-main { max-width: 1440px; margin: 0 auto; padding: 34px 26px 90px; }
+main { max-width: 1440px; margin: 0 auto; padding: var(--s7) var(--s6) 80px; }
 
 .eyebrow {
   font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold);
@@ -140,27 +185,27 @@ main { max-width: 1440px; margin: 0 auto; padding: 34px 26px 90px; }
 
 h1, h2, h3 { font-family: var(--serif); font-weight: 400; margin: 0; letter-spacing: 0.01em; }
 h1 { font-size: clamp(34px, 4vw, 52px); line-height: 1.05; }
-h2 { font-size: 27px; }
-h3 { font-size: 20px; }
+h2 { font-size: var(--text-2xl); line-height: var(--leading-tight); }
+h3 { font-size: var(--text-xl); line-height: var(--leading-tight); }
 p { margin: 0; }
 .serif { font-family: var(--serif); }
 .muted { color: var(--muted); }
-.small { font-size: 12px; }
-.tiny { font-size: 10.5px; letter-spacing: 0.08em; }
+.small { font-size: var(--text-sm); }
+.tiny { font-size: var(--text-xs); letter-spacing: 0.08em; }
 
 .card {
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
-  padding: 22px;
+  border-radius: var(--radius-lg);
+  padding: var(--s6);
   position: relative;
 }
-.card.tight { padding: 16px; }
-.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+.card.tight { padding: var(--s4); }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s3); }
 .card-title { font-family: var(--serif); font-size: 19px; letter-spacing: .02em; }
 .card-title small { display: block; font-family: var(--sans); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted-2); margin-top: 4px; }
 
-.grid { display: grid; gap: 18px; }
+.grid { display: grid; gap: var(--s4); }
 .cols-2 { grid-template-columns: 1fr 1fr; }
 .cols-3 { grid-template-columns: repeat(3, 1fr); }
 .chart-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 26px; align-items: start; }
@@ -436,14 +481,29 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
-.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.field { display: grid; gap: var(--s1); margin-bottom: var(--s4); }
 .field label { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted-2); }
-.field input, .field select {
-  width: 100%; padding: 10px 12px; border-radius: 10px;
-  background: rgba(255,255,255,.04); border: 1px solid var(--line-soft); color: var(--ivory);
-  font-family: var(--sans); font-size: 13px; outline: none;
+
+/* One control. Every text field, select and composer in the app wears the same
+   height, radius, border and type; a form in a modal and a form on a page are
+   the same object. The outline is left to :focus-visible. */
+.field input, .field select, .field textarea,
+.subscribe-input input, .journal-note, .ai-form input {
+  width: 100%; min-height: var(--control-h); padding: 0 var(--s3);
+  border-radius: var(--radius-sm); border: 1px solid var(--line-soft);
+  background: var(--panel); color: var(--ivory);
+  font-family: var(--sans); font-size: var(--text-md);
+  transition: border-color .2s, background .2s;
 }
-.field input:focus, .field select:focus { border-color: var(--gold-dim); background: rgba(201,168,106,.06); }
+.field textarea, .journal-note { min-height: 80px; padding: var(--s2) var(--s3); line-height: var(--leading-body); }
+.field input::placeholder, .field textarea::placeholder,
+.subscribe-input input::placeholder, .journal-note::placeholder, .ai-form input::placeholder { color: var(--muted-2); }
+.field input:hover, .field select:hover, .field textarea:hover,
+.subscribe-input input:hover, .journal-note:hover, .ai-form input:hover { border-color: var(--line); }
+.field input:focus, .field select:focus, .field textarea:focus,
+.subscribe-input input:focus, .journal-note:focus, .ai-form input:focus {
+  border-color: var(--gold-dim); background: rgba(201,168,106,.06);
+}
 /* The electional form styles every direct span child of .field as a label, so
    a hint span inherits uppercase and wide tracking unless it says otherwise. */
 .field .hint {
@@ -468,13 +528,51 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
   display: flex; gap: 10px; align-items: center;
 }
 .stars-row { display: flex; gap: 4px; }
-.loading { display: grid; place-items: center; gap: 14px; padding: 70px 0; color: var(--muted); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+.loading { display: grid; place-items: center; gap: var(--s3); padding: 70px 0; color: var(--muted); font-size: var(--text-sm); letter-spacing: .16em; text-transform: uppercase; }
 .spinner { width: 26px; height: 26px; border: 1px solid var(--line); border-top-color: var(--gold); border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------------- states ---------------- */
+/* Loading, empty, error and success share one shape: the same padding, radius,
+   border width and type. Only the colour changes, so a reader learns the
+   pattern once and recognises it on every screen. */
+.state {
+  display: flex; gap: var(--s3); align-items: flex-start;
+  padding: var(--s3) var(--s4); border-radius: var(--radius-md);
+  border: 1px solid var(--line-soft); background: var(--panel);
+  font-size: var(--text-sm); line-height: var(--leading-body); color: var(--ivory);
+}
+.state-error { border-color: rgba(224,111,111,.36); background: var(--red-dim); color: #f0b2b2; }
+.state-success { border-color: rgba(88,201,147,.32); background: var(--green-dim); color: var(--green); }
+.state-info { border-color: var(--line); background: rgba(201,168,106,.06); color: var(--gold-soft); }
+.state-title { font-family: var(--serif); font-size: var(--text-lg); line-height: var(--leading-tight); display: block; margin-bottom: var(--s1); }
+
+/* A placeholder the size of the text it will be replaced by, so the layout does
+   not jump when the answer arrives. */
+.skeleton {
+  display: block; height: .85em; border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.09), rgba(255,255,255,.04));
+  background-size: 200% 100%; animation: sheen 1.4s ease-in-out infinite;
+}
+@keyframes sheen { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* The same error and success colours everywhere, whether a message is a form
+   status, an election error or a place picker complaint. */
+.subscribe-status.ok, .place-ok { color: var(--green); }
+.subscribe-status.err, .place-err, .el-error { color: #f0b2b2; }
+
+@media (pointer: coarse) {
+  /* Fingers get the full target even where the desktop button is shorter. */
+  .btn, .tab, .filter, .icon-btn { min-height: var(--tap); }
+  .btn.sm { min-height: var(--tap); }
+  .icon-btn { width: var(--tap); height: var(--tap); }
+  .linkish { padding: var(--s2) 0; }
+  .el-check { min-height: var(--tap); }
+}
 .hidden { display: none !important; }
-.sec { margin-bottom: 34px; }
+.sec { margin-bottom: var(--s7); }
 .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); align-items: start; }
 .mono { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1080px) {
@@ -547,7 +645,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
   color: var(--ivory); font: inherit; font-size: 13px; letter-spacing: .01em; cursor: pointer;
 }
 .place-item:last-child { border-bottom: 0; }
-.place-item:hover, .place-item:focus-visible { background: rgba(201,168,106,.13); outline: none; }
+.place-item:hover, .place-item:focus-visible { background: rgba(201,168,106,.13); }
 .place-item span { font-size: 10.5px; letter-spacing: .05em; color: var(--muted-2); }
 .place-empty { padding: 11px 13px; font-size: 11.5px; color: var(--muted-2); }
 .place-chosen { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 9px; min-height: 17px; font-size: 11px; }
@@ -575,11 +673,8 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 .subscribe h3 { font-family: var(--serif); font-weight: 400; font-size: 23px; letter-spacing: .01em; margin: 6px 0 8px; }
 .subscribe > .subscribe-copy .muted { max-width: 46ch; line-height: 1.7; }
 .subscribe-input { display: flex; gap: 8px; }
-.subscribe-input input {
-  flex: 1; min-width: 0; background: rgba(255,255,255,.03); border: 1px solid var(--line);
-  border-radius: 7px; padding: 11px 13px; color: var(--ivory); font: inherit; font-size: 13px;
-}
-.subscribe-input input:focus { border-color: var(--gold-dim); background: rgba(201,168,106,.06); outline: none; }
+/* Layout only: the control itself comes from the shared rule above. */
+.subscribe-input input { flex: 1; min-width: 0; }
 .subscribe-input .btn { white-space: nowrap; }
 .subscribe-form.is-done .subscribe-input { display: none; }
 .subscribe-status { min-height: 16px; margin: 9px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--muted-2); }
@@ -611,13 +706,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 .journal-idle { margin: 0; line-height: 1.7; }
 .journal-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .journal-choices .btn { flex: 1 1 auto; text-align: center; }
-.journal-note {
-  width: 100%; margin-top: 11px; background: rgba(255,255,255,.03);
-  border: 1px solid var(--line); border-radius: 7px; padding: 9px 11px;
-  color: var(--ivory); font: inherit; font-size: 12px; line-height: 1.6; resize: vertical;
-}
-.journal-note::placeholder { color: var(--muted-2); }
-.journal-note:focus { border-color: var(--gold-dim); background: rgba(201,168,106,.05); outline: none; }
+.journal-note { margin-top: var(--s3); resize: vertical; }
 .journal-foot { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-top: 9px; }
 .journal-saved { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-2); margin-right: auto; }
 
@@ -1240,7 +1329,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 /* Birth form: the "I don't know my birth time" opt-out. */
 .check { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: .01em; color: #e8e2d6; cursor: pointer; }
 .check input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: #c9a86a; }
-.check input:focus-visible { outline: 2px solid #c9a86a; outline-offset: 2px; }
+.check input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wheel-note { margin-top: 12px; line-height: 1.55; }
 
 /* The timezone that sets the day boundary, named where the day is read. */
@@ -1310,12 +1399,7 @@ table.placements tr:hover td { background: rgba(255,255,255,.018); }
 .bank-dl dd { margin: 4px 0 0; font-size: 13.5px; color: var(--ivory); overflow-wrap: anywhere; }
 .bank-copy { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .bank-waiting { border: 1px solid rgba(226,180,85,.3); background: var(--amber-dim); border-radius: 10px; padding: 11px 14px; display: grid; gap: 4px; }
-.bank-body form .field textarea {
-  width: 100%; padding: 10px 12px; border-radius: 10px; resize: vertical;
-  background: rgba(255,255,255,.04); border: 1px solid var(--line-soft); color: var(--ivory);
-  font-family: var(--sans); font-size: 13px; outline: none;
-}
-.bank-body form .field textarea:focus { border-color: var(--gold-dim); background: rgba(201,168,106,.06); }
+.bank-body form .field textarea { resize: vertical; }
 .bank-body form .btn { margin-top: 4px; }
 @media (max-width: 620px) { .bank-dl { grid-template-columns: 1fr; } }
 
@@ -1386,11 +1470,8 @@ body:has(.modal-back) .ai { display: none; }
 .ai-chip:hover { color: var(--gold-soft); border-color: var(--gold-dim); }
 .ai-form { display: flex; gap: 8px; padding: 0 16px 10px; }
 .ai-form input {
-  flex: 1; min-width: 0; font: inherit; font-size: 13px; color: var(--ivory);
-  background: rgba(255,255,255,.04); border: 1px solid var(--line-soft);
-  border-radius: 999px; padding: 10px 14px;
+  flex: 1; min-width: 0;
 }
-.ai-form input:focus { outline: none; border-color: var(--gold-dim); background: rgba(201,168,106,.06); }
 .ai-form .btn { white-space: nowrap; }
 .ai-note { margin: 0; padding: 0 16px 14px; font-size: 9.5px; line-height: 1.5; color: var(--muted-2); }
 
