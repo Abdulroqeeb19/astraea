@@ -586,7 +586,7 @@ async function routeApi(request, env, url, ctx = {}) {
         digest: env.DIGEST_TOKEN ? 'open' : 'closed',
         auth: env.FREEBUFF_CLIENT_ID ? 'freebuff' : 'unconfigured',
         payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
-        owner: env.OWNER_SUBS ? 'configured' : 'unset',
+        owner: env.OWNER_SUBS || env.OWNER_EMAILS ? 'configured' : 'unset',
         bank: bankDetails(env) ? 'open' : 'unset',
         assistant: env.OPENAI_API_KEY ? 'ready' : 'unset',
       });

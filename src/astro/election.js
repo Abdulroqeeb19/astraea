@@ -65,6 +65,13 @@ export const ACTIVITIES = [
   { key: 'meeting', label: 'Important meeting', category: 'Personal', house: 7, sig: ['Mercury', 'Venus'], moonGood: [1, 2, 6], moonAvoid: [0, 7], phase: 'any', needs: 'a clean Mercury and a Moon above the horizon' },
   { key: 'presentation', label: 'Presentation or pitch', category: 'Personal', house: 10, sig: ['Mercury', 'Sun'], moonGood: [0, 2, 4], moonAvoid: [11, 7], phase: 'waxing', needs: 'a strong Midheaven and direct Mercury' },
   { key: 'personal-project', label: 'Begin a personal project', category: 'Personal', house: 5, sig: ['Sun', 'Venus'], moonGood: [0, 1, 4], moonAvoid: [6, 11], phase: 'waxing', needs: 'a waxing Moon and a dignified chart ruler' },
+  /* Games of chance are judged from the fifth house, the department of
+     speculation and play, with the Moon for the fluctuation of fortune and
+     Jupiter for the gain. The engine still ranks a moment and a time; it does
+     not predict an outcome, and the results page keeps that caveat. */
+  { key: 'lottery-ticket', label: 'Buy a lottery or lotto ticket', category: 'Chance', house: 5, sig: ['Jupiter', 'Moon'], moonGood: [1, 3, 8], moonAvoid: [7, 9], phase: 'waxing', needs: 'a waxing Moon, a dignified Jupiter and a Moon that is not void of course' },
+  { key: 'casino-gambling', label: 'Play casino or table games', category: 'Chance', house: 5, sig: ['Jupiter', 'Venus'], moonGood: [1, 3, 8], moonAvoid: [7, 9], phase: 'waxing', needs: 'a strong fifth-house ruler, a benefic on the Ascendant and a settled Moon' },
+  { key: 'sports-betting', label: 'Place a sports bet', category: 'Chance', house: 5, sig: ['Mars', 'Jupiter'], moonGood: [0, 3, 8], moonAvoid: [7, 9], phase: 'waxing', needs: 'a direct Mars for the contest and an unafflicted Jupiter for the return' },
 ];
 
 export const CATEGORIES = [...new Set(ACTIVITIES.map((a) => a.category))];

@@ -5,6 +5,11 @@
  * account. The owner allowlist is a comma-separated list of Freebuff `sub`
  * values in OWNER_SUBS; an owner is entitled to everything without a payment.
  *
+ * OWNER_EMAILS names the same owner by account email instead, for a deployment
+ * whose `sub` is not known yet. It only counts while the visitor is signed in
+ * and the sign-in has not marked the address unverified, and the `sub` list
+ * stays the stronger form because an account id cannot be re-registered.
+ *
  * Rows are always written from the server's own view of who paid, never from a
  * client-supplied user id.
  */
@@ -17,13 +22,20 @@ const SCHEMA = [
 const schemas = new WeakMap();
 
 /** True when this signed-in user is the deployment's owner. */
+const listOf = (value) => String(value || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 export function isOwner(env, user) {
   if (!user || !user.sub) return false;
-  const subs = String(env.OWNER_SUBS || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return subs.includes(user.sub);
+  if (listOf(env.OWNER_SUBS).includes(user.sub)) return true;
+
+  /* An email is only an identity because the sign-in just proved it, and an
+     unverified claim is refused rather than trusted. */
+  const email = String(user.email || '').trim().toLowerCase();
+  if (!email || user.email_verified === false) return false;
+  return listOf(env.OWNER_EMAILS).some((e) => e.toLowerCase() === email);
 }
 
 /** A D1-backed entitlement store. */
