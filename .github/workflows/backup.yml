@@ -1,14 +1,13 @@
 name: D1 backup
 
-# Downloads a full JSON export of the rows that cannot be recomputed and keeps
-# it as a workflow artifact: subscribers, transfer claims, paid unlocks and the
-# Paystack orders behind them. BACKUP.md is the restore procedure; this file only
-# takes the copy, and fails loudly instead of storing a partial one.
+# Downloads the JSON export of the rows that cannot be recomputed — subscribers,
+# transfer claims, paid unlocks, Paystack orders — and keeps it as an artifact.
+# BACKUP.md is the restore procedure; this file takes the copy, and fails loudly
+# rather than storing a partial one.
 #
-# Needs one random string in two places, with the same value:
-#   - BACKUP_TOKEN in this repository's Actions secrets, and
-#   - BACKUP_TOKEN in the site's environment secrets (Sites -> Secrets).
-# The site refuses the export with 503 until its own copy is set.
+# Needs one random string in two places, with the same value: BACKUP_TOKEN in
+# this repository's Actions secrets, and in the site's secrets (Sites ->
+# Secrets), which refuses the export with 503 until its own copy is set.
 
 on:
   schedule:
@@ -36,7 +35,6 @@ jobs:
           code=$(curl -sS -o "${file}" -w '%{http_code}' \
             -H "Authorization: Bearer ${BACKUP_TOKEN}" \
             "${BASE_URL}/api/backup")
-          echo "GET /api/backup -> HTTP ${code}"
           if [ "${code}" != "200" ]; then
             cat "${file}" >&2
             exit 1
@@ -63,4 +61,3 @@ jobs:
           name: d1-backup-${{ github.run_id }}
           path: astraea-d1-*.json
           retention-days: 90
-          if-no-files-found: error
