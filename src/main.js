@@ -30,7 +30,6 @@ import { chartKey } from './lib/chart-key.js';
 import { openTransferQueue } from './lib/transfers.js';
 import { openSecurityPanel } from './lib/security-panel.js';
 import { FEATURES, formatPrice } from './lib/pricing.js';
-import { chartKey } from './lib/chart-key.js';
 import { mountAssistant } from './lib/assistant.js';
 
 /* ------------------------------------------------------------------ */
