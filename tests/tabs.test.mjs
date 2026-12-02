@@ -58,6 +58,12 @@ const TABS = [
     describes: 'the election search form',
   },
   {
+    view: 'risk',
+    ready: () => document.querySelectorAll('.risk-grid .risk-day[data-risk-iso]').length >= 28
+      && document.querySelector('.risk-detail'),
+    describes: 'the monthly risk calendar',
+  },
+  {
     view: 'playbook',
     ready: () => document.querySelectorAll('.pb-card').length >= 20,
     describes: 'placement and aspect cards',

@@ -11,6 +11,7 @@ import {
 import { dignityReport } from './astro/dignity.js';
 import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
 import { electionView, wireElection, defaultElection } from './ui/election.js';
+import { riskView, wireRisk } from './ui/risk.js';
 import { renderWheel, moonDisc } from './ui/wheel.js';
 import { searchPlaces } from './ui/place-search.js';
 import {
@@ -73,6 +74,7 @@ const state = {
   eventFilter: 'all',
   analysis: 'overview',
   election: null,
+  risk: null,
   busy: false,
   casting: null,
   booting: false,
@@ -250,6 +252,8 @@ function compute() {
   state.election = state.election
     ? { ...baseElection, activity: state.election.activity, from: state.election.from, to: state.election.to }
     : baseElection;
+  /* A new chart means the month and its place are no longer the same answer. */
+  state.risk = null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -276,7 +280,7 @@ function header() {
         </span>
       </a>
       <nav class="tabs">
-        ${[['today', 'Dashboard'], ['chart', 'Chart'], ['analysis', 'Analysis'], ['vocation', 'Money and work'], ['calendar', 'Calendar'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['journal', 'Journal']]
+        ${[['today', 'Dashboard'], ['chart', 'Chart'], ['analysis', 'Analysis'], ['vocation', 'Money and work'], ['calendar', 'Calendar'], ['risk', 'Risk'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['journal', 'Journal']]
           .map(([k, label]) => `<button class="tab ${state.view === k ? 'active' : ''}" data-view="${k}">${label}</button>`).join('')}
       </nav>
       <div class="topbar-right">
@@ -1332,7 +1336,7 @@ function viewReady(view) {
 /* ------------------------------------------------------------------ */
 /* These three views are the paid ones. The Worker decides who owns them; this
    map only decides which page to draw instead. */
-const GATED = { analysis: 'analysis', vocation: 'vocation', election: 'election' };
+const GATED = { analysis: 'analysis', vocation: 'vocation', election: 'election', risk: 'election' };
 
 function render({ scroll = true } = {}) {
   const app = document.getElementById('app');
@@ -1369,6 +1373,7 @@ function render({ scroll = true } = {}) {
     calendar: renderCalendar,
     events: renderEvents,
     election: () => electionView(state),
+    risk: () => riskView(state),
     playbook: renderPlaybook,
     numerology: renderNumerology,
     journal: renderJournal,
@@ -1383,6 +1388,8 @@ function render({ scroll = true } = {}) {
   </footer>`;
   const electionForm = app.querySelector('#el-form');
   if (electionForm) wireElection(app, { state, onChange: () => render({ scroll: false }) });
+  const riskRoot = app.querySelector('#risk-view');
+  if (riskRoot) wireRisk(riskRoot, { state, onChange: () => render({ scroll: false }) });
   const subCard = app.querySelector('#subscribe');
   if (subCard) gateSubscribe(subCard);
   const subForm = app.querySelector('#subscribe-form');

@@ -205,8 +205,10 @@ function moonState(sign) {
 /* one moment                                                         */
 /* ------------------------------------------------------------------ */
 
-export function evaluateMoment({ natal, activity, dateUTC, dateLocal, lat, lon, offset, ingress: dayIngress }) {
-  const positions = positionsAt(dateUTC);
+export function evaluateMoment({ natal, activity, dateUTC, dateLocal, lat, lon, offset, ingress: dayIngress, positions: givenPositions }) {
+  /* A month scan judges several matters at the same instant, so it computes the
+     positions once and hands them in. Every other caller omits it. */
+  const positions = givenPositions || positionsAt(dateUTC);
   let ingress = dayIngress;
   if (ingress && ingress.time && dateUTC.getTime() > ingress.time) {
     try { ingress = nextMoonIngress(dateUTC); } catch { ingress = dayIngress; }
