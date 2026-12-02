@@ -4,6 +4,9 @@ import { formatUtc } from '../astro/lunar.js';
 import { moonDisc } from './wheel.js';
 import { SIGNS, PLANETS, ordinal } from '../data/content.js';
 import { dayZoneNote } from '../lib/timezone.js';
+import { FEATURES, formatPrice } from '../lib/pricing.js';
+import { current as entitlementsNow, unlocked } from '../lib/entitlements.js';
+import { chartKey } from '../lib/chart-key.js';
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -557,6 +560,21 @@ function pager(page) {
   </nav>`;
 }
 
+function riskPromoCard(state) {
+  const ent = entitlementsNow();
+  const price = ent?.prices?.risk?.label || formatPrice(FEATURES.risk.amount);
+  const key = chartKey(state.profile);
+  const owned = unlocked('risk', key);
+  return `<div class="card risk-promo" style="margin-top:14px">
+    <div class="card-head">
+      <div class="card-title">Risk calendar<small>month of days and hours at risk</small></div>
+      <span class="pill gold">${esc(price)}</span>
+    </div>
+    <p class="small muted" style="margin:6px 0 10px">A month ranked for investment, lottery and lotto, casino play and sports bets, judged at your own place. One-time unlock; the rest of the app stays free.</p>
+    <button class="btn ${owned ? 'ghost' : 'primary'} sm" data-view="risk">${owned ? 'Open risk calendar' : 'See the risk calendar'}</button>
+  </div>`;
+}
+
 export function dashboardView(state, { onUpdate } = {}) {
   const page = Math.max(0, Math.min(3, Number(state.dbPage) || 0));
   const d = dashboardFor(state, page);
@@ -577,7 +595,7 @@ export function dashboardView(state, { onUpdate } = {}) {
     ? '<button type="button" class="sample-flag sample-flag-btn" data-open-birth>Sample chart - add your birth data</button>'
     : '';
   const bodies = [
-    () => overviewSection(d) + cycleSection(d, 'nine') + noonNote,
+    () => overviewSection(d) + riskPromoCard(state) + cycleSection(d, 'nine') + noonNote,
     () => alertsSection(d) + eventsSection(d, 'seven'),
     () => recommendationsSection(d, windows) + caveat,
     () => eventsSection(d, 'thirty') + cycleSection(d, 'long'),

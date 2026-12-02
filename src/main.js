@@ -29,6 +29,8 @@ import {
 import { chartKey } from './lib/chart-key.js';
 import { openTransferQueue } from './lib/transfers.js';
 import { openSecurityPanel } from './lib/security-panel.js';
+import { FEATURES, formatPrice } from './lib/pricing.js';
+import { chartKey } from './lib/chart-key.js';
 import { mountAssistant } from './lib/assistant.js';
 
 /* ------------------------------------------------------------------ */
@@ -630,6 +632,21 @@ function renderDayDetail(day) {
   </div>`;
 }
 
+function riskPromoHtml() {
+  const ent = entitlementsNow();
+  const price = ent?.prices?.risk?.label || formatPrice(FEATURES.risk.amount);
+  const key = chartKey(state.profile);
+  const owned = unlocked('risk', key);
+  return `<div class="card risk-promo" style="margin-top:18px">
+    <div class="card-head">
+      <div class="card-title">Risk calendar<small>month of days and hours at risk</small></div>
+      <span class="pill gold">${esc(price)}</span>
+    </div>
+    <p class="small muted" style="margin:6px 0 10px">A month ranked for investment, lottery and lotto, casino play and sports bets, judged at your own place. One-time unlock; the rest of the app stays free.</p>
+    <button class="btn ${owned ? 'ghost' : 'primary'} sm" data-view="risk">${owned ? 'Open risk calendar' : 'See the risk calendar'}</button>
+  </div>`;
+}
+
 function renderCalendar() {
   const profile = state.profile;
   const { y, m } = state.cursor;
@@ -706,6 +723,8 @@ function renderCalendar() {
       <div class="small muted" style="margin-top:4px">${state.sky.retro.length ? 'Review, revise, repair - do not launch.' : 'Direct motion across the board: move.'}</div>
     </div>
   </div>
+
+  ${riskPromoHtml()}
 
   ${subscribeCard()}
 
