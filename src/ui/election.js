@@ -41,6 +41,7 @@ function resultSection(state, natal) {
   if (state.election.running) {
     return `<div class="state state-loading el-running"><div class="spinner"></div><p>Reading the sky for every moment in the range...</p></div>`;
   }
+  if (!r && state.election.error) return '';
   if (!r) {
     return `<div class="card el-empty">
       <p class="el-empty-h">No search yet</p>
