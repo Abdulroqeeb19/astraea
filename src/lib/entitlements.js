@@ -61,7 +61,7 @@ export function signInHref() {
 /** The header's account control. */
 export function accountSlot() {
   const s = snapshot;
-  if (!s) return '<span class="acct-loading" aria-hidden="true"></span>';
+  if (!s) return '<span class="acct-loading skeleton" aria-hidden="true"></span>';
   if (!s.signedIn) {
     return `<a class="btn ghost sm acct-signin" href="${signInHref()}">Sign in</a>`;
   }
@@ -96,7 +96,7 @@ export function paywall(feature, key) {
   const label = price?.label || formatPrice(f.amount);
   const claim = (s?.claims || []).find((c) => c.feature === feature && c.chartKey === key) || null;
 
-  let action = '<span class="spinner"></span>';
+  let action = '<div class="state state-loading"><span class="spinner"></span><span>Checking your account...</span></div>';
   if (s) {
     if (!s.signedIn) {
       action = `<a class="btn primary" href="${signInHref()}">Sign in to unlock</a>`;
@@ -152,6 +152,7 @@ export function wirePaywall(root, key, rerender) {
     const feature = btn.dataset.unlock;
     const label = btn.textContent;
     btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
     btn.textContent = 'Opening checkout...';
     if (status) { status.textContent = ''; status.className = 'subscribe-status'; }
     try {
@@ -172,6 +173,7 @@ export function wirePaywall(root, key, rerender) {
     } catch (err) {
       if (status) { status.textContent = err.message; status.className = 'subscribe-status err'; }
       btn.disabled = false;
+      btn.removeAttribute('aria-busy');
       btn.textContent = label;
     }
   });

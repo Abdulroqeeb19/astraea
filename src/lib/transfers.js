@@ -92,6 +92,7 @@ export function wireBankPay(root, { feature, chartKey, onFiled }) {
     event.preventDefault();
     const label = btn.textContent;
     btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
     btn.textContent = 'Recording...';
     if (status) { status.textContent = ''; status.className = 'subscribe-status'; }
     try {
@@ -113,6 +114,7 @@ export function wireBankPay(root, { feature, chartKey, onFiled }) {
     } catch (err) {
       if (status) { status.textContent = err.message; status.className = 'subscribe-status err'; }
       btn.disabled = false;
+      btn.removeAttribute('aria-busy');
       btn.textContent = label;
     }
   });
@@ -219,7 +221,8 @@ export async function openTransferQueue() {
       card.querySelectorAll('button').forEach((b) => { b.disabled = false; });
       button.textContent = label;
       const note = document.createElement('p');
-      note.className = 'subscribe-status err';
+      note.className = 'state state-error';
+      note.setAttribute('role', 'alert');
       note.textContent = err.message;
       card.appendChild(note);
     }

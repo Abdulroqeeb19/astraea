@@ -90,6 +90,7 @@ export function mountAssistant(getContext) {
     if (!q || busy) return;
     busy = true;
     sendBtn.disabled = true;
+    form.setAttribute('aria-busy', 'true');
     input.value = '';
     chips.hidden = true;
     say('user', q);
@@ -116,6 +117,7 @@ export function mountAssistant(getContext) {
     } finally {
       busy = false;
       sendBtn.disabled = false;
+      form.removeAttribute('aria-busy');
       if (!panel.hidden && window.matchMedia('(min-width: 761px)').matches) input.focus();
     }
   }

@@ -39,7 +39,7 @@ function activityGroups(selected) {
 function resultSection(state, natal) {
   const r = state.election.results;
   if (state.election.running) {
-    return `<div class="card el-running"><div class="spinner"></div><p>Reading the sky for every moment in the range...</p></div>`;
+    return `<div class="state state-loading el-running"><div class="spinner"></div><p>Reading the sky for every moment in the range...</p></div>`;
   }
   if (!r) {
     return `<div class="card el-empty">

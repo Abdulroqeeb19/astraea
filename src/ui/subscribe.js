@@ -67,6 +67,7 @@ export function wireSubscribe(form, getProfile) {
     }
 
     button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
     say('Sending...');
     try {
       /* The chart keeps its birth timezone; the delivery hour follows the
@@ -81,9 +82,11 @@ export function wireSubscribe(form, getProfile) {
       if (!res.ok) {
         say(data.error || 'Something went wrong - try again.', 'err');
         button.disabled = false;
+        button.removeAttribute('aria-busy');
         return;
       }
       settled = true;
+      button.removeAttribute('aria-busy');
       form.classList.add('is-done');
       say(
         data.status === 'already'
@@ -95,6 +98,7 @@ export function wireSubscribe(form, getProfile) {
     } catch {
       say('Could not reach the mailing service - try again.', 'err');
       button.disabled = false;
+      button.removeAttribute('aria-busy');
     }
   });
 }
