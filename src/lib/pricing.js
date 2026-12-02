@@ -11,6 +11,12 @@ export const CURRENCY = 'NGN';
 
 /** One-time unlocks, ordered cheapest first. */
 export const FEATURES = {
+  risk: {
+    key: 'risk',
+    label: 'Risk calendar',
+    amount: 600000,
+    takes: 'A month of days and hours ranked for investment, lottery, casino and sports bets, judged at your own place.',
+  },
   analysis: {
     key: 'analysis',
     label: 'Detailed analysis',

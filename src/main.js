@@ -1336,7 +1336,7 @@ function viewReady(view) {
 /* ------------------------------------------------------------------ */
 /* These three views are the paid ones. The Worker decides who owns them; this
    map only decides which page to draw instead. */
-const GATED = { analysis: 'analysis', vocation: 'vocation', election: 'election', risk: 'election' };
+const GATED = { analysis: 'analysis', vocation: 'vocation', election: 'election', risk: 'risk' };
 
 function render({ scroll = true } = {}) {
   const app = document.getElementById('app');

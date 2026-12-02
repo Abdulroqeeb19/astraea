@@ -14,6 +14,10 @@ let snapshot = null;
 let inflight = null;
 
 const COPY = {
+  risk: {
+    title: 'The risk calendar',
+    intro: 'A month of days and hours ranked for money put at risk: investment, lottery and lotto, casino play and sports bets. Each day is judged from the event chart at your own place.',
+  },
   analysis: {
     title: 'The chart underneath the chart',
     intro: 'What actually runs this chart: dominance, every placement in ten dimensions, all twelve houses, and the full dignity table.',

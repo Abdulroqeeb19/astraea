@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNatalChart } from '../src/astro/chart.js';
-import { scanRiskMonth, RISK_ACTIVITIES } from '../src/ui/risk.js';
+import { scanRiskMonth, RISK_ACTIVITIES, scoreBand, SCORE_BANDS } from '../src/ui/risk.js';
 
 const natal = buildNatalChart({
   name: 'Alex Rivera',
@@ -41,6 +41,17 @@ test('every day carries a score on the scale and a best hour', () => {
       }
     }
   }
+});
+
+test('one score scale covers every number, and the legend uses the same bands', () => {
+  assert.deepEqual(SCORE_BANDS.map((b) => b.key), ['strong', 'workable', 'weak']);
+  assert.equal(scoreBand(100).key, 'strong');
+  assert.equal(scoreBand(70).key, 'strong');
+  assert.equal(scoreBand(69).key, 'workable');
+  assert.equal(scoreBand(50).key, 'workable');
+  assert.equal(scoreBand(49).key, 'weak');
+  assert.equal(scoreBand(0).key, 'weak');
+  for (const band of SCORE_BANDS) assert.ok(band.label && band.range, `${band.key} is named`);
 });
 
 test('the best day outscores the worst, and the month is cached', () => {

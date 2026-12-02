@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
+import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
 import { isOwner } from '../worker/entitlements.js';
 import { paystackSignature, validWebhook } from '../worker/paystack.js';
 import { bankDetails, cleanPayerName, cleanTransferRef } from '../worker/transfers.js';
@@ -25,10 +25,13 @@ test('a chart key is stable, and every chart change makes a new one', () => {
 });
 
 test('every paid feature has a positive price, and an override still counts', () => {
-  assert.deepEqual(FEATURE_KEYS.sort(), ['analysis', 'election', 'vocation']);
+  assert.deepEqual(FEATURE_KEYS.sort(), ['analysis', 'election', 'risk', 'vocation']);
   for (const key of FEATURE_KEYS) {
     assert.ok(amountFor(key) > 0, `${key} has a price`);
+    assert.equal(FEATURES[key].key, key, `${key} names itself`);
+    assert.ok(FEATURES[key].label && FEATURES[key].takes, `${key} has a label and a description`);
   }
+  assert.equal(amountFor('risk'), 600000);
   assert.equal(amountFor('analysis', { PRICE_ANALYSIS: '123400' }), 123400);
   assert.equal(amountFor('analysis', { PRICE_ANALYSIS: '-1' }), amountFor('analysis'));
   assert.equal(amountFor('nope'), null);
@@ -37,6 +40,7 @@ test('every paid feature has a positive price, and an override still counts', ()
 test('prices render as whole naira', () => {
   assert.equal(formatPrice(650000), 'NGN 6,500');
   assert.equal(formatPrice(800000), 'NGN 8,000');
+  assert.equal(formatPrice(600000), 'NGN 6,000');
 });
 
 test('the owner is matched by exact sub, never by prefix or email', () => {

@@ -9,10 +9,11 @@
  * here changes them, and the page says so.
  */
 import { positionsAt, nextMoonIngress } from '../astro/astronomy.js';
-import { evaluateMoment, activityByKey, suitability } from '../astro/election.js';
+import { evaluateMoment, activityByKey } from '../astro/election.js';
 import { offsetForLocal, isValidZone } from '../lib/timezone.js';
 import { SIGNS } from '../data/content.js';
 import { searchPlaces } from './place-search.js';
+import { current as entitlementsNow } from '../lib/entitlements.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
@@ -30,7 +31,16 @@ export const RISK_ACTIVITIES = [
 
 const RISK_BY_KEY = Object.fromEntries(RISK_ACTIVITIES.map((a) => [a.key, a]));
 const isoOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
-const toneOf = (score) => (score >= 70 ? 'strong' : score >= 50 ? 'workable' : 'weak');
+
+/* One scale, used by the cells, the legend and the detail badge, so the words
+   on the page cannot drift apart. The line for a usable hour is 50. */
+export const SCORE_BANDS = [
+  { key: 'strong', min: 70, label: 'Strong', range: 'Strong 70 and up', dot: 'green' },
+  { key: 'workable', min: 50, label: 'Workable', range: 'Workable 50 to 69', dot: 'amber' },
+  { key: 'weak', min: 0, label: 'Weak', range: 'Weak under 50', dot: 'red' },
+];
+export const scoreBand = (score) => SCORE_BANDS.find((b) => score >= b.min) || SCORE_BANDS[SCORE_BANDS.length - 1];
+const toneOf = (score) => scoreBand(score).key;
 
 /* ------------------------------------------------------------------ */
 /* the month scan                                                     */
@@ -275,15 +285,22 @@ export function riskView(state) {
     ? `Structural warnings in the best hour: ${selected.flags.join('; ')}.`
     : 'No structural warning in the best hour.';
   const blockLine = selected.block
-    ? `The cleanest block runs ${selected.block.startTime} to ${selected.block.endTime}, ${selected.block.hours} ${selected.block.hours === 1 ? 'hour' : 'hours'} above the line at an average of ${selected.block.score}.`
+    ? `The cleanest block runs ${selected.block.startTime} to ${selected.block.endTime}, ${selected.block.hours} ${selected.block.hours === 1 ? 'hour' : 'hours'} at 50 or above, averaging ${selected.block.score}.`
     : selected.voc
-      ? `No clean block: the best hour, ${selected.bestTime}, falls in a void-of-course Moon.`
-      : `Nothing clears the line that day. The best hour is ${selected.bestTime} at ${selected.score}.`;
+      ? `No clean block: the best hour, ${selected.bestTime}, scores ${selected.score} but falls in a void-of-course Moon.`
+      : selected.score >= 50
+        ? `One hour clears the line, ${selected.bestTime} at ${selected.score}, but no second hour joins it. Use that hour alone, or refine the day in Best dates.`
+        : `Nothing clears 50 that day. The best hour is ${selected.bestTime} at ${selected.score}.`;
+
+  /* Best dates is sold on its own. A buyer of this calendar sees that plainly
+     rather than a button that leads to a second paywall. */
+  const customer = entitlementsNow();
+  const ownsBestDates = !!customer && (customer.owner || (customer.unlocks || []).some((u) => u.feature === 'election'));
 
   return `<div id="risk-view">
   <p class="eyebrow">Risk calendar</p>
   <h1 style="margin-bottom:8px">A month at a glance</h1>
-  <p class="muted risk-intro">The best days and hours this month for money put at risk, judged at ${esc(r.place.label || 'the chosen place')}. Every day is scored from the chart of its own hours - the Moon and its aspects, the Ascendant and its ruler, the house of the matter, the planetary hour and your transits. Pick a day to see why.</p>
+  <p class="muted risk-intro">The month's days and hours ranked for money put at risk, judged at ${esc(r.place.label || 'the chosen place')}. Every day is scored from the chart of its own hours - the Moon and its aspects, the Ascendant and its ruler, the house of the matter, the planetary hour and your transits. Pick a day to see why.</p>
 
   <div class="cal-toolbar">
     <div class="cal-month">${MONTHS[r.m]} <span>${r.y}</span></div>
@@ -292,7 +309,7 @@ export function riskView(state) {
       <button class="icon-btn" type="button" data-risk-nav="next" aria-label="Next month">&gt;</button>
       <button class="btn ghost sm" type="button" data-risk-nav="today" style="height:36px">Today</button>
     </div>
-    <button class="btn ghost sm" type="button" data-view="election" style="margin-left:auto">Best dates</button>
+    ${ownsBestDates ? '<button class="btn ghost sm" type="button" data-view="election" style="margin-left:auto">Best dates</button>' : ''}
   </div>
 
   <div class="risk-controls">
@@ -316,11 +333,9 @@ export function riskView(state) {
       ${cells.join('')}
     </div>
     <div class="legend risk-legend">
-      <span class="li"><i class="dot green"></i> Strong 70 and up</span>
-      <span class="li"><i class="dot amber"></i> Workable 50 to 69</span>
-      <span class="li"><i class="dot red"></i> Weak under 50</span>
+      ${SCORE_BANDS.map((b) => `<span class="li"><i class="dot ${b.dot}"></i> ${b.range}</span>`).join('')}
     </div>
-    <p class="tiny muted risk-note">The number in each cell is the score of the day's best hour; the time under it is the longest clean block of hours, or the single best hour when nothing runs. Scored hour by hour from the event chart at the chosen place, with the same rules as Best dates, which refines one day at 20-minute steps.</p>
+    <p class="tiny muted risk-note">The number in each cell is the score of the day's best hour; the time under it is the cleanest block of qualifying hours (50 or above), or the single best hour when nothing runs. Scored hour by hour from the event chart at the chosen place, with the same rules as Best dates, which refines one day at 20-minute steps.</p>
   </div>
 
   <div class="grid cols-3" style="margin-top:18px">
@@ -339,21 +354,23 @@ export function riskView(state) {
     <div class="card tight">
       <div class="tiny muted" style="letter-spacing:.18em;text-transform:uppercase">Keep it small</div>
       <div class="risk-figure">${worst.day} ${MONTHS_SHORT[r.m]} | ${worst.score}</div>
-      <div class="small muted" style="margin-top:4px">${worst.block ? 'Weakest day of the month for this matter.' : 'No clean hour that day.'} ${SIGNS[worst.moonSign].name} Moon.</div>
+      <div class="small muted" style="margin-top:4px">${worst.score >= 50 ? 'Weakest day of the month for this matter.' : 'No hour clears 50 that day.'} ${SIGNS[worst.moonSign].name} Moon.</div>
     </div>
   </div>
 
   <div class="card risk-detail">
     <div class="card-head">
       <div class="card-title">${DOW[selected.weekday]}, ${selected.day} ${MONTHS[r.m]}<small>${esc(act.label)} at ${esc(r.place.label || 'the chosen place')}</small></div>
-      <span class="pill ${toneOf(selected.score) === 'strong' ? 'green' : toneOf(selected.score) === 'workable' ? 'amber' : 'red'}">${selected.score} | ${suitability(selected.score)}</span>
+      <span class="pill ${scoreBand(selected.score).dot}">${selected.score} | ${scoreBand(selected.score).label}</span>
     </div>
     <p><b>${blockLine}</b></p>
     <p class="small muted">Moon in ${SIGNS[selected.moonSign].name}${selected.phase ? `, ${selected.phase.toLowerCase()}` : ''}, ${Math.round((selected.illum || 0) * 100)}% lit${selected.hourRuler ? ` | best hour ruled by ${selected.hourRuler}` : ''}.</p>
     <p class="small muted">${esc(flagLine)}</p>
     <div class="el-actions">
-      <button class="btn ghost sm" type="button" data-voc-election="${act.key}:${selected.iso}">Open ${selected.day} ${MONTHS_SHORT[r.m]} in Best dates</button>
-      <span class="tiny muted">That page scores every 20-minute moment of the day and gives the full reasoning.</span>
+      ${ownsBestDates
+        ? `<button class="btn ghost sm" type="button" data-voc-election="${act.key}:${selected.iso}">Open ${selected.day} ${MONTHS_SHORT[r.m]} in Best dates</button>
+      <span class="tiny muted">That page scores every 20-minute moment of the day and gives the full reasoning.</span>`
+        : '<span class="tiny muted">Best dates is a separate unlock. This calendar stands on its own: pick a day, read its hours, and keep the search to the hours shown here.</span>'}
     </div>
   </div>
 
