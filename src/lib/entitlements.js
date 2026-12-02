@@ -33,6 +33,11 @@ export function current() {
 }
 
 export function unlocked(feature, key) {
+  /* Development only: ?dev-unlock opens a paid view without a payment so its
+     loading, error and success states can be exercised locally. Vite replaces
+     import.meta.env.DEV with false in a production build, so the branch is not
+     part of what ships and the URL cannot unlock anything on the live site. */
+  if (import.meta.env?.DEV && new URLSearchParams(window.location.search).has('dev-unlock')) return true;
   const s = snapshot;
   if (!s) return false;
   if (s.owner) return true;
