@@ -161,7 +161,7 @@ ${faqBlock(FAQ_HUB)}
 const FAQ_HUB = [
     {
       q: 'Is Astraea free?',
-      a: 'Reading the natal chart, calendar, sky events, playbook, numbers and journal is free and needs no account. Three views are paid one time each per chart (detailed analysis, money and work, and electional search); the live price is always shown in the app before anything is charged.',
+      a: 'Reading the natal chart, calendar, sky events, playbook, numbers and journal is free and needs no account. Four views are paid one time each per chart (detailed analysis, money and work, electional search, and the risk calendar); the live price is always shown in the app before anything is charged.',
     },
     {
       q: 'Where do the planetary positions come from?',
@@ -288,7 +288,7 @@ const FAQ_NATAL = [
   },
   {
     q: 'Is the calculator free?',
-    a: 'Yes. The chart, the calendar, the sky events, the playbook, the numbers and the journal are free and need no account. Three deeper views are paid one time each per chart, and the live price is shown before any checkout opens.',
+    a: 'Yes. The chart, the calendar, the sky events, the playbook, the numbers and the journal are free and need no account. Four deeper views are paid one time each per chart, and the live price is shown before any checkout opens.',
   },
   {
     q: 'Does the birth data leave my browser?',
@@ -1101,6 +1101,7 @@ function buildAbout() {
   <li>Reads that chart: placements, houses, aspects, dignities, element and modality balance.</li>
   <li>Scores every day for months ahead from the transits, the lunar condition and the personal number.</li>
   <li>Finds electional windows for an activity you choose.</li>
+  <li>Ranks the days and hours of a month for investment, lottery, casino play and sports bets.</li>
   <li>Computes Pythagorean numerology from the name and birth date.</li>
   <li>Sends an optional daily digest, with double opt-in and one-click unsubscribe.</li>
 </ul>
@@ -1114,7 +1115,7 @@ function buildAbout() {
 </ul>
 
 <h2>How it is paid for</h2>
-<p>Reading the chart, the calendar, the sky events, the playbook, the numbers and the journal is free. Three deeper views are paid one time each, per chart: the detailed analysis, money and work, and the electional search. There is no subscription and no renewal. The live price is always shown in the app before a checkout opens, and payment runs through Paystack or a direct bank transfer confirmed by hand.</p>
+<p>Reading the chart, the calendar, the sky events, the playbook, the numbers and the journal is free. Four deeper views are paid one time each, per chart: the detailed analysis, money and work, the electional search, and the risk calendar. There is no subscription and no renewal. The live price is always shown in the app before a checkout opens, and payment runs through Paystack or a direct bank transfer confirmed by hand.</p>
 
 <p class="small muted">This page was last reviewed on ${UPDATED_LABEL}. If something on it stops being true, that is a bug: <a href="/contact">tell us</a>.</p>
 
@@ -1298,7 +1299,7 @@ function buildTerms() {
 <p>You are responsible for the accuracy of the birth data you enter. An approximate birth time produces an approximate chart, and the interface marks what it cannot know. Do not use the site to store information about another person without their knowledge.</p>
 
 <h2>One-time unlocks</h2>
-<p>Three views are paid one time each, per chart: detailed analysis, money and work, and electional search. An unlock belongs to the account that bought it and to the chart it was bought for. A new chart needs its own unlock. There is no subscription and nothing renews. Payments run through Paystack, or by direct bank transfer confirmed by hand. The live price is always shown before a checkout opens.</p>
+<p>Four views are paid one time each, per chart: detailed analysis, money and work, electional search, and the risk calendar. An unlock belongs to the account that bought it and to the chart it was bought for. A new chart needs its own unlock. There is no subscription and nothing renews. Payments run through Paystack, or by direct bank transfer confirmed by hand. The live price is always shown before a checkout opens.</p>
 
 <h2>Availability and changes</h2>
 <p>The site is provided as it is. Features may change, and a calculation may be corrected without notice. Where a correction is significant, it is noted on the <a href="/methodology">methodology page</a>. The source is public, so a reader can check for themselves.</p>
@@ -1379,6 +1380,65 @@ ${keyFacts('How this page is made', [
   };
 }
 
+const FAQ_RISK = [
+  { q: 'Does the risk calendar predict a win?', a: 'No. It ranks days and hours by traditional electional rules applied to a computed event chart. It does not know the result of a draw, a match or an investment, and it says so on the page.' },
+  { q: 'Does timing change the odds of a lottery or a bet?', a: 'No. A draw and a match carry the odds they carry. The calendar ranks the moment you act; it does not change the game. Chance games have a negative expected return over time whatever the hour.' },
+  { q: 'How is each day scored?', a: 'The day is sampled hour by hour from 08:00 to 23:00 local time at the chosen place. Each sample is judged from its own event chart, and the day carries the score of its best hour. A clean block is a run of consecutive hours scoring 50 or above with the Moon not void of course.' },
+  { q: 'Is the risk calendar included with Best dates?', a: 'No. They are separate one-time unlocks, each tied to one chart. Best dates searches a range at 20-minute steps; the risk calendar ranks a month at hourly steps and then points at the hours worth refining.' },
+  { q: 'Why does the month use hourly samples instead of 20-minute steps?', a: 'A month at 20-minute steps is thousands of event charts and takes seconds on a phone. The hour is enough to rank a day and find its block, and Best dates refines a single day at 20-minute steps when the exact minute matters.' },
+];
+
+function buildRiskCalendar() {
+  const d = 'A month of days and hours ranked for investment, lottery, casino and sports bets, computed from the event chart at your place.';
+  return {
+    path: '/risk-calendar',
+    title: 'Risk Calendar for Investment and Betting | Astraea',
+    description: d,
+    jsonLd: [faqSchema(FAQ_RISK)],
+    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Risk calendar' }],
+    body: `
+<p class="eyebrow">Risk calendar</p>
+<h1>Days and hours for money at risk</h1>
+<p class="lede">A month at a glance for investment, lottery and lotto, casino play and sports bets. Each day is scored from the chart of its own hours at the place you choose, so the month ranks the days and points at the block of hours worth using.</p>
+
+${keyFacts('How the month is built', [
+    'Four matters are scored separately: an investment, a lottery or lotto ticket, a casino session, and a sports bet.',
+    'Each day is sampled hour by hour from 08:00 to 23:00 local time at the chosen place, and every sample is judged from its own event chart.',
+    'The number in a cell is the score of the day\'s best hour. The time under it is the cleanest block of consecutive hours scoring 50 or above.',
+    'The rules are the ones Best dates uses: the Moon and its applying aspects, the Ascendant and its ruler, the house of the matter, the planetary hour, and transits to your own chart.',
+    'A month is computed once and kept, so changing month or matter does not recalculate the sky.',
+  ])}
+
+<h2>What a day cell tells you</h2>
+<p>Every day carries a score from 0 to 100 and a colour from one scale. Strong is 70 and above, Workable is 50 to 69, and Weak is under 50. The same scale is used by the cell, the legend and the badge on the selected day, so a 62 reads Workable everywhere.</p>
+<p>The time under the score is the cleanest block of qualifying hours, or the single best hour when no two hours run together. A block asks for consecutive hours at 50 or above with the Moon not void of course. The selected day says which case applied, the Moon sign, phase and percentage lit, the ruler of its best hour, and any structural warnings.</p>
+<p>Above the grid, three cards name the best day, the best block and the weakest day of the month. The best block is the highest average among the qualifying runs, not simply the longest.</p>
+
+<h2>How the four matters are judged</h2>
+<ul>
+  <li><b>Investment.</b> The second house of money, with Jupiter and Venus as significators and a waxing Moon for a beginning.</li>
+  <li><b>Lottery and lotto.</b> The fifth house of speculation and play, with Jupiter for the gain and the Moon for the fluctuation of fortune, and no void-of-course Moon.</li>
+  <li><b>Casino play.</b> The fifth house again, with Jupiter and Venus, a settled Moon and a strong ruler of that house.</li>
+  <li><b>Sports bet.</b> The fifth house, with Mars for the contest and an unafflicted Jupiter for the return.</li>
+</ul>
+<p>The engine scores a moment. It does not pick a number, a team or a stock, and it is not given any information about them.</p>
+
+<h2>Why the month is hourly</h2>
+<p>Best dates scores 20-minute steps over a range of up to 62 days, which is the right resolution for one decision. A month at that resolution is thousands of event charts and takes seconds on a phone, so the calendar samples hourly to rank the days quickly. When a day matters, Best dates refines it. The two are separate unlocks, and the calendar says so where it links across.</p>
+
+<h2>What it does not claim</h2>
+<p>It is a timing aid, not a forecast of a return. Draws and matches carry the odds they carry, and chance games have a negative expected return over time; no hour changes that. An investment decision also needs the numbers, the terms and your own judgement. Nothing here is financial advice, and the <a href="/terms">terms of use</a> say the same.</p>
+
+<h2>What it costs</h2>
+<p>The risk calendar is a one-time unlock per chart. The live price is shown in the app before a checkout opens, there is no subscription and nothing renews. The rest of the app, including the calendar, the sky events and the playbook, stays free and needs no account.</p>
+
+<div class="cta"><a class="btn" href="/">Open Astraea</a><a class="btn ghost" href="/methodology">Read the method</a></div>
+
+${faqBlock(FAQ_RISK, 'Risk calendar questions')}
+`,
+  };
+}
+
 const STATIC = {
   '/corrections': buildCorrections,
   '/astrology': buildHub,
@@ -1389,6 +1449,7 @@ const STATIC = {
   '/ephemeris/retrogrades': buildRetrogrades,
   '/forecast': buildForecast,
   '/numerology': buildNumerology,
+  '/risk-calendar': buildRiskCalendar,
   '/daily-digest': buildDigest,
   '/about': buildAbout,
   '/methodology': buildMethodology,

@@ -35,6 +35,7 @@ TABS
 - Calendar: a month grid. Every day is scored 0 to 100 and coloured. Click a day for its score, the reasons (positive and negative deltas), do and don't lists, transits, and the Moon's condition.
 - Sky events: lunations, eclipses, retrogrades, sign ingresses and outer-planet stations for the months ahead, each with what it touches in this chart, filterable by kind.
 - Best dates (one-time unlock): electional search. Choose an activity, a date range and a place; Astraea scores the candidate moments from an event chart and returns the recommended window, the reasoning, and alternatives.
+- Risk calendar (one-time unlock): a month grid for money at risk. Investment, lottery and lotto, casino play and sports bets are scored day by day from the event chart at a chosen place, with each day's best hour and cleanest block, and the best day and best block of the month.
 - Playbook: a card per placement with a reading, what to do and what not to do, plus a "Download PDF" button that builds a client-ready A4 PDF with page numbers.
 - Numbers: numerology from the name and birth date, plus a nine-day strip.
 - Journal: record what you attempted on a day and later mark it a hit or a miss. The Journal page compares those verdicts with the calendar's colours.
@@ -74,7 +75,7 @@ A subscribe box takes an email address and sends one digest a day, in the visito
 
 ACCOUNTS AND ONE-TIME UNLOCKS
 - Reading the Dashboard, Chart, Calendar, Sky events, Playbook, Numbers and Journal is free.
-- Three views are paid, one time each, per chart: Detailed analysis NGN 6,500, Money and work NGN 7,000, Best dates NGN 8,000. The paywall always shows the live price.
+- Four views are paid, one time each, per chart: Detailed analysis NGN 6,500, Money and work NGN 7,000, Best dates NGN 8,000, Risk calendar NGN 6,000. The paywall always shows the live price.
 - Sign in with Freebuff is required to buy. The unlock belongs to the account, so it works on any device, for that one chart. A new chart needs its own unlocks. There is no subscription and no renewal.
 - Payment opens Paystack's secure checkout, which accepts card, bank transfer and USSD. Alternatively the paywall offers a direct bank transfer to the owner's African bank account: the buyer sends the money, records the transfer reference, and the owner confirms it by hand. Direct transfers are not instant; card and USSD unlock immediately.
 - If a transfer was reported and is waiting, the paywall says so instead of asking for money again.

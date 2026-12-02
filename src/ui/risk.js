@@ -222,6 +222,21 @@ export function riskView(state) {
   const r = ensureRiskState(state);
   const act = RISK_BY_KEY[r.act] || RISK_ACTIVITIES[0];
 
+  /* Every hour is judged against the Ascendant, which moves about a degree
+     every four minutes. A noon guess would make the ranking fiction, so this
+     page refuses as Best dates does, rather than showing precise-looking
+     times for a chart that does not know them. */
+  if (state.profile && state.profile.timeUnknown) {
+    return `<div id="risk-view">
+  <p class="eyebrow">Risk calendar</p>
+  <h1 style="margin-bottom:8px">A month at a glance</h1>
+  <div class="card el-empty">
+    <p class="el-empty-h">This page needs a birth time</p>
+    <p class="muted small">Each hour is judged from the Ascendant and the house cusps of your own chart, which move by roughly a degree every four minutes. With a noon guess the ranking would be fiction, so it is left out. Enter a birth time under Birth data and this page opens.</p>
+  </div>
+</div>`;
+  }
+
   if (!Number.isFinite(r.place.lat) || !Number.isFinite(r.place.lon)) {
     return `<div id="risk-view">
   <p class="eyebrow">Risk calendar</p>
