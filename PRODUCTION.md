@@ -12,7 +12,7 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 | Digest scheduling | Manual trigger + hourly GH Action added | Hourly GitHub Action is the real scheduler; Sites deploys via manifest so Workers cron is not configured | P1 | S |
 | Digest idempotency | lastSent check | Add idempotency key (done: lastSent===iso) | P1 | S |
 | Dead letter queue | Missing | DEFER (trigger: >1k subscribers or >1% fail rate) | P2 | M |
-| Bounce/unsubscribe webhooks | Added `/api/resend/webhook` | Verify Svix signatures later | P2 | M |
+| Bounce/unsubscribe webhooks | Svix-verified webhook; hard bounces and complaints suppress; transient ones retry | Done; see DELIVERABILITY.md for DNS/DMARC | P2 | M |
 | Ephemeris cache | monthCache (bounded LRU) | Done | P1 | S |
 | Chart result cache | Added LRU in chart.js | Done | P1 | S |
 | Daily sky computed once/day | Client recomputes; acceptable | Cache by date+chartKey (future) | P3 | S |
@@ -112,6 +112,26 @@ See `BACKUP.md`. Summary: Time Travel first (30 days), else restore from the dai
 3. If payments at risk: unset `PAYSTACK_SECRET_KEY`.
 4. Rotate the leaked secret in Sites secrets, redeploy.
 5. Export repo + DB schema after the incident.
+
+### Rotate a secret (rehearsed order)
+Every secret has the same shape of rotation, and the order is what keeps
+production working:
+
+1. Create the new value at the provider (Paystack dashboard, Resend, or a fresh
+   `openssl rand -hex 32` for `DIGEST_TOKEN`, `BACKUP_TOKEN`, `METRICS_TOKEN`,
+   `ADMIN_TOKEN`, `RESEND_WEBHOOK_SECRET`).
+2. Set it in Sites → Secrets for Production, and in the matching GitHub Actions
+   secret when a workflow uses it (`DIGEST_TOKEN`, `BACKUP_TOKEN`,
+   `METRICS_TOKEN`, `ADMIN_TOKEN`). They must match, or the job fails closed.
+3. Deploy, then verify: `/api/health` still 200, `POST /api/digest?dry=1` with
+   the new token, `GET /api/metrics` with the new token, and for Paystack the
+   webhook dashboard's test event.
+4. Revoke the old value at the provider last, once the new one is proven.
+5. Record the date here. Suspected leak means step 2 first, revoke immediately.
+
+Never commit a secret: `.gitignore` blocks `.paystack-secret-key`, and a leaked
+key still has to be rotated even after the file is removed, because history and
+forks keep the old value.
 
 ## E. Tests
 

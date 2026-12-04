@@ -27,7 +27,8 @@ import {
 import { factAnswer } from '../src/lib/assistant-facts.js';
 import { skyToday } from './seo/feeds.js';
 import { siteOrigin, siteAt } from './seo/config.js';
-import { createLogger, consoleShim, maskEmail } from './log.js';
+import { createLogger, consoleShim } from './log.js';
+import { validSvix } from './svix.js';
 
 const MAX_BODY = 16384;
 const MAX_WEBHOOK = 65536;
@@ -164,25 +165,54 @@ async function unsubscribe(env, url) {
   return htmlPage(unsubscribePage(appUrl));
 }
 
-/* Resend delivery events: a hard bounce or a complaint stops the mail rather
-   than retrying into a dead address. Guarded by a shared secret in the
-   Authorization header (or ?token=) until full Svix signature verification is
-   wired up. */
+/*
+ * Resend delivery events.
+ *
+ * When RESEND_WEBHOOK_SECRET is a Svix secret (`whsec_...`), the body must
+ * carry a valid, fresh signature — a shared header secret alone only proves
+ * that someone knew the secret. A deployment that has not moved over yet can
+ * still use the old bearer/`?token=` scheme with DIGEST_TOKEN.
+ *
+ * A permanent bounce or a complaint stops the mail, because sending again into
+ * a dead or hostile address is how a sending domain loses its reputation. A
+ * transient bounce is logged and left alone: the address may work tomorrow.
+ */
 async function resendWebhook(request, env) {
-  const secret = env.RESEND_WEBHOOK_SECRET || env.DIGEST_TOKEN;
-  const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim()
-    || urlToken(request);
-  if (!secret || !sameSecret(given, secret)) return json({ ok: false, error: 'Bad signature.' }, 401);
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > MAX_WEBHOOK) return json({ ok: false, error: 'Payload too large.' }, 413);
+  const raw = await request.text();
+  if (raw.length > MAX_WEBHOOK) return json({ ok: false, error: 'Payload too large.' }, 413);
+
+  const secret = String(env.RESEND_WEBHOOK_SECRET || '');
+  const log = createLogger(env, { job: 'resend-webhook' });
+  let authorised = false;
+  if (secret.startsWith('whsec_')) {
+    authorised = await validSvix(secret, request.headers, raw);
+  } else {
+    const shared = secret || env.DIGEST_TOKEN;
+    const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim()
+      || urlToken(request);
+    authorised = !!shared && sameSecret(given, shared);
+  }
+  if (!authorised) return json({ ok: false, error: 'Bad signature.' }, 401);
   if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+
   let event;
-  try { event = await readJson(request); } catch { return json({ ok: false, error: 'Malformed event.' }, 400); }
+  try { event = JSON.parse(raw || '{}'); } catch { return json({ ok: false, error: 'Malformed event.' }, 400); }
   const type = String(event?.type || event?.event || '').toLowerCase();
   const data = event?.data || event;
-  const email = String(data?.to?.[0] || data?.email || '').trim().toLowerCase();
-  const store = await openStore(env.DB);
-  if (email && (type.includes('bounce') || type.includes('complaint') || type.includes('unsubscrib'))) {
+  const email = String(Array.isArray(data?.to) ? data.to[0] : data?.email || data?.to || '').trim().toLowerCase();
+  const bounceType = String(data?.bounce?.type || '').toLowerCase();
+  const hard = type.includes('complaint') || type.includes('unsubscrib')
+    || (type.includes('bounced') && !bounceType.includes('transient') && !bounceType.includes('soft'));
+
+  if (email && hard) {
+    const store = await openStore(env.DB);
     const row = await store.byEmail(email);
     if (row) await store.setUnsubscribed(row.id);
+    log.info('mail.suppressed', { type, bounce: bounceType || null, found: !!row });
+  } else if (email) {
+    log.info('mail.event-ignored', { type, bounce: bounceType || null });
   }
   return json({ ok: true });
 }

@@ -10,6 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleApi } from '../worker/api.js';
 import { chartKey } from '../src/lib/chart-key.js';
+import { signSvix } from '../worker/svix.js';
 
 const PROFILE = {
   name: 'Alex Rivera', date: '1990-06-15', time: '14:32',
@@ -344,6 +345,62 @@ test('unsubscribe marks the row and stops future mail', async () => {
     }, );
     assert.equal(report.status, 200);
     assert.deepEqual((await report.json()).sent, 0);
+  } finally { h.restore(); }
+});
+
+test('a Resend webhook needs a fresh Svix signature, and a hard bounce stops mail', async () => {
+  const svixSecret = `whsec_${Buffer.alloc(32, 7).toString('base64')}`;
+  const h = harness({ env: { RESEND_WEBHOOK_SECRET: svixSecret } });
+  try {
+    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'bounce@example.com', profile: PROFILE } });
+    const row = h.db.rows.find((r) => r.email === 'bounce@example.com');
+    await call(h.env, `/api/confirm?t=${row.confirm_token}`);
+
+    const event = { type: 'email.bounced', data: { to: ['bounce@example.com'], bounce: { type: 'Permanent' } } };
+    const body = JSON.stringify(event);
+    const id = 'msg_1';
+
+    const unsigned = await call(h.env, '/api/resend/webhook', { method: 'POST', body: event });
+    assert.equal(unsigned.status, 401);
+
+    const stale = String(Math.floor(Date.now() / 1000) - 3600);
+    const staleSig = await signSvix(svixSecret, id, stale, body);
+    const old = await call(h.env, '/api/resend/webhook', {
+      method: 'POST', body: event,
+      headers: { 'svix-id': id, 'svix-timestamp': stale, 'svix-signature': `v1,${staleSig}` },
+    });
+    assert.equal(old.status, 401);
+
+    const now = String(Math.floor(Date.now() / 1000));
+    const sig = await signSvix(svixSecret, id, now, body);
+    const res = await call(h.env, '/api/resend/webhook', {
+      method: 'POST', body: event,
+      headers: { 'svix-id': id, 'svix-timestamp': now, 'svix-signature': `v1,${sig}` },
+    });
+    assert.equal(res.status, 200);
+    assert.ok(row.unsubscribed_at);
+  } finally { h.restore(); }
+});
+
+test('a transient bounce does not unsubscribe an address', async () => {
+  const svixSecret = `whsec_${Buffer.alloc(32, 9).toString('base64')}`;
+  const h = harness({ env: { RESEND_WEBHOOK_SECRET: svixSecret } });
+  try {
+    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'soft@example.com', profile: PROFILE } });
+    const row = h.db.rows.find((r) => r.email === 'soft@example.com');
+    await call(h.env, `/api/confirm?t=${row.confirm_token}`);
+
+    const event = { type: 'email.bounced', data: { to: ['soft@example.com'], bounce: { type: 'Transient' } } };
+    const body = JSON.stringify(event);
+    const id = 'msg_2';
+    const now = String(Math.floor(Date.now() / 1000));
+    const sig = await signSvix(svixSecret, id, now, body);
+    const res = await call(h.env, '/api/resend/webhook', {
+      method: 'POST', body: event,
+      headers: { 'svix-id': id, 'svix-timestamp': now, 'svix-signature': `v1,${sig}` },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(row.unsubscribed_at, null);
   } finally { h.restore(); }
 });
 
