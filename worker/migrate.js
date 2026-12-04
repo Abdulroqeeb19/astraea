@@ -1,0 +1,79 @@
+/**
+ * Schema versioning for D1.
+ *
+ * Each migration has a version, a forward (up) statement list and a reverse
+ * (down) list. The runner records applied versions in `schema_migrations` and
+ * only runs the ones that are missing, so a deploy never re-runs old work and
+ * a rollback can step backwards one version at a time.
+ *
+ * Migrations must be backward compatible: additive columns/tables only, and a
+ * column is never dropped in the same release that stops reading it.
+ */
+const SCHEMA = [
+  'CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)',
+];
+
+export const MIGRATIONS = [
+  {
+    version: 1,
+    name: 'initial',
+    up: [
+      'CREATE TABLE IF NOT EXISTS subscribers (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE, confirm_token TEXT, profile TEXT NOT NULL, created_at TEXT NOT NULL, confirmed_at TEXT, unsubscribed_at TEXT, last_sent TEXT)',
+      'CREATE INDEX IF NOT EXISTS subscribers_confirm ON subscribers (confirm_token)',
+      'CREATE TABLE IF NOT EXISTS chart_unlocks (user_sub TEXT NOT NULL, feature TEXT NOT NULL, chart_key TEXT NOT NULL, reference TEXT, amount INTEGER, currency TEXT, created_at TEXT NOT NULL, PRIMARY KEY (user_sub, feature, chart_key))',
+      'CREATE TABLE IF NOT EXISTS paystack_orders (reference TEXT PRIMARY KEY, user_sub TEXT NOT NULL, feature TEXT NOT NULL, chart_key TEXT, amount INTEGER NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS bank_transfers (id TEXT PRIMARY KEY, user_sub TEXT NOT NULL, feature TEXT NOT NULL, chart_key TEXT NOT NULL, amount INTEGER NOT NULL, currency TEXT NOT NULL, payer_name TEXT NOT NULL, transfer_ref TEXT NOT NULL, note TEXT, status TEXT NOT NULL, created_at TEXT NOT NULL, decided_at TEXT)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS bank_transfers_ref ON bank_transfers (transfer_ref)',
+      'CREATE TABLE IF NOT EXISTS assistant_usage (day TEXT PRIMARY KEY, used INTEGER NOT NULL, updated_at TEXT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS security_ips (ip TEXT PRIMARY KEY, strikes INTEGER NOT NULL, window_start INTEGER NOT NULL, blocked_until INTEGER NOT NULL, reason TEXT, updated_at TEXT NOT NULL)',
+      'CREATE INDEX IF NOT EXISTS security_ips_blocked ON security_ips (blocked_until)',
+      'CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, window_start INTEGER NOT NULL)',
+    ],
+    down: [],
+  },
+  {
+    version: 2,
+    name: 'schema_version_tracking',
+    up: SCHEMA,
+    down: ['DROP TABLE IF EXISTS schema_migrations'],
+  },
+];
+
+const applied = new WeakMap();
+
+export async function migrate(db) {
+  if (!db) return;
+  if (applied.has(db)) return applied.get(db);
+  const promise = (async () => {
+    for (const s of SCHEMA) await db.prepare(s).run();
+    const { results } = await db.prepare('SELECT version FROM schema_migrations').all();
+    const have = new Set((results || []).map((r) => Number(r.version)));
+    for (const m of MIGRATIONS) {
+      if (have.has(m.version)) continue;
+      for (const stmt of m.up) await db.prepare(stmt).run();
+      await db.prepare('INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)')
+        .bind(m.version, m.name, new Date().toISOString()).run();
+    }
+  })();
+  applied.set(db, promise);
+  try {
+    await promise;
+  } catch (err) {
+    applied.delete(db);
+    throw err;
+  }
+  return promise;
+}
+
+export async function rollback(db, toVersion) {
+  if (!db) return;
+  const { results } = await db.prepare('SELECT version FROM schema_migrations ORDER BY version DESC').all();
+  for (const row of results || []) {
+    const v = Number(row.version);
+    if (v <= toVersion) break;
+    const m = MIGRATIONS.find((x) => x.version === v);
+    if (!m) continue;
+    for (const stmt of m.down || []) await db.prepare(stmt).run();
+    await db.prepare('DELETE FROM schema_migrations WHERE version = ?').bind(v).run();
+  }
+}

@@ -36,7 +36,41 @@ export function aspectBetween(lonA, lonB, orbScale = 1, includeMinor = true) {
   return best;
 }
 
+const CHART_CACHE_MAX = 32;
+const chartCache = new Map();
+function chartCacheKey(input) {
+  return JSON.stringify({
+    name: input?.name || '',
+    dateUTC: input?.dateUTC instanceof Date ? input.dateUTC.toISOString() : input?.dateUTC,
+    lat: Number(input?.lat),
+    lon: Number(input?.lon),
+    offset: Number(input?.offset),
+    place: input?.place || '',
+    houseSystem: input?.houseSystem || 'placidus',
+  });
+}
+function chartCacheSet(key, value) {
+  if (chartCache.has(key)) chartCache.delete(key);
+  chartCache.set(key, value);
+  if (chartCache.size > CHART_CACHE_MAX) {
+    chartCache.delete(chartCache.keys().next().value);
+  }
+}
+
 export function buildNatalChart(input) {
+  const cacheKey = chartCacheKey(input);
+  if (chartCache.has(cacheKey)) {
+    const cached = chartCache.get(cacheKey);
+    chartCache.delete(cacheKey);
+    chartCache.set(cacheKey, cached);
+    return cached;
+  }
+  const result = buildNatalChartImpl(input);
+  chartCacheSet(cacheKey, result);
+  return result;
+}
+
+function buildNatalChartImpl(input) {
   const { name, dateUTC, lat, lon, offset, place, houseSystem = 'placidus' } = input;
   const positions = positionsAt(dateUTC);
   const houses = houseCusps(dateUTC, lat, lon, houseSystem);

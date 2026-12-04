@@ -10,6 +10,8 @@
 const MAX_PAYER = 80;
 const MAX_NOTE = 400;
 
+import { migrate } from './migrate.js';
+
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS bank_transfers (id TEXT PRIMARY KEY, user_sub TEXT NOT NULL, feature TEXT NOT NULL, chart_key TEXT NOT NULL, amount INTEGER NOT NULL, currency TEXT NOT NULL, payer_name TEXT NOT NULL, transfer_ref TEXT NOT NULL, note TEXT, status TEXT NOT NULL, created_at TEXT NOT NULL, decided_at TEXT)',
   'CREATE UNIQUE INDEX IF NOT EXISTS bank_transfers_ref ON bank_transfers (transfer_ref)',
@@ -53,9 +55,12 @@ export function cleanNote(value) {
 export async function openTransfers(db) {
   if (!db) throw new Error('no D1 binding named DB');
   if (!schemas.has(db)) {
-    schemas.set(db, (async () => {
+    const promise = (async () => {
+      await migrate(db);
       for (const statement of SCHEMA) await db.prepare(statement).run();
-    })());
+    })();
+    schemas.set(db, promise);
+    promise.catch(() => { schemas.delete(db); });
   }
   await schemas.get(db);
 

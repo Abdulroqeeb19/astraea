@@ -112,6 +112,9 @@ function app(env) {
   return apps.get(key);
 }
 
+/* No scheduled() handler: this deployment has no cron trigger. The daily
+   digest is driven by the hourly GitHub Action in .github/workflows/digest.yml,
+   which calls /api/digest with the deployment's DIGEST_TOKEN. */
 export default {
   async fetch(request, env) {
     const response = await app(env)(request, env);

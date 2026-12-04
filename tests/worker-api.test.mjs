@@ -21,6 +21,7 @@ const PROFILE = {
 function fakeD1() {
   const rows = [];
   const transfers = [];
+  const schemaVersions = [];
   const unlocks = [];
   const orders = [];
   const find = (where, arg) => rows.find((r) => r[where] === arg);
@@ -136,7 +137,27 @@ function fakeD1() {
       return [];
     }
     if (/WHERE confirmed_at IS NOT NULL/.test(sql)) {
-      return rows.filter((r) => r.confirmed_at && !r.unsubscribed_at);
+      const after = String(args[0] ?? '');
+      const limit = Number(args[1] || 1000);
+      return rows
+        .filter((r) => r.confirmed_at && !r.unsubscribed_at && String(r.id) > after)
+        .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+        .slice(0, limit);
+    }
+    if (/^SELECT version FROM schema_migrations/.test(sql)) {
+      const sorted = [...schemaVersions].sort((a, b) => b - a);
+      return sorted.map((v) => ({ version: v }));
+    }
+    if (/^INSERT INTO schema_migrations/.test(sql)) {
+      const [version] = args;
+      if (!schemaVersions.includes(Number(version))) schemaVersions.push(Number(version));
+      return [];
+    }
+    if (/^DELETE FROM schema_migrations/.test(sql)) {
+      const [version] = args;
+      const i = schemaVersions.indexOf(Number(version));
+      if (i >= 0) schemaVersions.splice(i, 1);
+      return [];
     }
     throw new Error(`fake D1 got an unexpected statement: ${sql}`);
   }
@@ -354,6 +375,29 @@ test('the digest sends once a day and can be forced', async () => {
     const second = await call(h.env, '/api/digest', { method: 'POST', headers: auth });
     assert.equal((await second.json()).sent, 0);
     assert.equal(h.sent.length, 2);
+  } finally { h.restore(); }
+});
+
+test('the digest walks subscribers in cursor pages', async () => {
+  const h = harness({ env: { DIGEST_TOKEN: 'secret' } });
+  try {
+    for (const email of ['page-a@example.com', 'page-b@example.com', 'page-c@example.com']) {
+      await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email, profile: PROFILE } });
+      const row = h.db.rows.find((r) => r.email === email);
+      await call(h.env, `/api/confirm?t=${row.confirm_token}`);
+    }
+    const auth = { authorization: 'Bearer secret' };
+
+    const first = await (await call(h.env, '/api/digest?force=1&limit=2', { method: 'POST', headers: auth })).json();
+    assert.equal(first.scanned, 2);
+    assert.equal(first.done, false);
+    assert.ok(first.nextCursor);
+
+    const second = await (await call(h.env, `/api/digest?force=1&limit=2&cursor=${first.nextCursor}`, { method: 'POST', headers: auth })).json();
+    assert.equal(second.scanned, 1);
+    assert.equal(second.done, true);
+    assert.equal(second.nextCursor, '');
+    assert.equal(first.sent + second.sent, 3);
   } finally { h.restore(); }
 });
 

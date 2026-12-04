@@ -4,33 +4,64 @@
  * The browser is sent to a hosted authorization page; the server creates the
  * transaction, and only the server's verify call or a signed webhook can grant
  * the feature. The client never tells us what it bought.
+ *
+ * Every call has a timeout and retries on 5xx/network with jittered backoff.
  */
-
 const BASE = 'https://api.paystack.co';
+const DEFAULT_TIMEOUT_MS = 15000;
+const MAX_ATTEMPTS = 3;
 
-async function call(env, path, init = {}) {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
-      'Content-Type': 'application/json',
-      ...(init.headers || {}),
-    },
-  });
-  const body = await res.json().catch(() => null);
-  if (!res.ok || !body?.status) {
-    const message = body?.message || `Paystack answered ${res.status}`;
-    throw new Error(message);
-  }
-  return body.data;
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/**
- * Paystack opens its own transfer and USSD screens alongside cards, so a buyer
- * without a card can pay from a Nigerian (or Ghanaian, Kenyan, South African)
- * bank account and the money settles into the deployment's bank. A deployment
- * can narrow or extend the list with PAYSTACK_CHANNELS=card,bank_transfer.
- */
+function backoffMs(attempt) {
+  const base = 250 * Math.pow(2, attempt);
+  return Math.floor(Math.random() * base);
+}
+
+function isRetryable(status) {
+  return status === 429 || status >= 500;
+}
+
+async function call(env, path, init = {}) {
+  const timeoutMs = Number(env.PAYSTACK_TIMEOUT_MS) > 0 ? Number(env.PAYSTACK_TIMEOUT_MS) : DEFAULT_TIMEOUT_MS;
+  let lastError = null;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${BASE}${path}`, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
+          'Content-Type': 'application/json',
+          ...(init.headers || {}),
+        },
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      const body = await res.json().catch(() => null);
+      if (res.ok && body?.status) return body.data;
+      const message = body?.message || `Paystack answered ${res.status}`;
+      if (!isRetryable(res.status) || attempt === MAX_ATTEMPTS - 1) {
+        throw new Error(message);
+      }
+      lastError = new Error(message);
+    } catch (err) {
+      clearTimeout(timer);
+      lastError = err.name === 'AbortError' ? new Error(`Paystack timed out after ${timeoutMs}ms`) : err;
+      if (attempt === MAX_ATTEMPTS - 1) throw lastError;
+    }
+    await sleep(backoffMs(attempt));
+  }
+  throw lastError || new Error('Paystack call failed');
+}
+
+/* Paystack opens its own transfer and USSD screens alongside cards, so a buyer
+   without a card can pay from a Nigerian (or Ghanaian, Kenyan, South African)
+   bank account and the money settles into the deployment's bank. A deployment
+   can narrow or extend the list with PAYSTACK_CHANNELS=card,bank_transfer. */
 const DEFAULT_CHANNELS = ['card', 'bank_transfer', 'ussd'];
 
 function channels(env) {

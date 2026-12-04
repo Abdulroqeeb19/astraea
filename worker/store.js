@@ -6,6 +6,8 @@
  * promise is cached per binding so an isolate runs it once.
  */
 /* One statement per line: D1's exec treats each line as its own statement. */
+import { migrate } from './migrate.js';
+
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS subscribers (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE, confirm_token TEXT, profile TEXT NOT NULL, created_at TEXT NOT NULL, confirmed_at TEXT, unsubscribed_at TEXT, last_sent TEXT)',
   'CREATE INDEX IF NOT EXISTS subscribers_confirm ON subscribers (confirm_token)',
@@ -33,9 +35,12 @@ function safeJson(text) {
 export async function openStore(db) {
   if (!db) throw new Error('no D1 binding named DB');
   if (!schemas.has(db)) {
-    schemas.set(db, (async () => {
+    const promise = (async () => {
+      await migrate(db);
       for (const statement of SCHEMA) await db.prepare(statement).run();
-    })());
+    })();
+    schemas.set(db, promise);
+    promise.catch(() => { schemas.delete(db); });
   }
   await schemas.get(db);
 
@@ -73,11 +78,37 @@ export async function openStore(db) {
 
     markSent: (id, iso) => run('UPDATE subscribers SET last_sent = ? WHERE id = ?', iso, id),
 
+    /* Remove a subscriber and everything tied to them (GDPR-style deletion). */
+    remove: (id) => run('DELETE FROM subscribers WHERE id = ?', id),
+
     listConfirmed: async () => {
       const { results } = await db
         .prepare('SELECT * FROM subscribers WHERE confirmed_at IS NOT NULL AND unsubscribed_at IS NULL')
         .all();
       return (results || []).map(toSub);
+    },
+
+    /* One page of subscribers who are due to hear from us, ordered by id so a
+       cursor survives between invocations. The extra row only answers "is there
+       another page?", so the page itself never exceeds `limit`. */
+    listDue: async ({ afterId = '', limit = 25 } = {}) => {
+      const size = Math.max(1, Math.min(200, Math.floor(Number(limit) || 25)));
+      const { results } = await db
+        .prepare(
+          `SELECT * FROM subscribers
+           WHERE confirmed_at IS NOT NULL AND unsubscribed_at IS NULL AND id > ?
+           ORDER BY id LIMIT ?`,
+        )
+        .bind(String(afterId || ''), size + 1)
+        .all();
+      const all = (results || []).map(toSub);
+      const more = all.length > size;
+      const page = more ? all.slice(0, size) : all;
+      return {
+        subscribers: page,
+        nextCursor: page.length ? page[page.length - 1].id : String(afterId || ''),
+        done: !more,
+      };
     },
   };
 }

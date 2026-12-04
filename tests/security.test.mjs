@@ -76,6 +76,10 @@ function fakeD1() {
     if (/SELECT feature, chart_key FROM chart_unlocks WHERE user_sub = \?/.test(sql)) return [];
     if (/SELECT feature, chart_key, created_at FROM bank_transfers/.test(sql)) return [];
 
+    /* schema_migrations tracking used by migrate() */
+    if (/^SELECT version FROM schema_migrations/.test(sql)) return [];
+    if (/^INSERT INTO schema_migrations/.test(sql)) return [];
+
     if (/INSERT INTO rate_limits/.test(sql)) {
       const [key, now, cutoff, cutoffAgain, nowAgain] = args;
       const row = limits.get(key);

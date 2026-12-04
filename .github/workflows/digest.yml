@@ -1,0 +1,75 @@
+name: Daily digest
+
+# Triggers the digest endpoint on the deployed site every hour. The endpoint
+# itself decides who is due (confirmed, not unsubscribed, past their local
+# digest hour, not already sent today), so an hourly call is idempotent: no
+# subscriber ever receives two digests for the same local day.
+#
+# One invocation sends one page and answers with a cursor, because a Worker has
+# a bounded number of outgoing requests. This job keeps calling with the cursor
+# until the endpoint reports the walk is done, with a hard page cap so a stuck
+# cursor cannot spin forever.
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Walk the digest pages
+        env:
+          DIGEST_TOKEN: ${{ secrets.DIGEST_TOKEN }}
+          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+        run: |
+          set -euo pipefail
+          if [ -z "${DIGEST_TOKEN}" ]; then
+            echo "DIGEST_TOKEN is not set as a repository secret" >&2
+            exit 1
+          fi
+
+          cursor=""
+          total_sent=0
+          total_failed=0
+          for page in $(seq 1 60); do
+            body=$(mktemp)
+            url="${BASE_URL}/api/digest?limit=25"
+            if [ -n "${cursor}" ]; then
+              url="${url}&cursor=${cursor}"
+            fi
+            code=$(curl -sS -o "${body}" -w '%{http_code}' -X POST "${url}" \
+              -H "Authorization: Bearer ${DIGEST_TOKEN}" \
+              -H 'Content-Type: application/json')
+            if [ "${code}" != "200" ]; then
+              echo "digest page ${page} answered ${code}:" >&2
+              cat "${body}" >&2
+              exit 1
+            fi
+
+            read -r sent failed done next < <(node -e '
+              const fs = require("node:fs");
+              const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              const bad = Number(d.failed) || 0;
+              const ok = String(d.done) === "true";
+              process.stdout.write(`${Number(d.sent) || 0} ${bad} ${ok} ${d.nextCursor || ""}\n`);
+            ' "${body}")
+            total_sent=$((total_sent + sent))
+            total_failed=$((total_failed + failed))
+            echo "page ${page}: sent=${sent} failed=${failed} done=${done}"
+
+            if [ "${done}" = "true" ]; then
+              echo "finished: ${total_sent} sent, ${total_failed} failed"
+              exit 0
+            fi
+            if [ -z "${next}" ]; then
+              echo "the endpoint said there is another page but returned no cursor" >&2
+              exit 1
+            fi
+            cursor="${next}"
+          done
+
+          echo "stopped after 60 pages without reaching the end" >&2
+          exit 1

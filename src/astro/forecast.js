@@ -38,7 +38,16 @@ function localNoonUTC(y, m, d, offset) {
 /* ------------------------------------------------------------------ */
 /* monthly context: hourly samples for VOC + ingress                  */
 /* ------------------------------------------------------------------ */
+const MONTH_CACHE_MAX = 16;
 const monthCache = new Map();
+function monthCacheSet(key, value) {
+  if (monthCache.has(key)) monthCache.delete(key);
+  monthCache.set(key, value);
+  if (monthCache.size > MONTH_CACHE_MAX) {
+    const oldest = monthCache.keys().next().value;
+    monthCache.delete(oldest);
+  }
+}
 
 /* Hours between longitude samples, per body. The Moon stays at 1. */
 const SAMPLE_STEP = {
@@ -140,7 +149,7 @@ export function buildMonthContext(year, month, offset) {
   }
 
   const ctx = { year, month, offset, start: ctxStart, hours, lon, atHour, ingresses, vocIntervals };
-  monthCache.set(key, ctx);
+  monthCacheSet(key, ctx);
   return ctx;
 }
 

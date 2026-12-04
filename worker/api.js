@@ -46,6 +46,7 @@ const ENDPOINT_LIMITS = {
   '/api/transfers': { limit: 6, windowMs: 60 * 60 * 1000 },
   '/api/paystack/initialize': { limit: 10, windowMs: 60 * 60 * 1000 },
   '/api/paystack/verify': { limit: 30, windowMs: 10 * 60 * 1000 },
+  '/api/me/delete': { limit: 3, windowMs: 60 * 60 * 1000 },
   '/api/assistant': { limit: 20, windowMs: 60 * 60 * 1000 },
   '/api/sky/today': { limit: 60, windowMs: 10 * 60 * 1000 },
 };
@@ -56,7 +57,7 @@ const STRIKE_WEIGHT = { 401: 3, 403: 3, 404: 1, 405: 1, 413: 3, 429: 2 };
 
 /* The owner must be able to release an address even while their own is blocked,
    and Paystack signs its webhooks, so that route needs no reputation gate. */
-const BLOCK_EXEMPT = new Set(['/api/health', '/api/security/ips', '/api/paystack/webhook', '/api/backup']);
+const BLOCK_EXEMPT = new Set(['/api/health', '/api/security/ips', '/api/paystack/webhook', '/api/resend/webhook', '/api/backup']);
 
 const htmlPage = (body, status = 200) => new Response(body, {
   status,
@@ -162,6 +163,33 @@ async function unsubscribe(env, url) {
   return htmlPage(unsubscribePage(appUrl));
 }
 
+/* Resend delivery events: a hard bounce or a complaint stops the mail rather
+   than retrying into a dead address. Guarded by a shared secret in the
+   Authorization header (or ?token=) until full Svix signature verification is
+   wired up. */
+async function resendWebhook(request, env) {
+  const secret = env.RESEND_WEBHOOK_SECRET || env.DIGEST_TOKEN;
+  const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim()
+    || urlToken(request);
+  if (!secret || !sameSecret(given, secret)) return json({ ok: false, error: 'Bad signature.' }, 401);
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  let event;
+  try { event = await readJson(request); } catch { return json({ ok: false, error: 'Malformed event.' }, 400); }
+  const type = String(event?.type || event?.event || '').toLowerCase();
+  const data = event?.data || event;
+  const email = String(data?.to?.[0] || data?.email || '').trim().toLowerCase();
+  const store = await openStore(env.DB);
+  if (email && (type.includes('bounce') || type.includes('complaint') || type.includes('unsubscrib'))) {
+    const row = await store.byEmail(email);
+    if (row) await store.setUnsubscribed(row.id);
+  }
+  return json({ ok: true });
+}
+
+function urlToken(request) {
+  try { return new URL(request.url).searchParams.get('token') || ''; } catch { return ''; }
+}
+
 /* ------------------------------------------------------------------ */
 /* accounts and one-time unlocks                                       */
 /* ------------------------------------------------------------------ */
@@ -171,6 +199,28 @@ const priceTable = (env) => Object.fromEntries(FEATURE_KEYS.map((k) => {
   const amount = amountFor(k, env);
   return [k, { amount, label: formatPrice(amount) }];
 }));
+
+async function exportMe(request, env, ctx) {
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  const store = await openStore(env.DB);
+  const row = await store.byEmail(user.email || '');
+  const unlocks = await (await openEntitlements(env.DB)).listFor(user.sub);
+  return json({ ok: true, user: { sub: user.sub, email: user.email || '', name: user.name || '' }, subscriber: row, unlocks });
+}
+
+async function deleteMe(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  const store = await openStore(env.DB);
+  const row = user.email ? await store.byEmail(user.email) : null;
+  if (row) await store.remove(row.id);
+  await (await openEntitlements(env.DB)).revokeAll(user.sub);
+  return json({ ok: true, deleted: true });
+}
 
 async function entitlementState(request, env, ctx) {
   const user = await ctx.user();
@@ -613,6 +663,41 @@ async function securityAction(request, env, ctx) {
   return json({ ok: true, action, ip, blocked: await listBlocked(env.DB) });
 }
 
+/* One page of the digest. A Worker invocation has a bounded number of outgoing
+   requests, so a send run must never fan out to every subscriber at once: the
+   caller walks pages with the returned cursor until `done` is true. The page
+   default stays well under the smallest Workers subrequest cap. */
+const DIGEST_PAGE = 25;
+const DIGEST_MAX_PAGE = 200;
+
+export async function runDigestJob(env, { limit = DIGEST_PAGE, cursor = '', force = false } = {}) {
+  if (!env.DIGEST_TOKEN) return { ok: false, error: 'no token' };
+  if (!env.DB) return { ok: false, error: 'no db' };
+  const appUrl = env.APP_URL || '';
+  const origin = appUrl ? (appUrl.startsWith('http') ? appUrl : `https://${appUrl}`) : '';
+  const store = await openStore(env.DB);
+  const page = await store.listDue({
+    afterId: cursor,
+    limit: Math.max(1, Math.min(DIGEST_MAX_PAGE, Math.floor(Number(limit) || DIGEST_PAGE))),
+  });
+  const report = await runDigest({
+    force,
+    subscribers: page.subscribers,
+    save: (sub, patch) => store.markSent(sub.id, patch.lastSent),
+    send: (message) => sendMail(env, message),
+    appUrl: origin || 'https://localhost',
+    digestHour: Number(env.DIGEST_HOUR || 6),
+    log: console,
+  });
+  return {
+    ok: true,
+    ...report,
+    scanned: page.subscribers.length,
+    nextCursor: page.done ? '' : page.nextCursor,
+    done: page.done,
+  };
+}
+
 async function digest(request, env, url) {
   const secret = env.DIGEST_TOKEN;
   if (!secret) return json({ ok: false, error: 'No DIGEST_TOKEN is set, so this route is closed.' }, 503);
@@ -621,16 +706,17 @@ async function digest(request, env, url) {
   if (!env.DB) return json({ ok: false, error: 'The subscriber database is not attached to this deployment.' }, 503);
 
   const store = await openStore(env.DB);
-  const subscribers = await store.listConfirmed();
+  const limit = Math.max(1, Math.min(DIGEST_MAX_PAGE, Math.floor(Number(url.searchParams.get('limit')) || DIGEST_PAGE)));
+  const page = await store.listDue({ afterId: url.searchParams.get('cursor') || '', limit });
 
-  /* A dry run renders the mail for the first confirmed subscriber and sends
+  /* A dry run renders the mail for the first subscriber on the page and sends
      nothing, so the deployed pipeline can be checked before it reaches anyone. */
   if (url.searchParams.get('dry') === '1') {
-    if (!subscribers.length) return json({ ok: true, sent: 0, skipped: 0, failed: 0, preview: null });
-    const { day } = computeDigest(subscribers[0].profile);
+    if (!page.subscribers.length) return json({ ok: true, sent: 0, skipped: 0, failed: 0, preview: null });
+    const { day } = computeDigest(page.subscribers[0].profile);
     const appUrl = siteOrigin(env, url);
     const mail = digestEmail({
-      day, reason: decidingReason(day), profile: subscribers[0].profile, appUrl,
+      day, reason: decidingReason(day), profile: page.subscribers[0].profile, appUrl,
       unsubUrl: `${appUrl}/api/unsubscribe?t=preview`,
     });
     return json({ ok: true, sent: 0, skipped: 0, failed: 0, preview: { subject: mail.subject, text: mail.text } });
@@ -638,14 +724,20 @@ async function digest(request, env, url) {
 
   const report = await runDigest({
     force: url.searchParams.get('force') === '1',
-    subscribers,
+    subscribers: page.subscribers,
     save: (sub, patch) => store.markSent(sub.id, patch.lastSent),
     send: (message) => sendMail(env, message),
     appUrl: siteOrigin(env, url),
     digestHour: Number(env.DIGEST_HOUR || 6),
     log: console,
   });
-  return json({ ok: true, ...report });
+  return json({
+    ok: true,
+    ...report,
+    scanned: page.subscribers.length,
+    nextCursor: page.done ? '' : page.nextCursor,
+    done: page.done,
+  });
 }
 
 async function routeApi(request, env, url, ctx = {}) {
@@ -690,6 +782,14 @@ async function routeApi(request, env, url, ctx = {}) {
     if (path === '/api/entitlements') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
       return await entitlementState(request, env, context);
+    }
+    if (path === '/api/me/export') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
+      return await exportMe(request, env, context);
+    }
+    if (path === '/api/me/delete') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await deleteMe(request, env, context);
     }
     if (path === '/api/paystack/initialize') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
@@ -738,6 +838,10 @@ async function routeApi(request, env, url, ctx = {}) {
     }
     if (path === '/api/confirm') return await confirm(env, url);
     if (path === '/api/unsubscribe') return await unsubscribe(env, url);
+    if (path === '/api/resend/webhook') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await resendWebhook(request, env);
+    }
     if (path === '/api/digest') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await digest(request, env, url);

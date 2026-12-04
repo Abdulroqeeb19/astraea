@@ -132,16 +132,27 @@ export async function askAssistant(env, { question, history, context }) {
     { role: 'user', content: question },
   ];
 
-  const res = await fetch(`${BASE}/chat/completions`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: assistantModel(env),
-      messages,
-      temperature: 0.35,
-      max_tokens: 600,
-    }),
-  });
+  const timeoutMs = Number(env.ASSISTANT_TIMEOUT_MS) > 0 ? Number(env.ASSISTANT_TIMEOUT_MS) : 30000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res;
+  try {
+    res = await fetch(`${BASE}/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: assistantModel(env),
+        messages,
+        temperature: 0.35,
+        max_tokens: 600,
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    clearTimeout(timer);
+    throw new Error(err.name === 'AbortError' ? `assistant timed out after ${timeoutMs}ms` : err.message);
+  }
+  clearTimeout(timer);
   const body = await res.json().catch(() => null);
   if (!res.ok || !body) {
     const message = body?.error?.message || body?.message || `model answered ${res.status}`;

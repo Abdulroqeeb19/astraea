@@ -12,6 +12,8 @@
  * client-supplied user id.
  */
 
+import { migrate } from './migrate.js';
+
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS chart_unlocks (user_sub TEXT NOT NULL, feature TEXT NOT NULL, chart_key TEXT NOT NULL, reference TEXT, amount INTEGER, currency TEXT, created_at TEXT NOT NULL, PRIMARY KEY (user_sub, feature, chart_key))',
   'CREATE TABLE IF NOT EXISTS paystack_orders (reference TEXT PRIMARY KEY, user_sub TEXT NOT NULL, feature TEXT NOT NULL, chart_key TEXT, amount INTEGER NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL)',
@@ -34,9 +36,12 @@ export function isOwner(env, user) {
 export async function openEntitlements(db) {
   if (!db) throw new Error('no D1 binding named DB');
   if (!schemas.has(db)) {
-    schemas.set(db, (async () => {
+    const promise = (async () => {
+      await migrate(db);
       for (const statement of SCHEMA) await db.prepare(statement).run();
-    })());
+    })();
+    schemas.set(db, promise);
+    promise.catch(() => { schemas.delete(db); });
   }
   await schemas.get(db);
 
@@ -101,5 +106,8 @@ export async function openEntitlements(db) {
       sub, feature, chartKey, reference || null, Number(amount) || 0, currency || 'NGN',
       new Date().toISOString(),
     ),
+
+    /* Remove every unlock for a user (data deletion). Orders are kept for audit. */
+    revokeAll: (sub) => run('DELETE FROM chart_unlocks WHERE user_sub = ?', sub),
   };
 }

@@ -17,6 +17,8 @@ export const ABUSE = {
   blockMs: 24 * 60 * 60 * 1000,
 };
 
+import { migrate } from './migrate.js';
+
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS security_ips (ip TEXT PRIMARY KEY, strikes INTEGER NOT NULL, window_start INTEGER NOT NULL, blocked_until INTEGER NOT NULL, reason TEXT, updated_at TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS security_ips_blocked ON security_ips (blocked_until)',
@@ -27,9 +29,12 @@ const schemas = new WeakMap();
 
 function ready(db) {
   if (!schemas.has(db)) {
-    schemas.set(db, (async () => {
+    const promise = (async () => {
+      await migrate(db);
       for (const statement of SCHEMA) await db.prepare(statement).run();
-    })());
+    })();
+    schemas.set(db, promise);
+    promise.catch(() => { schemas.delete(db); });
   }
   return schemas.get(db);
 }
