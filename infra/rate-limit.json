@@ -1,0 +1,17 @@
+{
+  "$comment": "The one free-plan rate limit rule on /api/, applied by scripts/apply-waf.mjs. 40 requests in 10 seconds from one address is a script, not a reader; the Worker's per-route limits are much tighter and still apply.",
+  "phase": "http_ratelimit",
+  "rules": [
+    {
+      "description": "API burst per address",
+      "expression": "(http.host eq \"{{HOST}}\") and starts_with(http.request.uri.path, \"/api/\")",
+      "action": "block",
+      "ratelimit": {
+        "characteristics": ["ip.src"],
+        "period": 10,
+        "requests_per_period": 40,
+        "mitigation_timeout": 10
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "$comment": "Cloudflare custom firewall rules for the Worker, as code. Applied by scripts/apply-waf.mjs with SITE_HOST set, so the dashboard and the repository cannot drift. {{HOST}} is replaced with SITE_HOST. Free-plan safe: eq/starts_with only, no regex.",
+  "phase": "http_request_firewall_custom",
+  "rules": [
+    {
+      "description": "Owner and machine callers bypass the edge",
+      "expression": "(http.host eq \"{{HOST}}\") and (http.request.uri.path eq \"/api/health\" or http.request.uri.path eq \"/api/security/ips\" or http.request.uri.path eq \"/api/paystack/webhook\" or http.request.uri.path eq \"/api/resend/webhook\" or http.request.uri.path eq \"/api/digest\")",
+      "action": "skip",
+      "action_parameters": { "ruleset": "current" }
+    },
+    {
+      "description": "Scanner paths",
+      "expression": "(http.host eq \"{{HOST}}\") and (http.request.uri.path eq \"/wp-login.php\" or http.request.uri.path eq \"/xmlrpc.php\" or http.request.uri.path eq \"/server-status\" or http.request.uri.path eq \"/config.json\" or http.request.uri.path eq \"/backup.zip\" or starts_with(http.request.uri.path, \"/wp-admin\") or starts_with(http.request.uri.path, \"/wp-content\") or starts_with(http.request.uri.path, \"/phpmyadmin\") or starts_with(http.request.uri.path, \"/.env\") or starts_with(http.request.uri.path, \"/.git\") or starts_with(http.request.uri.path, \"/.aws\") or starts_with(http.request.uri.path, \"/vendor/\"))",
+      "action": "block"
+    },
+    {
+      "description": "Wrong methods on the API",
+      "expression": "(http.host eq \"{{HOST}}\") and starts_with(http.request.uri.path, \"/api/\") and not http.request.method in {\"GET\" \"HEAD\" \"POST\" \"OPTIONS\"}",
+      "action": "block"
+    },
+    {
+      "description": "Flagged document requests",
+      "expression": "(http.host eq \"{{HOST}}\") and not starts_with(http.request.uri.path, \"/api/\") and cf.threat_score gt 20",
+      "action": "managed_challenge"
+    }
+  ]
+}

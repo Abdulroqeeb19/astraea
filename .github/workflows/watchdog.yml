@@ -74,6 +74,28 @@ jobs:
             if (ageHours > 26) throw new Error(`the last successful send was ${ageHours.toFixed(1)}h ago`);
           ' "${body}"
 
+      - name: The accuracy checks still run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          result=$(gh run list --workflow=nightly-sky.yml --branch=main --limit 1 \
+            --json conclusion,createdAt,status | node -e '
+            let text = "";
+            process.stdin.on("data", (d) => { text += d; });
+            process.stdin.on("end", () => {
+              const run = JSON.parse(text || "[]")[0];
+              if (!run) { console.log("none"); process.exit(0); }
+              const ageHours = (Date.now() - Date.parse(run.createdAt)) / 3600000;
+              if (run.conclusion !== "success" || ageHours > 26) {
+                console.error(`last sky check: ${run.status}/${run.conclusion} ${ageHours.toFixed(1)}h ago`);
+                process.exit(1);
+              }
+              console.log(`last sky check: ${run.conclusion} ${ageHours.toFixed(1)}h ago`);
+            });
+          ')
+          echo "${result}"
+
       - name: The scheduler still runs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

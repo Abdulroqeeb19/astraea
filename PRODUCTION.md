@@ -17,6 +17,7 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 | Chart result cache | Added LRU in chart.js | Done | P1 | S |
 | Daily sky computed once/day | Client recomputes; acceptable | Cache by date+chartKey (future) | P3 | S |
 | CDN/edge caching static assets | Workers ASSETS | Host provides HTTP/2+3 | P1 | S |
+| Edge WAF / bot challenge / rate limit | Rules as code in `infra/`, applied by `scripts/apply-waf.mjs` | Dashboard step per zone; `--dry-run` proves the diff | P1 | S |
 | Rate limiting chart/signup | D1-backed per route | Done | - | - |
 | Timeouts on external calls | Added to mail/paystack/assistant | Done | P1 | S |
 | Retries/backoff/jitter | Added | Done | P1 | S |
@@ -93,6 +94,9 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 - `worker/index.js`: no `scheduled()` handler; the digest is triggered externally.
 - `wrangler.jsonc`: no `triggers.crons` (Sites deploys via the manifest; the hourly GitHub Action is the real scheduler).
 - `.github/workflows/digest.yml`: hourly external scheduler.
+- `infra/waf-rules.json` + `infra/rate-limit.json` + `scripts/apply-waf.mjs`: the edge rules from EDGE-PROTECTION.md as code, applied with the Cloudflare API (`--dry-run` prints them).
+- `lighthouserc.json` + `.github/workflows/lighthouse.yml`: nightly performance, accessibility and SEO budgets against production.
+- `.github/workflows/watchdog.yml`: hourly health, digest freshness, scheduler and accuracy-check alarms.
 - `PRODUCTION.md`: this document.
 
 ## D. Runbooks
