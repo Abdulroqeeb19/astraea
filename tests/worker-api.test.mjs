@@ -171,6 +171,14 @@ function fakeD1() {
       const max = schemaVersions.length ? Math.max(...schemaVersions) : 0;
       return [{ version: max }];
     }
+    if (/^DELETE FROM subscribers WHERE confirmed_at IS NULL AND created_at < \?/.test(sql)) {
+      const cutoff = String(args[0]);
+      const before = rows.length;
+      for (let i = rows.length - 1; i >= 0; i -= 1) {
+        if (!rows[i].confirmed_at && String(rows[i].created_at) < cutoff) rows.splice(i, 1);
+      }
+      return [{ changes: before - rows.length }];
+    }
     if (/WHERE confirmed_at IS NOT NULL/.test(sql)) {
       const after = String(args[0] ?? '');
       const limit = Number(args[1] || 1000);
@@ -209,7 +217,11 @@ function fakeD1() {
         bind(...bound) { args = bound; return stmt; },
         async first() { return (await exec(sql, args))[0] ?? null; },
         async all() { return { results: await exec(sql, args) }; },
-        async run() { await exec(sql, args); return { success: true }; },
+        async run() {
+          const out = await exec(sql, args);
+          const changes = Array.isArray(out) && out[0] && typeof out[0].changes === 'number' ? out[0].changes : 0;
+          return { success: true, meta: { changes } };
+        },
       };
       return stmt;
     },
@@ -466,6 +478,33 @@ test('the digest sends once a day and can be forced', async () => {
     const second = await call(h.env, '/api/digest', { method: 'POST', headers: auth });
     assert.equal((await second.json()).sent, 0);
     assert.equal(h.sent.length, 2);
+  } finally { h.restore(); }
+});
+
+test('maintenance removes unconfirmed signups and keeps confirmed ones', async () => {
+  const h = harness({ env: { ADMIN_TOKEN: 'admin-secret' } });
+  try {
+    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'old@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'new@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'kept@example.com', profile: PROFILE } });
+    const kept = h.db.rows.find((r) => r.email === 'kept@example.com');
+    await call(h.env, `/api/confirm?t=${kept.confirm_token}`);
+
+    /* Age the first unconfirmed row past the cutoff; the other stays fresh. */
+    h.db.rows.find((r) => r.email === 'old@example.com').created_at = '2020-01-01T00:00:00.000Z';
+
+    const closed = await call(h.env, '/api/owner/maintenance', { method: 'POST' });
+    assert.equal(closed.status, 401);
+
+    const res = await call(h.env, '/api/owner/maintenance', {
+      method: 'POST', headers: { authorization: 'Bearer admin-secret' },
+    });
+    const body = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(body.purged, 1);
+    assert.equal(h.db.rows.some((r) => r.email === 'old@example.com'), false);
+    assert.equal(h.db.rows.some((r) => r.email === 'new@example.com'), true);
+    assert.equal(h.db.rows.some((r) => r.email === 'kept@example.com'), true);
   } finally { h.restore(); }
 });
 

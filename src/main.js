@@ -1428,6 +1428,29 @@ function render({ scroll = true } = {}) {
     ownerSecurity.closest('details')?.removeAttribute('open');
     openSecurityPanel();
   });
+  /* The right to take your data with you, and the right to have it removed,
+     both from the account menu rather than by writing to the owner. */
+  const accountDelete = app.querySelector('[data-account-delete]');
+  if (accountDelete) accountDelete.addEventListener('click', async () => {
+    if (!window.confirm('Delete your subscriber record, your digest and every unlock on this account? This cannot be undone.')) return;
+    const status = app.querySelector('[data-account-status]');
+    accountDelete.disabled = true;
+    if (status) status.textContent = 'Deleting...';
+    try {
+      const res = await fetch('/api/me/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Deletion failed.');
+      await loadEntitlements(true);
+      render({ scroll: false });
+    } catch (err) {
+      if (status) status.textContent = err.message;
+      accountDelete.disabled = false;
+    }
+  });
   const pdfBtn = app.querySelector('[data-playbook-pdf]');
   if (pdfBtn) pdfBtn.addEventListener('click', async () => {
     const label = pdfBtn.textContent;

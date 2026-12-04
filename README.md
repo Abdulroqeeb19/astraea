@@ -49,7 +49,8 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `DIGEST_HOUR` | `6` | Hour of the subscriber's local day when the digest may go out. |
 | `DIGEST_TOKEN` | _(empty)_ | Bearer secret for `POST /api/digest`. While it is empty that route is closed. The endpoint sends one page per call and answers with `nextCursor`/`done`; `.github/workflows/digest.yml` walks the pages. |
 | `METRICS_TOKEN` | _(empty)_ | Bearer secret for `GET /api/metrics`, the counts the watchdog reads. Without it only the signed-in owner can open that route. |
-| `ADMIN_TOKEN` | _(empty)_ | Bearer secret for `POST /api/owner/reconcile`, the weekly ledger-vs-orders repair. Without it only the signed-in owner can run it. |
+| `ADMIN_TOKEN` | _(empty)_ | Bearer secret for `POST /api/owner/reconcile` (weekly ledger-vs-orders repair) and `POST /api/owner/maintenance` (purge of unconfirmed signups). Without it only the signed-in owner can run them. |
+| `PURGE_UNCONFIRMED_DAYS` | `30` | How long an unconfirmed signup is kept before the weekly maintenance run deletes it. |
 | `LOG_LEVEL` | `info` | Minimum level for the structured JSON logs (`debug`, `info`, `warn`, `error`). Every API answer carries an `x-request-id` that matches its log line. |
 | `BACKUP_TOKEN` | _(empty)_ | Bearer secret for `GET /api/backup`, the daily D1 export. While it is empty that route is closed. See [BACKUP.md](BACKUP.md) for the schedule and the restore procedure. |
 | `PAYSTACK_SECRET_KEY` | _(empty)_ | Paystack secret. Without it the paid views offer no checkout. Card, bank transfer and USSD are opened by default; narrow them with `PAYSTACK_CHANNELS`. |

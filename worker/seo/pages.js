@@ -1275,7 +1275,7 @@ ${keyFacts('The short version', [
 <p>The server keeps counts to stop abuse: per-address request counters and, if an address behaves like a scanner, a block for a period of hours. These records contain an IP address and a reason, and are visible to the site owner, who can release an address.</p>
 
 <h2>Your choices</h2>
-<p>You can use every free feature without giving an address. You can unsubscribe with one click from any digest. You can clear the chart from your browser by clearing site data. For anything else, use the <a href="/contact">contact page</a>.</p>
+<p>You can use every free feature without giving an address. You can unsubscribe with one click from any digest. You can clear the chart from your browser by clearing site data. When signed in, the account menu has <em>Download my data</em>, which returns the stored record and unlocks as a JSON file, and <em>Delete my data</em>, which removes the subscriber record and every unlock on the account at once. Addresses that never confirmed are deleted automatically after 30 days. For anything else, use the <a href="/contact">contact page</a>.</p>
 
 <p class="small muted">${REVIEWED_NOTE} The sharing section changed on 30 November 2026, when links stopped being created.</p>
 `,

@@ -91,6 +91,19 @@ export async function openStore(db) {
       return (results || []).map(toSub);
     },
 
+    /* Unconfirmed signups that never clicked the link. Kept long enough for a
+       slow reader to confirm, then removed: an unconfirmed list is a liability
+       and a spam trap waiting to happen. */
+    purgeStale: async ({ unconfirmedDays = 30 } = {}) => {
+      const days = Math.max(1, Math.min(365, Number(unconfirmedDays) || 30));
+      const cutoff = new Date(Date.now() - days * 86400000).toISOString();
+      const result = await db
+        .prepare('DELETE FROM subscribers WHERE confirmed_at IS NULL AND created_at < ?')
+        .bind(cutoff)
+        .run();
+      return Number(result?.meta?.changes ?? result?.changes) || 0;
+    },
+
     /* One page of subscribers who are due to hear from us, ordered by id so a
        cursor survives between invocations. The extra row only answers "is there
        another page?", so the page itself never exceeds `limit`. */

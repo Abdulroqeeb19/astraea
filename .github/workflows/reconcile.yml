@@ -43,3 +43,19 @@ jobs:
               console.log("ledger and orders agree");
             }
           ' "${body}"
+
+      - name: Purge unconfirmed signups
+        env:
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+        run: |
+          set -euo pipefail
+          body=$(mktemp)
+          code=$(curl -sS -o "${body}" -w '%{http_code}' -X POST "${BASE_URL}/api/owner/maintenance" \
+            -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+            -H 'Content-Type: application/json')
+          cat "${body}"
+          if [ "${code}" != "200" ]; then
+            echo "maintenance answered ${code}" >&2
+            exit 1
+          fi

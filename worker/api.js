@@ -238,7 +238,11 @@ async function exportMe(request, env, ctx) {
   const store = await openStore(env.DB);
   const row = await store.byEmail(user.email || '');
   const unlocks = await (await openEntitlements(env.DB)).listFor(user.sub);
-  return json({ ok: true, user: { sub: user.sub, email: user.email || '', name: user.name || '' }, subscriber: row, unlocks });
+  return json(
+    { ok: true, user: { sub: user.sub, email: user.email || '', name: user.name || '' }, subscriber: row, unlocks },
+    200,
+    { 'Content-Disposition': 'attachment; filename="astraea-account.json"' },
+  );
 }
 
 async function deleteMe(request, env, ctx) {
@@ -880,6 +884,22 @@ async function reconcile(request, env, ctx) {
   });
 }
 
+/** Weekly housekeeping: drop unconfirmed signups nobody ever confirmed. */
+async function maintenance(request, env, ctx) {
+  const token = String(env.ADMIN_TOKEN || '');
+  const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const byToken = token && sameSecret(given, token);
+  const owner = isOwner(env, await ctx.user());
+  if (!byToken && !(owner && ctx.sameOrigin(request))) {
+    return json({ ok: false, error: 'Owner only.' }, owner ? 403 : 401);
+  }
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  const store = await openStore(env.DB);
+  const purged = await store.purgeStale({ unconfirmedDays: Number(env.PURGE_UNCONFIRMED_DAYS) || 30 });
+  (ctx.log || createLogger(env, { job: 'maintenance' })).info('subscribers.purged', { purged });
+  return json({ ok: true, purged });
+}
+
 /** The server's own answer to "does this account own this chart?" */
 async function ownsFeature(request, env, ctx, url) {
   const user = await ctx.user();
@@ -949,6 +969,10 @@ async function routeApi(request, env, url, ctx = {}) {
     if (path === '/api/owner/reconcile') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await reconcile(request, env, context);
+    }
+    if (path === '/api/owner/maintenance') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await maintenance(request, env, context);
     }
     if (path === '/api/me/export') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
