@@ -38,6 +38,17 @@ export const MIGRATIONS = [
     down: ['DROP TABLE IF EXISTS schema_migrations'],
   },
   {
+    version: 4,
+    name: 'digest_failure_state',
+    /* Why a send failed, so a run that keeps failing is visible instead of
+       looking the same as a subscriber who is simply not due yet. */
+    up: [
+      'ALTER TABLE subscribers ADD COLUMN last_failed_at TEXT',
+      'ALTER TABLE subscribers ADD COLUMN last_error TEXT',
+    ],
+    down: [],
+  },
+  {
     version: 3,
     name: 'digest_sent_at',
     /* Backward compatible: the previous release never writes this column, so

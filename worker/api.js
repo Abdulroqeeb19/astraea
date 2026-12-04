@@ -720,6 +720,7 @@ export async function runDigestJob(env, { limit = DIGEST_PAGE, cursor = '', forc
     force,
     subscribers: page.subscribers,
     save: (sub, patch) => store.markSent(sub.id, patch.lastSent, patch.lastSentAt),
+    fail: (sub, message) => store.markFailed(sub.id, message),
     send: (message) => sendMail(env, message),
     appUrl: origin || 'https://localhost',
     digestHour: Number(env.DIGEST_HOUR || 6),
@@ -764,6 +765,7 @@ async function digest(request, env, url) {
     force: url.searchParams.get('force') === '1',
     subscribers: page.subscribers,
     save: (sub, patch) => store.markSent(sub.id, patch.lastSent, patch.lastSentAt),
+    fail: (sub, message) => store.markFailed(sub.id, message),
     send: (message) => sendMail(env, message),
     appUrl: siteOrigin(env, url),
     digestHour: Number(env.DIGEST_HOUR || 6),
@@ -805,8 +807,9 @@ async function metrics(request, env, ctx) {
        (SELECT COUNT(*) FROM paystack_orders WHERE status = 'success') AS paid_orders,
        (SELECT COUNT(*) FROM paystack_orders WHERE status = 'refunded') AS refunded_orders,
        (SELECT COUNT(*) FROM bank_transfers WHERE status = 'pending') AS pending_transfers,
-       (SELECT MAX(last_sent_at) FROM subscribers) AS last_sent_at`,
-  ).first();
+       (SELECT MAX(last_sent_at) FROM subscribers) AS last_sent_at,
+       (SELECT COUNT(*) FROM subscribers WHERE last_failed_at IS NOT NULL AND last_failed_at > ?) AS failed_sends`,
+    ).bind(new Date(Date.now() - 86400000).toISOString()).first();
   const schema = await env.DB.prepare('SELECT MAX(version) AS version FROM schema_migrations').first();
 
   return json({
@@ -824,7 +827,10 @@ async function metrics(request, env, ctx) {
       refunded: Number(row?.refunded_orders) || 0,
     },
     transfers: { pending: Number(row?.pending_transfers) || 0 },
-    digest: { lastSentAt: row?.last_sent_at || null },
+    digest: {
+      lastSentAt: row?.last_sent_at || null,
+      failedInLastDay: Number(row?.failed_sends) || 0,
+    },
   });
 }
 

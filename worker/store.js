@@ -77,8 +77,15 @@ export async function openStore(db) {
     ),
 
     markSent: (id, iso, at) => run(
-      'UPDATE subscribers SET last_sent = ?, last_sent_at = ? WHERE id = ?',
+      'UPDATE subscribers SET last_sent = ?, last_sent_at = ?, last_error = NULL WHERE id = ?',
       iso, at || new Date().toISOString(), id,
+    ),
+
+    /* A failed send is recorded, not swallowed: the next run retries the same
+       subscriber, and the owner can see why it keeps failing. */
+    markFailed: (id, message) => run(
+      'UPDATE subscribers SET last_failed_at = ?, last_error = ? WHERE id = ?',
+      new Date().toISOString(), String(message || 'send failed').slice(0, 200), id,
     ),
 
     /* Remove a subscriber and everything tied to them (GDPR-style deletion). */

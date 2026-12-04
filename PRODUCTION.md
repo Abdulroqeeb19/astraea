@@ -11,6 +11,7 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 | Birth data stored client-side only | Done (browser) | Keep; subscribers.profile in D1 holds a copy for digest | - | - |
 | Digest scheduling | Manual trigger + hourly GH Action added | Hourly GitHub Action is the real scheduler; Sites deploys via manifest so Workers cron is not configured | P1 | S |
 | Digest idempotency | lastSent check | Add idempotency key (done: lastSent===iso) | P1 | S |
+| Failed sends | `last_failed_at` / `last_error` per subscriber, retried next run, counted in `/api/metrics` | Done | P1 | S |
 | Dead letter queue | Missing | DEFER (trigger: >1k subscribers or >1% fail rate) | P2 | M |
 | Bounce/unsubscribe webhooks | Svix-verified webhook; hard bounces and complaints suppress; transient ones retry | Done; see DELIVERABILITY.md for DNS/DMARC | P2 | M |
 | Ephemeris cache | monthCache (bounded LRU) | Done | P1 | S |
@@ -97,6 +98,7 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 - `infra/waf-rules.json` + `infra/rate-limit.json` + `scripts/apply-waf.mjs`: the edge rules from EDGE-PROTECTION.md as code, applied with the Cloudflare API (`--dry-run` prints them).
 - `lighthouserc.json` + `.github/workflows/lighthouse.yml`: nightly performance, accessibility and SEO budgets against production.
 - `.github/workflows/watchdog.yml`: hourly health, digest freshness, scheduler and accuracy-check alarms.
+- `COSTS.md`: the four cost lines, the guardrail in code for each, and the four alerts worth setting.
 - `PRODUCTION.md`: this document.
 
 ## D. Runbooks

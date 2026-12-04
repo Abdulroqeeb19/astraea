@@ -103,7 +103,7 @@ export async function sendDigest(sub, when = new Date(), deps) {
  * addresses that confirmed and have not left.
  */
 export async function runDigest({
-  when = new Date(), force = false, subscribers = [], save, send: deliver, appUrl, digestHour = 6, log = console,
+  when = new Date(), force = false, subscribers = [], save, fail, send: deliver, appUrl, digestHour = 6, log = console,
 }) {
   const report = { sent: 0, skipped: 0, failed: 0 };
 
@@ -123,6 +123,11 @@ export async function runDigest({
     } catch (err) {
       report.failed++;
       log.error(`failed ${maskEmail(sub.email)}: ${err.message}`);
+      /* Keep the reason with the subscriber so the next run retries them and a
+         repeated failure is visible in metrics, not just in a log line. */
+      if (fail) {
+        try { await fail(sub, err.message); } catch { /* the report already counts it */ }
+      }
     }
   }
   return report;

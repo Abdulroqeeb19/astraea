@@ -145,6 +145,16 @@ function fakeD1() {
       if (row) row.unsubscribed_at = args[0];
       return [];
     }
+    if (/SET last_failed_at = \?, last_error = \?/.test(sql)) {
+      const row = find('id', args[2]);
+      if (row) { row.last_failed_at = args[0]; row.last_error = args[1]; }
+      return [];
+    }
+    if (/SET last_sent = \?, last_sent_at = \?, last_error = NULL/.test(sql)) {
+      const row = find('id', args[2]);
+      if (row) { row.last_sent = args[0]; row.last_sent_at = args[1]; row.last_error = null; }
+      return [];
+    }
     if (/SET last_sent = \?, last_sent_at = \?/.test(sql)) {
       const row = find('id', args[2]);
       if (row) { row.last_sent = args[0]; row.last_sent_at = args[1]; }
@@ -165,6 +175,7 @@ function fakeD1() {
         refunded_orders: orders.filter((o) => o.status === 'refunded').length,
         pending_transfers: transfers.filter((t) => t.status === 'pending').length,
         last_sent_at: rows.map((r) => r.last_sent_at).filter(Boolean).sort().pop() || null,
+        failed_sends: rows.filter((r) => r.last_failed_at && r.last_failed_at > String(args[0])).length,
       }];
     }
     if (/MAX\(version\) AS version FROM schema_migrations/.test(sql)) {
@@ -556,6 +567,33 @@ test('the digest walks subscribers in cursor pages', async () => {
     assert.equal(second.done, true);
     assert.equal(second.nextCursor, '');
     assert.equal(first.sent + second.sent, 3);
+  } finally { h.restore(); }
+});
+
+test('a failed digest send is recorded, retried, and cleared by the next success', async () => {
+  const h = harness({ env: { DIGEST_TOKEN: 'secret', METRICS_TOKEN: 'metrics-secret' } });
+  try {
+    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'flaky@example.com', profile: PROFILE } });
+    const row = h.db.rows.find((r) => r.email === 'flaky@example.com');
+    await call(h.env, `/api/confirm?t=${row.confirm_token}`);
+
+    const auth = { authorization: 'Bearer secret' };
+    const realFetch = global.fetch;
+    global.fetch = async () => ({ ok: false, status: 500, json: async () => ({ message: 'upstream down' }) });
+    const failedRun = await (await call(h.env, '/api/digest?force=1', { method: 'POST', headers: auth })).json();
+    global.fetch = realFetch;
+
+    assert.equal(failedRun.failed, 1);
+    assert.ok(row.last_failed_at);
+    assert.match(row.last_error, /upstream down|resend rejected/);
+    assert.equal(row.last_sent, null);
+
+    const metrics = await (await call(h.env, '/api/metrics', { headers: { authorization: 'Bearer metrics-secret' } })).json();
+    assert.equal(metrics.digest.failedInLastDay, 1);
+
+    const okRun = await (await call(h.env, '/api/digest?force=1', { method: 'POST', headers: auth })).json();
+    assert.equal(okRun.sent, 1);
+    assert.equal(row.last_error, null);
   } finally { h.restore(); }
 });
 
