@@ -1,0 +1,98 @@
+name: Watchdog
+
+# The alarm for a one-person operation: the site is up, the scheduler is still
+# running, and when mail is switched on the digest is actually reaching people.
+# Every check fails the job, and a failed scheduled job sends GitHub's own
+# notification mail — no second service to pay for or to forget to configure.
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: The site answers
+        env:
+          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+        run: |
+          set -euo pipefail
+          body=$(mktemp)
+          code=$(curl -sS -o "${body}" -w '%{http_code}' "${BASE_URL}/api/health")
+          cat "${body}"
+          if [ "${code}" != "200" ]; then
+            echo "health answered ${code}" >&2
+            exit 1
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const h = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            if (h.ok !== true) throw new Error("health is not ok");
+            if (h.db !== "d1") throw new Error("the database is not attached");
+            if (h.digest !== "open") console.log("notice: the digest route is closed on this deployment");
+            if (h.mail !== "resend") console.log("notice: mail is not configured on this deployment");
+          ' "${body}"
+
+      - name: The digest is fresh
+        env:
+          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+        run: |
+          set -euo pipefail
+          if [ -z "${METRICS_TOKEN}" ]; then
+            echo "METRICS_TOKEN is not set as a repository secret" >&2
+            exit 1
+          fi
+          body=$(mktemp)
+          code=$(curl -sS -o "${body}" -w '%{http_code}' \
+            -H "Authorization: Bearer ${METRICS_TOKEN}" \
+            "${BASE_URL}/api/metrics")
+          if [ "${code}" != "200" ]; then
+            echo "metrics answered ${code}:" >&2
+            cat "${body}" >&2
+            exit 1
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const m = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            console.log(JSON.stringify(m));
+            if (!m.subscribers || m.subscribers.confirmed === 0) {
+              console.log("notice: no confirmed subscribers, so there is nothing to send yet");
+              process.exit(0);
+            }
+            if (!m.digest.lastSentAt) {
+              throw new Error("confirmed subscribers exist but no digest has ever been sent");
+            }
+            const ageHours = (Date.now() - Date.parse(m.digest.lastSentAt)) / 3600000;
+            if (ageHours > 26) throw new Error(`the last successful send was ${ageHours.toFixed(1)}h ago`);
+          ' "${body}"
+
+      - name: The scheduler still runs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          run=$(gh run list --workflow=digest.yml --branch=main --limit 1 \
+            --json conclusion,createdAt,status | node -e '
+            let text = "";
+            process.stdin.on("data", (d) => { text += d; });
+            process.stdin.on("end", () => {
+              const runs = JSON.parse(text || "[]");
+              const r = runs[0];
+              if (!r) { console.log("none"); process.exit(0); }
+              const ageHours = (Date.now() - Date.parse(r.createdAt)) / 3600000;
+              if (r.conclusion !== "success" || ageHours > 3) {
+                console.error(`last digest run: ${r.status}/${r.conclusion} ${ageHours.toFixed(1)}h ago`);
+                process.exit(1);
+              }
+              console.log(`last digest run: ${r.conclusion} ${ageHours.toFixed(1)}h ago`);
+            });
+          ')
+          echo "${run}"

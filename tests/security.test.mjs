@@ -18,6 +18,7 @@ function fakeD1() {
 
   async function exec(sql, args) {
     if (/^CREATE (UNIQUE )?(TABLE|INDEX)/.test(sql)) return [];
+    if (/^ALTER TABLE/.test(sql)) return [];
 
     if (/^INSERT INTO security_ips/.test(sql)) {
       if (/blocked_until = excluded.blocked_until/.test(sql)) {

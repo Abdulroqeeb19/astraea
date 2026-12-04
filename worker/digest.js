@@ -8,6 +8,7 @@ import { buildMonth } from '../src/astro/forecast.js';
 import { numerology } from '../src/astro/numerology.js';
 import { offsetForLocal, todayIn, isValidZone } from '../src/lib/timezone.js';
 import { digestEmail } from './templates.js';
+import { maskEmail } from './log.js';
 
 const HOUR = 3600000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -118,10 +119,10 @@ export async function runDigest({
       const result = await sendDigest(sub, when, { send: deliver, appUrl });
       await save(sub, { lastSent: result.iso, lastSentAt: new Date().toISOString() });
       report.sent++;
-      log.log(`sent ${result.subject} -> ${sub.email}`);
+      log.log(`sent ${result.subject} -> ${maskEmail(sub.email)}`);
     } catch (err) {
       report.failed++;
-      log.error(`failed ${sub.email}: ${err.message}`);
+      log.error(`failed ${maskEmail(sub.email)}: ${err.message}`);
     }
   }
   return report;

@@ -28,6 +28,7 @@ function fakeD1() {
 
   async function exec(sql, args) {
     if (/^CREATE (UNIQUE )?(TABLE|INDEX)/.test(sql)) return [];
+    if (/^ALTER TABLE/.test(sql)) return [];
     if (/^INSERT INTO bank_transfers/.test(sql)) {
       const [id, user_sub, feature, chart_key, amount, currency, payer_name, transfer_ref, note, created_at] = args;
       if (transfers.some((t) => t.transfer_ref === transfer_ref)) {
@@ -131,10 +132,31 @@ function fakeD1() {
       if (row) row.unsubscribed_at = args[0];
       return [];
     }
+    if (/SET last_sent = \?, last_sent_at = \?/.test(sql)) {
+      const row = find('id', args[2]);
+      if (row) { row.last_sent = args[0]; row.last_sent_at = args[1]; }
+      return [];
+    }
     if (/SET last_sent = \?/.test(sql)) {
       const row = find('id', args[1]);
       if (row) row.last_sent = args[0];
       return [];
+    }
+    if (/AS subscribers/.test(sql)) {
+      return [{
+        subscribers: rows.length,
+        confirmed: rows.filter((r) => r.confirmed_at && !r.unsubscribed_at).length,
+        unsubscribed: rows.filter((r) => r.unsubscribed_at).length,
+        unlocks: unlocks.length,
+        paid_orders: orders.filter((o) => o.status === 'success').length,
+        refunded_orders: orders.filter((o) => o.status === 'refunded').length,
+        pending_transfers: transfers.filter((t) => t.status === 'pending').length,
+        last_sent_at: rows.map((r) => r.last_sent_at).filter(Boolean).sort().pop() || null,
+      }];
+    }
+    if (/MAX\(version\) AS version FROM schema_migrations/.test(sql)) {
+      const max = schemaVersions.length ? Math.max(...schemaVersions) : 0;
+      return [{ version: max }];
     }
     if (/WHERE confirmed_at IS NOT NULL/.test(sql)) {
       const after = String(args[0] ?? '');
@@ -375,6 +397,34 @@ test('the digest sends once a day and can be forced', async () => {
     const second = await call(h.env, '/api/digest', { method: 'POST', headers: auth });
     assert.equal((await second.json()).sent, 0);
     assert.equal(h.sent.length, 2);
+  } finally { h.restore(); }
+});
+
+test('metrics are closed without a token and count rows with one', async () => {
+  const h = harness({ env: { METRICS_TOKEN: 'metrics-secret' } });
+  try {
+    const closed = await call(h.env, '/api/metrics');
+    assert.equal(closed.status, 401);
+
+    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'counted@example.com', profile: PROFILE } });
+    const row = h.db.rows.find((r) => r.email === 'counted@example.com');
+    await call(h.env, `/api/confirm?t=${row.confirm_token}`);
+
+    const res = await call(h.env, '/api/metrics', { headers: { authorization: 'Bearer metrics-secret' } });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.subscribers.total, 1);
+    assert.equal(body.subscribers.confirmed, 1);
+    assert.ok(body.schema.version >= 1);
+    assert.equal(JSON.stringify(body).includes('counted@example.com'), false);
+  } finally { h.restore(); }
+});
+
+test('every api answer carries a request id', async () => {
+  const h = harness();
+  try {
+    const res = await call(h.env, '/api/health');
+    assert.match(res.headers.get('x-request-id'), /^[0-9a-f]{8}$/);
   } finally { h.restore(); }
 });
 

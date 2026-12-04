@@ -47,7 +47,9 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `MAIL_FROM` | `Astraea <daily@astraea.example>` | From address on outgoing mail. |
 | `APP_URL` | request origin | Public origin: every canonical, `og:url`, JSON-LD id, sitemap, robots, feed, `llms.txt`, OpenAPI server, mailed link, and the app shell rewrite. Set it to the domain when the site answers on one, with or without `https://`, apex or www. Without it the request's own host is used, exactly as it arrived. |
 | `DIGEST_HOUR` | `6` | Hour of the subscriber's local day when the digest may go out. |
-| `DIGEST_TOKEN` | _(empty)_ | Bearer secret for `POST /api/digest`. While it is empty that route is closed. |
+| `DIGEST_TOKEN` | _(empty)_ | Bearer secret for `POST /api/digest`. While it is empty that route is closed. The endpoint sends one page per call and answers with `nextCursor`/`done`; `.github/workflows/digest.yml` walks the pages. |
+| `METRICS_TOKEN` | _(empty)_ | Bearer secret for `GET /api/metrics`, the counts the watchdog reads. Without it only the signed-in owner can open that route. |
+| `LOG_LEVEL` | `info` | Minimum level for the structured JSON logs (`debug`, `info`, `warn`, `error`). Every API answer carries an `x-request-id` that matches its log line. |
 | `BACKUP_TOKEN` | _(empty)_ | Bearer secret for `GET /api/backup`, the daily D1 export. While it is empty that route is closed. See [BACKUP.md](BACKUP.md) for the schedule and the restore procedure. |
 | `PAYSTACK_SECRET_KEY` | _(empty)_ | Paystack secret. Without it the paid views offer no checkout. Card, bank transfer and USSD are opened by default; narrow them with `PAYSTACK_CHANNELS`. |
 | `OWNER_SUBS` | _(empty)_ | Comma-separated Freebuff account ids (`sub`) that own every feature and may approve bank transfers. Ownership is by account id only, never by email. |

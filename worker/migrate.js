@@ -37,6 +37,14 @@ export const MIGRATIONS = [
     up: SCHEMA,
     down: ['DROP TABLE IF EXISTS schema_migrations'],
   },
+  {
+    version: 3,
+    name: 'digest_sent_at',
+    /* Backward compatible: the previous release never writes this column, so
+       an old Worker and a new one can share the database during a rollout. */
+    up: ['ALTER TABLE subscribers ADD COLUMN last_sent_at TEXT'],
+    down: [],
+  },
 ];
 
 const applied = new WeakMap();

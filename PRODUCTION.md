@@ -43,8 +43,8 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 | Health checks | /api/health | Done | - | - |
 | Rollbacks | Sites redeploy previous build | Runbook below | P2 | S |
 | Feature flags | dev-unlock only | DEFER (trigger: risky feature launch) | P3 | M |
-| Monitoring/logging | console + /api/health | Add structured logs + metrics | P2 | M |
-| Metrics/alerts/SLIs/SLOs | Missing | Defined below | P1 | S |
+| Monitoring/logging | JSON logs with request ids, masked addresses | Done | P2 | M |
+| Metrics/alerts/SLIs/SLOs | `/api/metrics` (counts only) + hourly `watchdog.yml` | Defined below; watchdog fails the run, GitHub mails the owner | P1 | S |
 | Error budgets | Missing | Policy below | P2 | S |
 | Backups | Daily export + Time Travel | Done | - | - |
 | Tested restore | restore-backup.mjs + docs | Drill quarterly | P2 | S |

@@ -76,7 +76,10 @@ export async function openStore(db) {
       new Date().toISOString(), id,
     ),
 
-    markSent: (id, iso) => run('UPDATE subscribers SET last_sent = ? WHERE id = ?', iso, id),
+    markSent: (id, iso, at) => run(
+      'UPDATE subscribers SET last_sent = ?, last_sent_at = ? WHERE id = ?',
+      iso, at || new Date().toISOString(), id,
+    ),
 
     /* Remove a subscriber and everything tied to them (GDPR-style deletion). */
     remove: (id) => run('DELETE FROM subscribers WHERE id = ?', id),

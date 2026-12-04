@@ -27,6 +27,7 @@ import {
 import { factAnswer } from '../src/lib/assistant-facts.js';
 import { skyToday } from './seo/feeds.js';
 import { siteOrigin, siteAt } from './seo/config.js';
+import { createLogger, consoleShim, maskEmail } from './log.js';
 
 const MAX_BODY = 16384;
 const MAX_WEBHOOK = 65536;
@@ -680,15 +681,17 @@ export async function runDigestJob(env, { limit = DIGEST_PAGE, cursor = '', forc
     afterId: cursor,
     limit: Math.max(1, Math.min(DIGEST_MAX_PAGE, Math.floor(Number(limit) || DIGEST_PAGE))),
   });
+  const log = createLogger(env, { job: 'digest' });
   const report = await runDigest({
     force,
     subscribers: page.subscribers,
-    save: (sub, patch) => store.markSent(sub.id, patch.lastSent),
+    save: (sub, patch) => store.markSent(sub.id, patch.lastSent, patch.lastSentAt),
     send: (message) => sendMail(env, message),
     appUrl: origin || 'https://localhost',
     digestHour: Number(env.DIGEST_HOUR || 6),
-    log: console,
+    log: consoleShim(log),
   });
+  log.info('digest.page', { ...report, scanned: page.subscribers.length, done: page.done });
   return {
     ok: true,
     ...report,
@@ -722,15 +725,17 @@ async function digest(request, env, url) {
     return json({ ok: true, sent: 0, skipped: 0, failed: 0, preview: { subject: mail.subject, text: mail.text } });
   }
 
+  const log = createLogger(env, { job: 'digest' });
   const report = await runDigest({
     force: url.searchParams.get('force') === '1',
     subscribers: page.subscribers,
-    save: (sub, patch) => store.markSent(sub.id, patch.lastSent),
+    save: (sub, patch) => store.markSent(sub.id, patch.lastSent, patch.lastSentAt),
     send: (message) => sendMail(env, message),
     appUrl: siteOrigin(env, url),
     digestHour: Number(env.DIGEST_HOUR || 6),
-    log: console,
+    log: consoleShim(log),
   });
+  log.info('digest.page', { ...report, scanned: page.subscribers.length, done: page.done });
   return json({
     ok: true,
     ...report,
@@ -740,11 +745,61 @@ async function digest(request, env, url) {
   });
 }
 
+/* ------------------------------------------------------------------ */
+/* operational numbers                                                 */
+/* ------------------------------------------------------------------ */
+/**
+ * Counts, never rows: enough to answer "is the digest flowing, is money
+ * landing, is the queue moving?" without exposing a single address. Readable
+ * with METRICS_TOKEN (for the watchdog) or by the signed-in owner.
+ */
+async function metrics(request, env, ctx) {
+  const secret = env.METRICS_TOKEN || '';
+  const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const owner = isOwner(env, await ctx.user());
+  if (!owner && !(secret && sameSecret(given, secret))) {
+    return json({ ok: false, error: 'Not authorised.' }, 401);
+  }
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+
+  const row = await env.DB.prepare(
+    `SELECT
+       (SELECT COUNT(*) FROM subscribers) AS subscribers,
+       (SELECT COUNT(*) FROM subscribers WHERE confirmed_at IS NOT NULL AND unsubscribed_at IS NULL) AS confirmed,
+       (SELECT COUNT(*) FROM subscribers WHERE unsubscribed_at IS NOT NULL) AS unsubscribed,
+       (SELECT COUNT(*) FROM chart_unlocks) AS unlocks,
+       (SELECT COUNT(*) FROM paystack_orders WHERE status = 'success') AS paid_orders,
+       (SELECT COUNT(*) FROM paystack_orders WHERE status = 'refunded') AS refunded_orders,
+       (SELECT COUNT(*) FROM bank_transfers WHERE status = 'pending') AS pending_transfers,
+       (SELECT MAX(last_sent_at) FROM subscribers) AS last_sent_at`,
+  ).first();
+  const schema = await env.DB.prepare('SELECT MAX(version) AS version FROM schema_migrations').first();
+
+  return json({
+    ok: true,
+    now: new Date().toISOString(),
+    schema: { version: Number(schema?.version) || 0 },
+    subscribers: {
+      total: Number(row?.subscribers) || 0,
+      confirmed: Number(row?.confirmed) || 0,
+      unsubscribed: Number(row?.unsubscribed) || 0,
+    },
+    unlocks: Number(row?.unlocks) || 0,
+    orders: {
+      paid: Number(row?.paid_orders) || 0,
+      refunded: Number(row?.refunded_orders) || 0,
+    },
+    transfers: { pending: Number(row?.pending_transfers) || 0 },
+    digest: { lastSentAt: row?.last_sent_at || null },
+  });
+}
+
 async function routeApi(request, env, url, ctx = {}) {
   const path = url.pathname;
   const context = {
     user: ctx.user || (async () => null),
     sameOrigin: ctx.sameOrigin || (() => false),
+    log: ctx.log || createLogger(env, { route: path }),
   };
   try {
     if (path === '/api/health') {
@@ -778,6 +833,10 @@ async function routeApi(request, env, url, ctx = {}) {
     if (path === '/api/backup') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
       return await backupRoute(request, env);
+    }
+    if (path === '/api/metrics') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
+      return await metrics(request, env, context);
     }
     if (path === '/api/entitlements') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
@@ -848,7 +907,7 @@ async function routeApi(request, env, url, ctx = {}) {
     }
     return json({ ok: false, error: 'Unknown endpoint.' }, 404);
   } catch (err) {
-    console.error('request failed', path, err.message);
+    context.log.error('api.error', { error: err.name, message: err.message });
     return json({ ok: false, error: 'Server error.' }, 500);
   }
 }
@@ -860,6 +919,9 @@ async function routeApi(request, env, url, ctx = {}) {
 export async function handleApi(request, env, url, ctx = {}) {
   const path = url.pathname;
   const ip = clientIp(request);
+  const requestId = crypto.randomUUID().slice(0, 8);
+  const log = createLogger(env, { requestId, route: path, method: request.method });
+  const started = Date.now();
   try {
     const declared = Number(request.headers.get('content-length') || 0);
     if (path !== '/api/paystack/webhook' && declared > MAX_BODY) {
@@ -891,14 +953,17 @@ export async function handleApi(request, env, url, ctx = {}) {
       }
     }
 
-    const response = await routeApi(request, env, url, ctx);
+    const response = await routeApi(request, env, url, { ...ctx, log, requestId });
     const weight = STRIKE_WEIGHT[response.status] || 0;
     if (env.DB && ip && weight) {
       await strikeIp(env.DB, ip, { reason: `${path} answered ${response.status}`, weight });
     }
-    return response;
+    log.info('api.request', { status: response.status, ms: Date.now() - started });
+    const headers = new Headers(response.headers);
+    headers.set('x-request-id', requestId);
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   } catch (err) {
-    console.error('request failed', path, err.message);
-    return json({ ok: false, error: 'Server error.' }, 500);
+    log.error('api.error', { error: err.name, message: err.message, ms: Date.now() - started });
+    return json({ ok: false, error: 'Server error.' }, 500, { 'x-request-id': requestId });
   }
 }
