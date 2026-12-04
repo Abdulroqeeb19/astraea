@@ -43,6 +43,8 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 | Health checks | /api/health | Done | - | - |
 | Rollbacks | Sites redeploy previous build | Runbook below | P2 | S |
 | Feature flags | dev-unlock only | DEFER (trigger: risky feature launch) | P3 | M |
+| Payment reconciliation | `/api/owner/reconcile` + weekly workflow | Done (repairs missed webhooks and missed refunds) | P1 | S |
+| Entitlement check | Server-side `/api/entitlements/has` + price-consistency test | Done; premium views still compute client-side (documented below) | P2 | S |
 | Monitoring/logging | JSON logs with request ids, masked addresses | Done | P2 | M |
 | Metrics/alerts/SLIs/SLOs | `/api/metrics` (counts only) + hourly `watchdog.yml` | Defined below; watchdog fails the run, GitHub mails the owner | P1 | S |
 | Error budgets | Missing | Policy below | P2 | S |

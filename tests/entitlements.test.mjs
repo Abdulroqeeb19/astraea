@@ -10,6 +10,7 @@ import { paystackSignature, validWebhook } from '../worker/paystack.js';
 import { bankDetails, cleanPayerName, cleanTransferRef } from '../worker/transfers.js';
 import { claimEmail } from '../worker/templates.js';
 import { chartKey, validChartKey } from '../src/lib/chart-key.js';
+import { readFileSync } from 'node:fs';
 
 const PROFILE = { date: '1990-06-15', time: '14:32', lat: 40.7128, lon: -74.006, houseSystem: 'placidus' };
 
@@ -41,6 +42,29 @@ test('prices render as whole naira', () => {
   assert.equal(formatPrice(650000), 'NGN 6,500');
   assert.equal(formatPrice(800000), 'NGN 8,000');
   assert.equal(formatPrice(600000), 'NGN 6,000');
+});
+
+test('public copy never hardcodes a price the checkout could disagree with', () => {
+  const pages = readFileSync(new URL('../worker/seo/pages.js', import.meta.url), 'utf8');
+  for (const feature of Object.values(FEATURES)) {
+    const label = formatPrice(feature.amount);
+    assert.equal(
+      pages.includes(label),
+      false,
+      `${feature.key} prints ${label} as literal text instead of reading pricing.js`,
+    );
+  }
+  /* Every surface that prints an amount reads it from pricing.js, so a price
+     change cannot leave stale copy behind. */
+  const surfaces = ['../src/main.js', '../src/ui/dashboard.js', '../src/ui/risk.js'];
+  for (const path of surfaces) {
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+    for (const feature of Object.values(FEATURES)) {
+      assert.equal(source.includes(formatPrice(feature.amount)), false, `${path} hardcodes a price`);
+    }
+  }
+  const dashboard = readFileSync(new URL('../src/ui/dashboard.js', import.meta.url), 'utf8');
+  assert.match(dashboard, /from '\.\.\/lib\/pricing\.js'/);
 });
 
 test('the owner is matched by exact sub, never by prefix or email', () => {

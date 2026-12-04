@@ -84,6 +84,18 @@ function fakeD1() {
       if (row) row.status = 'refunded';
       return [];
     }
+    if (/LEFT JOIN chart_unlocks u ON u\.reference = o\.reference/.test(sql)) {
+      const limit = Number(args[0]) || 100;
+      return orders
+        .filter((o) => o.status === 'success' && o.chart_key && !unlocks.some((u) => u.reference === o.reference))
+        .slice(0, limit);
+    }
+    if (/JOIN chart_unlocks u ON u\.reference = o\.reference[\s\S]*status = 'refunded'/.test(sql)) {
+      const limit = Number(args[0]) || 100;
+      return orders
+        .filter((o) => o.status === 'refunded' && unlocks.some((u) => u.reference === o.reference))
+        .slice(0, limit);
+    }
     if (/^SELECT reference, user_sub, feature, chart_key, amount, currency, status, created_at FROM paystack_orders/.test(sql)) {
       return [...orders].reverse().slice(0, Number(args[0]) || 25);
     }
@@ -464,6 +476,65 @@ test('the dry digest renders mail without sending it', async () => {
     assert.equal(body.preview.subject.length > 0, true);
     assert.match(body.preview.text, /ASTRAEA/);
     assert.equal(h.sent.length, 1);
+  } finally { h.restore(); }
+});
+
+test('reconciliation repairs a paid order that lost its unlock', async () => {
+  const h = harness({ env: { ADMIN_TOKEN: 'admin-secret', OWNER_SUBS: 'owner-1' } });
+  const key = chartKey(PROFILE);
+  h.db.orders.push({
+    reference: 'REF-LOST', user_sub: 'user-1', feature: 'risk', chart_key: key,
+    amount: 600000, currency: 'NGN', status: 'success', created_at: '2026-12-01T10:00:00.000Z',
+  });
+  h.db.orders.push({
+    reference: 'REF-REFUNDED', user_sub: 'user-1', feature: 'analysis', chart_key: key,
+    amount: 650000, currency: 'NGN', status: 'refunded', created_at: '2026-11-01T10:00:00.000Z',
+  });
+  h.db.unlocks.push({ user_sub: 'user-1', feature: 'analysis', chart_key: key, reference: 'REF-REFUNDED' });
+
+  try {
+    const closed = await call(h.env, '/api/owner/reconcile', { method: 'POST' });
+    assert.equal(closed.status, 401);
+
+    const auth = { authorization: 'Bearer admin-secret' };
+    const report = await (await call(h.env, '/api/owner/reconcile', { method: 'POST', headers: auth })).json();
+    assert.equal(report.missing.length, 1);
+    assert.equal(report.stale.length, 1);
+    assert.equal(report.granted, 1);
+    assert.equal(report.revoked, 1);
+    assert.ok(h.db.unlocks.some((u) => u.feature === 'risk' && u.reference === 'REF-LOST'));
+    assert.equal(h.db.unlocks.some((u) => u.reference === 'REF-REFUNDED'), false);
+
+    const again = await (await call(h.env, '/api/owner/reconcile', { method: 'POST', headers: auth })).json();
+    assert.equal(again.missing.length, 0);
+    assert.equal(again.stale.length, 0);
+  } finally { h.restore(); }
+});
+
+test('the server answers whether an account owns a chart', async () => {
+  const h = harness({ env: { OWNER_SUBS: 'owner-1' } });
+  const key = chartKey(PROFILE);
+  try {
+    const anon = await call(h.env, `/api/entitlements/has?feature=risk&chartKey=${key}`);
+    assert.equal(anon.status, 401);
+
+    const owned = await call(
+      h.env,
+      `/api/entitlements/has?feature=risk&chartKey=${key}`,
+      { ctx: signedIn('buyer-1') },
+    );
+    assert.equal((await owned.json()).owned, false);
+
+    h.db.unlocks.push({ user_sub: 'buyer-1', feature: 'risk', chart_key: key, reference: 'REF-1' });
+    const after = await call(
+      h.env,
+      `/api/entitlements/has?feature=risk&chartKey=${key}`,
+      { ctx: signedIn('buyer-1') },
+    );
+    assert.equal((await after.json()).owned, true);
+
+    const bad = await call(h.env, '/api/entitlements/has?feature=nope&chartKey=nope', { ctx: signedIn('buyer-1') });
+    assert.equal(bad.status, 400);
   } finally { h.restore(); }
 });
 

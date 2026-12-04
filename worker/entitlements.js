@@ -109,5 +109,33 @@ export async function openEntitlements(db) {
 
     /* Remove every unlock for a user (data deletion). Orders are kept for audit. */
     revokeAll: (sub) => run('DELETE FROM chart_unlocks WHERE user_sub = ?', sub),
+
+    /** Paid orders whose unlock is missing: a webhook that never arrived. */
+    paidWithoutUnlock: async (limit = 100) => {
+      const n = Math.max(1, Math.min(500, Number(limit) || 100));
+      const { results } = await all(
+        `SELECT o.reference, o.user_sub, o.feature, o.chart_key, o.amount, o.currency, o.created_at
+         FROM paystack_orders o
+         LEFT JOIN chart_unlocks u ON u.reference = o.reference
+         WHERE o.status = 'success' AND o.chart_key IS NOT NULL AND u.reference IS NULL
+         ORDER BY o.created_at LIMIT ?`,
+        n,
+      );
+      return results || [];
+    },
+
+    /** Fully refunded orders that still hold an unlock: a refund we never saw. */
+    refundedStillUnlocked: async (limit = 100) => {
+      const n = Math.max(1, Math.min(500, Number(limit) || 100));
+      const { results } = await all(
+        `SELECT o.reference, o.user_sub, o.feature, o.chart_key
+         FROM paystack_orders o
+         JOIN chart_unlocks u ON u.reference = o.reference
+         WHERE o.status = 'refunded'
+         LIMIT ?`,
+        n,
+      );
+      return results || [];
+    },
   };
 }

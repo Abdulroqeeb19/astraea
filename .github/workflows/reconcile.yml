@@ -1,0 +1,45 @@
+name: Payment reconciliation
+
+# Compares the payment ledger with the orders and repairs the drift: an order
+# that is paid but has no unlock (a webhook that never arrived) and a refunded
+# order that still holds one (a refund event that was missed). Reports are kept
+# in the job log; the endpoint is idempotent, so a second run changes nothing.
+
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Reconcile
+        env:
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+        run: |
+          set -euo pipefail
+          if [ -z "${ADMIN_TOKEN}" ]; then
+            echo "ADMIN_TOKEN is not set as a repository secret" >&2
+            exit 1
+          fi
+          body=$(mktemp)
+          code=$(curl -sS -o "${body}" -w '%{http_code}' -X POST "${BASE_URL}/api/owner/reconcile" \
+            -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+            -H 'Content-Type: application/json')
+          cat "${body}"
+          if [ "${code}" != "200" ]; then
+            echo "reconcile answered ${code}" >&2
+            exit 1
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            if (r.missing.length || r.stale.length) {
+              console.log(`repaired ${r.granted} missing unlock(s) and ${r.revoked} stale unlock(s)`);
+            } else {
+              console.log("ledger and orders agree");
+            }
+          ' "${body}"

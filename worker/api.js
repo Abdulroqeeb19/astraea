@@ -794,6 +794,76 @@ async function metrics(request, env, ctx) {
   });
 }
 
+/* ------------------------------------------------------------------ */
+/* payment reconciliation                                             */
+/* ------------------------------------------------------------------ */
+/**
+ * A webhook can be missed or delivered out of order, and an order that is paid
+ * but has no unlock is a customer who paid and stayed locked. This compares the
+ * ledger with the orders, reports the drift, and with ?apply=1 repairs it using
+ * the same grant the webhook would have used.
+ */
+async function reconcile(request, env, ctx) {
+  const token = String(env.ADMIN_TOKEN || '');
+  const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const byToken = token && sameSecret(given, token);
+  const owner = isOwner(env, await ctx.user());
+  if (!byToken && !(owner && ctx.sameOrigin(request))) {
+    return json({ ok: false, error: 'Owner only.' }, owner ? 403 : 401);
+  }
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+
+  const store = await openEntitlements(env.DB);
+  const missing = await store.paidWithoutUnlock(200);
+  const stale = await store.refundedStillUnlocked(200);
+  let apply = true;
+  try {
+    const flag = new URL(request.url).searchParams.get('apply');
+    apply = flag === null ? true : ['1', 'true', 'yes'].includes(flag.toLowerCase());
+  } catch { apply = true; }
+
+  let granted = 0;
+  let revoked = 0;
+  if (apply) {
+    for (const row of missing) {
+      if (!FEATURES[row.feature] || !validChartKey(row.chart_key || '')) continue;
+      await store.grant(row.user_sub, row.feature, row.chart_key, {
+        reference: row.reference, amount: row.amount, currency: row.currency || 'NGN',
+      });
+      granted += 1;
+    }
+    for (const row of stale) {
+      await store.revoke(row.reference);
+      revoked += 1;
+    }
+  }
+
+  const log = ctx.log || createLogger(env, { job: 'reconcile' });
+  log.info('payments.reconcile', { missing: missing.length, stale: stale.length, apply, granted, revoked });
+  return json({
+    ok: true,
+    apply,
+    missing: missing.map((r) => ({ reference: r.reference, feature: r.feature, chartKey: r.chart_key, createdAt: r.created_at })),
+    stale: stale.map((r) => ({ reference: r.reference, feature: r.feature })),
+    granted,
+    revoked,
+  });
+}
+
+/** The server's own answer to "does this account own this chart?" */
+async function ownsFeature(request, env, ctx, url) {
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  const feature = String(url.searchParams.get('feature') || '');
+  const chartKey = String(url.searchParams.get('chartKey') || '');
+  if (!FEATURES[feature]) return json({ ok: false, error: 'Unknown feature.' }, 400);
+  if (!validChartKey(chartKey)) return json({ ok: false, error: 'Cast a chart first.' }, 400);
+  if (isOwner(env, user)) return json({ ok: true, owned: true, owner: true });
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  const owned = await (await openEntitlements(env.DB)).has(user.sub, feature, chartKey);
+  return json({ ok: true, owned });
+}
+
 async function routeApi(request, env, url, ctx = {}) {
   const path = url.pathname;
   const context = {
@@ -841,6 +911,14 @@ async function routeApi(request, env, url, ctx = {}) {
     if (path === '/api/entitlements') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
       return await entitlementState(request, env, context);
+    }
+    if (path === '/api/entitlements/has') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
+      return await ownsFeature(request, env, context, url);
+    }
+    if (path === '/api/owner/reconcile') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await reconcile(request, env, context);
     }
     if (path === '/api/me/export') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
