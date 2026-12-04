@@ -10,9 +10,25 @@ CREATE TABLE IF NOT EXISTS subscribers (
   created_at TEXT NOT NULL,
   confirmed_at TEXT,
   unsubscribed_at TEXT,
-  last_sent TEXT
+  last_sent TEXT,
+  last_sent_at TEXT,
+  last_failed_at TEXT,
+  last_error TEXT
 );
 CREATE INDEX IF NOT EXISTS subscribers_confirm ON subscribers (confirm_token);
+
+-- Which migrations have run. Created by worker/migrate.js on first use; a
+-- restore or a hand-applied schema needs it too, or the runner replays old work.
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  applied_at TEXT NOT NULL
+);
+INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES
+  (1, 'initial', '2026-01-01T00:00:00.000Z'),
+  (2, 'schema_version_tracking', '2026-01-01T00:00:00.000Z'),
+  (3, 'digest_sent_at', '2026-01-01T00:00:00.000Z'),
+  (4, 'digest_failure_state', '2026-01-01T00:00:00.000Z');
 
 -- One row per paid unlock, keyed to the signed-in Freebuff user (sub).
 CREATE TABLE IF NOT EXISTS chart_unlocks (

@@ -51,7 +51,7 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 | Metrics/alerts/SLIs/SLOs | `/api/metrics` (counts only) + hourly `watchdog.yml` | Defined below; watchdog fails the run, GitHub mails the owner | P1 | S |
 | Error budgets | Missing | Policy below | P2 | S |
 | Backups | Daily export + Time Travel | Done | - | - |
-| Tested restore | restore-backup.mjs + docs | Drill quarterly | P2 | S |
+| Tested restore | Drill run 2026-12-04: synthetic export → `restore-backup.mjs` → schema applied in SQLite → row counts and schema_migrations verified. It found `schema.sql` missing three columns, now fixed and guarded by a test. A real production export still needs `BACKUP_TOKEN`; repeat quarterly. | Done (synthetic) | P2 | S |
 | p99/tail latency | Not measured | Add load test | P2 | M |
 | Core Web Vitals | Not measured | Add Lighthouse in CI | P3 | M |
 | Cost optimization | Free tiers | Review monthly | P3 | S |
