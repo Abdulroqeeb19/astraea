@@ -8,3 +8,6 @@ freebuff-sites-build/
 artifacts/
 .freebuff-browser-*
 /freebuff-sites-build/
+
+# payment credentials never belong in the repository
+.paystack-secret-key
