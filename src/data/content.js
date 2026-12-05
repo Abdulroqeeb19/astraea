@@ -8,7 +8,7 @@ export const SIGNS = [
   {
     name: 'Aries', glyph: '♈', element: 'fire', modality: 'cardinal',
     keyword: 'momentum',
-    essence: 'the part of you that moves before it is sure, and is right often enough to keep trusting the impulse',
+    essence: 'the part of you that moves before it is sure, and is right often enough to trust the impulse',
     moonMood: 'impatient, direct, and quick to forget a slight once it has been answered',
     do: ['Start the thing you have been circling', 'Say the first sentence out loud', 'Move your body before you think'],
     dont: ['Mistake speed for direction', 'Pick a fight to feel alive'],
@@ -16,7 +16,7 @@ export const SIGNS = [
   {
     name: 'Taurus', glyph: '♉', element: 'earth', modality: 'fixed',
     keyword: 'steadiness',
-    essence: 'the appetite that knows what it likes and the patience to keep it, which is its own kind of intelligence',
+    essence: 'the appetite that knows what it likes and the patience to keep it',
     moonMood: 'slow, sensual, and unwilling to be hurried out of a good mood',
     do: ['Finish what is already half-built', 'Eat, walk, touch something real', 'Hold your price'],
     dont: ['Call stubbornness principle', 'Stay in a comfortable rut out of fear'],
@@ -24,7 +24,7 @@ export const SIGNS = [
   {
     name: 'Gemini', glyph: '♊', element: 'air', modality: 'mutable',
     keyword: 'curiosity',
-    essence: 'the mind that tries everything on for size and finds the truest thing in the comparing',
+    essence: 'the mind that tries everything on and finds the truest thing in the comparing',
     moonMood: 'restless, talkative, and calmed by information rather than reassurance',
     do: ['Ask the question you have been swallowing', 'Write it down, send the message', 'Learn one small new thing'],
     dont: ['Confuse motion with progress', 'Say yes to everything at once'],
@@ -40,7 +40,7 @@ export const SIGNS = [
   {
     name: 'Leo', glyph: '♌', element: 'fire', modality: 'fixed',
     keyword: 'presence',
-    essence: 'the part of you that is warmest when it is witnessed, and generous once it stops auditioning',
+    essence: 'the part of you that is warmest when witnessed, and generous once it stops auditioning',
     moonMood: 'expansive, proud, and easily hurt by being taken for granted',
     do: ['Show the work to people who will look', 'Give praise as freely as you want it', 'Take up the space you already occupy'],
     dont: ['Perform for an audience that is not watching', 'Mistake attention for love'],
@@ -48,7 +48,7 @@ export const SIGNS = [
   {
     name: 'Virgo', glyph: '♍', element: 'earth', modality: 'mutable',
     keyword: 'craft',
-    essence: 'the attention that improves things quietly, one small correction at a time',
+    essence: 'the attention that improves things quietly, one correction at a time',
     moonMood: 'practical, exacting, and soothed by order in a visible place',
     do: ['Fix the small thing you keep noticing', 'Make the list and do the first item', 'Clean one surface completely'],
     dont: ['Let perfect stand in for finished', 'Turn anxiety into criticism of others'],
@@ -56,7 +56,7 @@ export const SIGNS = [
   {
     name: 'Libra', glyph: '♎', element: 'air', modality: 'cardinal',
     keyword: 'balance',
-    essence: 'the sense that decides by weighing, and is happiest when the table is fair on both sides',
+    essence: 'the sense that decides by weighing, and is happiest when the table is fair',
     moonMood: 'social, diplomatic, and uneasy when a room is out of tune',
     do: ['Have the honest conversation kindly', 'Make the choice you have been postponing', 'Ask what the other person actually wants'],
     dont: ['Trade your position for peace', 'Decide by poll'],
@@ -64,7 +64,7 @@ export const SIGNS = [
   {
     name: 'Scorpio', glyph: '♏', element: 'water', modality: 'fixed',
     keyword: 'depth',
-    essence: 'the part of you that will not settle for the surface version and can bear what it finds underneath',
+    essence: 'the part of you that will not settle for the surface version',
     moonMood: 'private, intense, and relieved when someone can hold the whole truth',
     do: ['Go to the root of the thing', 'Say the unspoken part', 'Protect your focus like a resource'],
     dont: ['Test people instead of trusting them', 'Hold a grudge as proof of loyalty'],
@@ -72,7 +72,7 @@ export const SIGNS = [
   {
     name: 'Sagittarius', glyph: '♐', element: 'fire', modality: 'mutable',
     keyword: 'horizon',
-    essence: 'the reach toward a wider map, and the faith that the map will make sense on the way',
+    essence: 'the reach toward a wider map, and the faith that it will make sense on the way',
     moonMood: 'restless, optimistic, and allergic to being boxed in',
     do: ['Take the trip, or plan it properly', 'Teach what you already know', 'Say the larger yes'],
     dont: ['Promise beyond your capacity', 'Use honesty as a blunt object'],
@@ -80,7 +80,7 @@ export const SIGNS = [
   {
     name: 'Capricorn', glyph: '♑', element: 'earth', modality: 'cardinal',
     keyword: 'structure',
-    essence: 'the long view that builds something real and refuses to be flattered out of the schedule',
+    essence: 'the long view that builds something real and refuses to be flattered off schedule',
     moonMood: 'reserved, responsible, and soft only behind a closed door',
     do: ['Do the boring part first', 'Ask for the title and the terms', 'Reduce the plan to one next step'],
     dont: ['Confuse exhaustion with virtue', 'Measure yourself only by output'],
@@ -96,7 +96,7 @@ export const SIGNS = [
   {
     name: 'Pisces', glyph: '♓', element: 'water', modality: 'mutable',
     keyword: 'permeability',
-    essence: 'the empathy that blurs the border between your feeling and the room, and the imagination that comes with it',
+    essence: 'the empathy that blurs the border between your feeling and the room',
     moonMood: 'dreamy, absorbing, and in need of a quiet shore',
     do: ['Make something without judging it yet', 'Rest before you decide', 'Let the feeling pass through instead of around'],
     dont: ['Rescue someone to avoid yourself', 'Disappear instead of declining'],
