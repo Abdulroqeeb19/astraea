@@ -16,7 +16,7 @@ import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/prici
 import { validChartKey } from '../src/lib/chart-key.js';
 import { isOwner, openEntitlements } from './entitlements.js';
 import { backupDump, validBackupToken } from './backup.js';
-import { initializePayment, verifyPayment, refundPayment, validWebhook } from './paystack.js';
+import { checkKey, initializePayment, verifyPayment, refundPayment, validWebhook } from './paystack.js';
 import { bankDetails, cleanNote, cleanPayerName, cleanTransferRef, openTransfers } from './transfers.js';
 import {
   askAssistant, assistantDailyLimit, budgetDay, cleanQuestion, refundBudgetToken, takeBudgetToken,
@@ -890,6 +890,28 @@ async function reconcile(request, env, ctx) {
   });
 }
 
+/**
+ * The owner's proof that the key in production is the key Paystack accepts.
+ * `/api/health` only says `PAYSTACK_SECRET_KEY` is set; this asks Paystack, so a
+ * revoked or mistyped key shows up here instead of at a customer's checkout.
+ * Read-only: one transaction list, no charge and no refund.
+ */
+async function paystackKey(request, env, ctx) {
+  const user = await ctx.user();
+  if (!isOwner(env, user)) return json({ ok: false, error: 'Owner only.' }, user ? 403 : 401);
+  if (!env.PAYSTACK_SECRET_KEY) {
+    return json({ ok: false, error: 'PAYSTACK_SECRET_KEY is not set, so payments are off.' }, 503);
+  }
+  try {
+    const proof = await checkKey(env);
+    (ctx.log || createLogger(env, { job: 'paystack-key' })).info('payments.key', { accepted: true });
+    return json({ ok: true, key: 'accepted', transactions: proof.transactions });
+  } catch (err) {
+    (ctx.log || createLogger(env, { job: 'paystack-key' })).error('payments.key', { accepted: false, message: err.message });
+    return json({ ok: false, key: 'rejected', error: err.message }, 502);
+  }
+}
+
 /** Weekly housekeeping: drop unconfirmed signups nobody ever confirmed. */
 async function maintenance(request, env, ctx) {
   const token = String(env.ADMIN_TOKEN || '');
@@ -976,6 +998,7 @@ async function routeApi(request, env, url, ctx = {}) {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await reconcile(request, env, context);
     }
+    if (path === '/api/owner/paystack') return await paystackKey(request, env, context);
     if (path === '/api/owner/maintenance') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await maintenance(request, env, context);

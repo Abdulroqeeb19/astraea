@@ -645,6 +645,40 @@ test('reconciliation repairs a paid order that lost its unlock', async () => {
   } finally { h.restore(); }
 });
 
+test('the owner can prove the Paystack key is accepted, and only the owner', async () => {
+  const h = harness({ env: { OWNER_SUBS: 'owner-1', PAYSTACK_SECRET_KEY: 'sk_test_owner_probe' } });
+  const seen = [];
+  try {
+    const anon = await call(h.env, '/api/owner/paystack', { ip: uniqIp() });
+    assert.equal(anon.status, 401);
+
+    const stranger = await call(h.env, '/api/owner/paystack', { ctx: signedIn('user-1'), ip: uniqIp() });
+    assert.equal(stranger.status, 403);
+
+    const unset = await call({ ...h.env, PAYSTACK_SECRET_KEY: '' }, '/api/owner/paystack', { ctx: signedIn('owner-1') });
+    assert.equal(unset.status, 503);
+    assert.match((await unset.json()).error, /PAYSTACK_SECRET_KEY/);
+
+    global.fetch = async (url, init) => {
+      seen.push({ url: String(url), auth: init.headers.Authorization });
+      return { ok: true, status: 200, json: async () => ({ status: true, data: [{ reference: 'ASTRAEA-risk-1' }] }) };
+    };
+    const accepted = await call(h.env, '/api/owner/paystack', { ctx: signedIn('owner-1') });
+    assert.equal(accepted.status, 200);
+    assert.deepEqual(await accepted.json(), { ok: true, key: 'accepted', transactions: 1 });
+    assert.equal(seen[0].url, 'https://api.paystack.co/transaction?perPage=1');
+    assert.equal(seen[0].auth, 'Bearer sk_test_owner_probe');
+
+    global.fetch = async () => ({ ok: false, status: 401, json: async () => ({ status: false, message: 'Invalid key' }) });
+    const rejected = await call(h.env, '/api/owner/paystack', { ctx: signedIn('owner-1') });
+    assert.equal(rejected.status, 502);
+    const body = await rejected.json();
+    assert.equal(body.ok, false);
+    assert.equal(body.key, 'rejected');
+    assert.match(body.error, /Invalid key/);
+  } finally { h.restore(); }
+});
+
 test('the server answers whether an account owns a chart', async () => {
   const h = harness({ env: { OWNER_SUBS: 'owner-1' } });
   const key = chartKey(PROFILE);

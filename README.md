@@ -155,6 +155,7 @@ curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKE
 | `GET /api/openapi.json` | OpenAPI 3.1 description of the public routes. |
 | `GET /astrology` and the pages under `SEO.md` | Server-rendered public pages: hub, natal chart, horoscopes, ephemeris, forecast, numerology, digest, trust pages. |
 | `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/feed.xml` | Generated from `worker/seo/config.js` and the computed sky. |
+| `GET /api/owner/paystack` | Owner only. Asks Paystack for the newest transaction with the configured secret key, so `{"key":"accepted"}` proves the key works and a 502 means it is revoked or wrong. Read-only; `/api/health` cannot tell you this. |
 | `GET /api/security/ips` | Owner only. Lists unexpired IP blocks and the strike policy. |
 | `POST /api/security/ips` | Owner only. `{"action":"block","ip":"...","minutes":...}` or `{"action":"unblock","ip":"..."}`. |
 

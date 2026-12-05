@@ -99,6 +99,17 @@ export async function verifyPayment(env, reference) {
 }
 
 /**
+ * Prove the configured secret key is one Paystack accepts, without moving money.
+ * Paystack has no "who am I" call, so this asks for the newest transaction: an
+ * empty list is still a working key, while a revoked or mistyped key answers 401
+ * and `call` throws before anything is charged.
+ */
+export async function checkKey(env) {
+  const data = await call(env, '/transaction?perPage=1');
+  return { transactions: Array.isArray(data) ? data.length : 0 };
+}
+
+/**
  * Ask Paystack to reverse a charge. No amount means the whole transaction, which
  * is what the owner console uses; a partial amount refunds only that much.
  */

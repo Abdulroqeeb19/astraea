@@ -129,11 +129,36 @@ production working:
 2. Set it in Sites → Secrets for Production, and in the matching GitHub Actions
    secret when a workflow uses it (`DIGEST_TOKEN`, `BACKUP_TOKEN`,
    `METRICS_TOKEN`, `ADMIN_TOKEN`). They must match, or the job fails closed.
-3. Deploy, then verify: `/api/health` still 200, `POST /api/digest?dry=1` with
-   the new token, `GET /api/metrics` with the new token, and for Paystack the
-   webhook dashboard's test event.
+3. Deploy, then prove the new value is accepted, not merely present.
+   - **Paystack.** `/api/health` answering `payments: paystack` proves only that
+     `PAYSTACK_SECRET_KEY` is set: the route reads
+     `env.PAYSTACK_SECRET_KEY ? ... : ...` and never calls Paystack, so a
+     revoked, mistyped or test-mode key reports `paystack` too. The real proof is
+     `GET /api/owner/paystack` while signed in as the owner: it makes one
+     read-only call (`GET /transaction?perPage=1`) with the configured key and
+     answers `{"ok":true,"key":"accepted"}` only when Paystack accepts it, or
+     502 `{"ok":false,"key":"rejected","error":"Invalid key"}` when it does
+     not. Beyond that, a signed webhook is the proof the key can verify money:
+     send Paystack's dashboard test event to `/api/paystack/webhook` and expect
+     200 (that is `x-paystack-signature` checked against this key). A real
+     checkout is the last proof, and it has to be a non-owner account, because
+     the owner bypasses the paywall and an owner purchase proves nothing.
+   - **Other secrets.** `POST /api/digest?dry=1` with the new `DIGEST_TOKEN`,
+     `GET /api/metrics` with the new `METRICS_TOKEN`, `GET /api/backup` with the
+     new `BACKUP_TOKEN`.
 4. Revoke the old value at the provider last, once the new one is proven.
 5. Record the date here. Suspected leak means step 2 first, revoke immediately.
+
+**Paystack's old-key overlap.** Rotation is not instant. When you generate a new
+secret key, Paystack asks how long the current key keeps working and keeps both
+keys valid until that moment ("immediately" is one of the choices). Use a short
+window — 30 minutes is enough to save the key in Sites and deploy — and pick
+"immediately" only when the key is known to be in someone else's hands. The
+Worker only ever holds one secret in `env`, so a webhook signed with the old key
+during the overlap fails verification; Paystack retries failed deliveries and
+signs each retry with the current key, and `/api/owner/reconcile` repairs an
+order whose webhook was lost in the swap. Do not call the rotation finished until
+the overlap has expired and `/api/owner/paystack` still says `accepted`.
 
 Never commit a secret: `.gitignore` blocks `.paystack-secret-key`, and a leaked
 key still has to be rotated even after the file is removed, because history and
