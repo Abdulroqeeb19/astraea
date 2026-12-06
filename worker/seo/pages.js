@@ -382,7 +382,7 @@ function buildHoroscopeIndex() {
     body: `
 <p class="eyebrow">Today</p>
 <h1>Daily horoscope, from computed positions</h1>
-<p class="lede">Positions are computed; the sign readings are written per sign. The twelve differ because one sky falls in a different house for each.</p>
+<p class="lede">Positions are computed; the sign readings are written per sign, for today, the week and the month. The twelve differ because one sky falls in a different house for each.</p>
 <p class="small muted">${CACHING_LINE}</p>
 
 ${keyFacts('The sky right now', [
@@ -533,7 +533,7 @@ ${answer(`The Moon is in ${moonSign.name} today, which is the ${ordinal(moonHous
 <p class="small muted">Venus is in your ${ordinal(venusHouse)} house and Mars in your ${ordinal(marsHouse)}. Jupiter to Pluto change house once a year or less, so read them on the chart page.</p>
 
 <h2>${sign.name} this week</h2>
-<p>The Moon crosses ${weekMoonPath}, which is your ${ordinalList([...new Set(weekHouses)])} houses, so the week has ${new Set(weekHouses).size} moods rather than one. ${copy.focus.charAt(0).toUpperCase() + copy.focus.slice(1)} is the thread to hold while it shifts.</p>
+<p>The Moon crosses ${weekMoonPath}, your ${ordinalList([...new Set(weekHouses)])} houses, so the week has ${new Set(weekHouses).size} moods rather than one. The thread to hold while it shifts: ${copy.focus}.</p>
 <div class="card scroll">
 <table>
   <caption>The next seven days, computed at 12:00 UTC each day.</caption>
@@ -556,7 +556,7 @@ ${month.days.some((d) => d.retro.includes('Mercury'))
 <p class="small muted">A monthly reading for your own chart, with the transits to your natal positions, is on the Calendar tab in the app.</p>
 
 <h2>${sign.name} in one line</h2>
-<p>${esc(sign.essence.charAt(0).toUpperCase() + sign.essence.slice(1))}. Today: ${esc(sign.do[0].toLowerCase())}. The trap is the opposite: ${esc(sign.dont[0].toLowerCase())}.</p>
+<p>${esc(sign.essence.charAt(0).toUpperCase() + sign.essence.slice(1))}. Instruction: ${esc(sign.do[0].toLowerCase())}. The trap is the opposite: ${esc(sign.dont[0].toLowerCase())}.</p>
 
 ${faqBlock(faq, `${sign.name} questions`)}
 
@@ -1132,7 +1132,7 @@ ${answer('Each body is evaluated with astronomy-engine, an open-source implement
 <p>Chiron is propagated from JPL Small-Body Database elements, so it is not held to the planetary tolerance. Lilith is the mean lunar apogee, the nodes are mean, and the Part of Fortune is calculated by sect. Each is labelled on the chart rather than mixed in silently.</p>
 
 <h2>Accuracy, measured</h2>
-<p>Generated from the accuracy run, not typed: measured on ${ACCURACY.generated} with ${esc(ACCURACY.library.name)} ${esc(ACCURACY.library.version)} against ${esc(ACCURACY.reference)}, at commit <code>${esc(ACCURACY.commit)}</code>${ACCURACY.dirty ? ' in a working tree with uncommitted changes' : ''}. The fixture holds ${ACCURACY.instants} instants from 1900 to 2100 and ${ACCURACY.charts} charts covering both hemispheres, the equator, the polar circle, the date line and daylight-saving transitions.</p>
+<p>This table is generated from the accuracy run, not typed: measured on ${ACCURACY.generated} with ${esc(ACCURACY.library.name)} ${esc(ACCURACY.library.version)} against ${esc(ACCURACY.reference)}, at commit <code>${esc(ACCURACY.commit)}</code>${ACCURACY.dirty ? ' in a working tree with uncommitted changes' : ''}. The fixture holds ${ACCURACY.instants} instants from 1900 to 2100 and ${ACCURACY.charts} charts covering both hemispheres, the equator, the polar circle, the date line and daylight-saving transitions.</p>
 <div class="card scroll">
 <table>
   <caption>Measured disagreement, arcseconds of longitude. Max and mean over ${ACCURACY.instants} instants.</caption>
@@ -1144,8 +1144,8 @@ ${answer('Each body is evaluated with astronomy-engine, an open-source implement
 </table>
 </div>
 <p>The tolerances are wider than the measured error on purpose, so a library update does not fail the build while a change in the mathematics does. A failing test is a bug, not a rounding difference. A generated copy lives in <code>src/data/accuracy.js</code> and fails if it drifts from a fresh measurement.</p>
-<p><b>Chiron.</b> Propagated from JPL SBDB osculating elements with a two-body orbit. Against the Swiss Ephemeris it differs by up to ${(ACCURACY.chironNearEpoch.maxArcsec / 3600).toFixed(2)} degrees within ten years of the 2026 epoch, and up to ${(ACCURACY.bodies.find((b) => b.body === 'Chiron').maxArcsec / 3600).toFixed(1)} degrees across 1900 to 2100, because the real orbit is perturbed by Saturn and Uranus. It is shown as a computed point with its own tolerance in the test.</p>
-<p><b>Moon.</b> The fastest body, with a tolerance of ${ACCURACY.bodies.find((b) => b.body === 'Moon').toleranceArcsec} arcseconds; the measured maximum is ${ACCURACY.bodies.find((b) => b.body === 'Moon').maxArcsec.toFixed(1)} arcseconds.</p>
+<p><b>Chiron.</b> It is propagated from JPL SBDB osculating elements with a two-body orbit. Against the Swiss Ephemeris it differs by up to ${(ACCURACY.chironNearEpoch.maxArcsec / 3600).toFixed(2)} degrees within ten years of the 2026 epoch, and up to ${(ACCURACY.bodies.find((b) => b.body === 'Chiron').maxArcsec / 3600).toFixed(1)} degrees across 1900 to 2100, because the real orbit is perturbed by Saturn and Uranus. It is shown as a computed point with its own tolerance in the test.</p>
+<p><b>Moon.</b> It is the fastest body, with a tolerance of ${ACCURACY.bodies.find((b) => b.body === 'Moon').toleranceArcsec} arcseconds; the measured maximum is ${ACCURACY.bodies.find((b) => b.body === 'Moon').maxArcsec.toFixed(1)} arcseconds.</p>
 <p><b>Method and files.</b> The generator is <a href="${site.sameAs[0]}/blob/main/scripts/make-dense-fixture.mjs">scripts/make-dense-fixture.mjs</a>, the report is <a href="${site.sameAs[0]}/blob/main/scripts/accuracy-report.mjs">scripts/accuracy-report.mjs</a>, and the test is <a href="${site.sameAs[0]}/blob/main/tests/ephemeris-dense.test.mjs">tests/ephemeris-dense.test.mjs</a>. The repository is <a href="${site.sameAs[0]}">${site.sameAs[0].replace('https://github.com/', 'github.com/')}</a>.</p>
 
 <h2>Time scales</h2>
@@ -1393,7 +1393,7 @@ ${keyFacts('How the month is built', [
 <p>It is a timing aid, not a forecast of a return. Draws and matches carry the odds they carry, and chance games have a negative expected return over time; no hour changes that. An investment decision also needs the numbers, the terms and your own judgement. Nothing here is financial advice, and the <a href="/terms">terms of use</a> say the same.</p>
 
 <h2>What it costs</h2>
-<p>One-time unlock per chart. The live price is shown before a checkout opens, there is no subscription, and the calendar, sky events and playbook stay free.</p>
+<p>One-time unlock per chart, separate from Best dates. The live price is shown before a checkout opens, there is no subscription, and the calendar, sky events and playbook in the app stay free.</p>
 
 <div class="cta"><a class="btn" href="/">Open Astraea</a><a class="btn ghost" href="/methodology">Read the method</a></div>
 
