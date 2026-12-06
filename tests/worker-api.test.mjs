@@ -21,6 +21,7 @@ const PROFILE = {
 /* A D1 double: it understands the handful of statements the stores issue. */
 function fakeD1() {
   const rows = [];
+  const rateLimits = [];
   const transfers = [];
   const schemaVersions = [];
   const unlocks = [];
@@ -213,11 +214,26 @@ function fakeD1() {
       if (i >= 0) schemaVersions.splice(i, 1);
       return [];
     }
+    if (/^INSERT INTO rate_limits/.test(sql)) {
+      const [key, now, cutoff] = [args[0], args[1], args[2]];
+      let row = rateLimits.find((r) => r.key === key);
+      if (!row) {
+        row = { key, count: 1, window_start: now };
+        rateLimits.push(row);
+      } else if (row.window_start <= cutoff) {
+        row.count = 1;
+        row.window_start = now;
+      } else {
+        row.count += 1;
+      }
+      return [{ count: row.count }];
+    }
     throw new Error(`fake D1 got an unexpected statement: ${sql}`);
   }
 
   const db = {
     rows,
+    rateLimits,
     transfers,
     unlocks,
     orders,
@@ -291,11 +307,11 @@ test('health names the state of each dependency', async () => {
 test('subscribe rejects a bad address and a missing profile', async () => {
   const h = harness();
   try {
-    const bad = await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'nope', profile: PROFILE } });
+    const bad = await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'nope', profile: PROFILE } });
     assert.equal(bad.status, 400);
     assert.match((await bad.json()).error, /email address/);
 
-    const noProfile = await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'a@b.co' } });
+    const noProfile = await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'a@b.co' } });
     assert.equal(noProfile.status, 400);
     assert.match((await noProfile.json()).error, /Cast a chart/);
     assert.equal(h.sent.length, 0);
@@ -305,7 +321,7 @@ test('subscribe rejects a bad address and a missing profile', async () => {
 test('subscribe stores a pending subscriber and mails a confirm link', async () => {
   const h = harness();
   try {
-    const res = await call(h.env, '/api/subscribe', {
+    const res = await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true }, 
       method: 'POST', ip: uniqIp(), body: { email: '  Alex@Example.com ', profile: PROFILE },
     });
     assert.equal(res.status, 200);
@@ -327,7 +343,7 @@ test('a confirmed subscriber is told they are already on the list', async () => 
   const h = harness();
   try {
     const ip = uniqIp();
-    await call(h.env, '/api/subscribe', { method: 'POST', ip, body: { email: 'a@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip, body: { email: 'a@example.com', profile: PROFILE } });
     const token = h.db.rows[0].confirm_token;
 
     const confirmed = await call(h.env, `/api/confirm?t=${token}`);
@@ -335,9 +351,9 @@ test('a confirmed subscriber is told they are already on the list', async () => 
     assert.match(await confirmed.text(), /You are confirmed/);
     assert.ok(h.db.rows[0].confirmed_at);
 
-    const again = await call(h.env, '/api/subscribe', { method: 'POST', ip, body: { email: 'a@example.com', profile: PROFILE } });
-    assert.deepEqual(await again.json(), { ok: true, status: 'already' });
-    assert.equal(h.sent.length, 1);
+        const again = await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true }, method: 'POST', ip, body: { email: 'a@example.com', profile: PROFILE } });
+    assert.deepEqual(await again.json(), { ok: true, status: 'pending' });
+    assert.equal(h.sent.length, 2);
   } finally { h.restore(); }
 });
 
@@ -354,7 +370,7 @@ test('unsubscribe marks the row and stops future mail', async () => {
   const h = harness({ env: { DIGEST_TOKEN: 'secret' } });
   try {
     const ip = uniqIp();
-    await call(h.env, '/api/subscribe', { method: 'POST', ip, body: { email: 'b@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip, body: { email: 'b@example.com', profile: PROFILE } });
     await call(h.env, `/api/confirm?t=${h.db.rows[0].confirm_token}`);
     const token = h.db.rows[0].token;
 
@@ -375,7 +391,7 @@ test('a Resend webhook needs a fresh Svix signature, and a hard bounce stops mai
   const svixSecret = `whsec_${Buffer.alloc(32, 7).toString('base64')}`;
   const h = harness({ env: { RESEND_WEBHOOK_SECRET: svixSecret } });
   try {
-    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'bounce@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'bounce@example.com', profile: PROFILE } });
     const row = h.db.rows.find((r) => r.email === 'bounce@example.com');
     await call(h.env, `/api/confirm?t=${row.confirm_token}`);
 
@@ -409,7 +425,7 @@ test('a transient bounce does not unsubscribe an address', async () => {
   const svixSecret = `whsec_${Buffer.alloc(32, 9).toString('base64')}`;
   const h = harness({ env: { RESEND_WEBHOOK_SECRET: svixSecret } });
   try {
-    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'soft@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'soft@example.com', profile: PROFILE } });
     const row = h.db.rows.find((r) => r.email === 'soft@example.com');
     await call(h.env, `/api/confirm?t=${row.confirm_token}`);
 
@@ -433,7 +449,7 @@ test('a complaint suppresses an address, though Resend names the event email.com
   const svixSecret = `whsec_${Buffer.alloc(32, 5).toString('base64')}`;
   const h = harness({ env: { RESEND_WEBHOOK_SECRET: svixSecret } });
   try {
-    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'spam@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'spam@example.com', profile: PROFILE } });
     const row = h.db.rows.find((r) => r.email === 'spam@example.com');
     await call(h.env, `/api/confirm?t=${row.confirm_token}`);
 
@@ -454,7 +470,7 @@ test('a complaint suppresses an address, though Resend names the event email.com
 test('the webhook is closed without a Svix secret, and DIGEST_TOKEN is not its password', async () => {
   const h = harness({ env: { DIGEST_TOKEN: 'scheduler-secret', RESEND_WEBHOOK_SECRET: 'not-a-svix-secret' } });
   try {
-    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'closed@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'closed@example.com', profile: PROFILE } });
     const row = h.db.rows.find((r) => r.email === 'closed@example.com');
     await call(h.env, `/api/confirm?t=${row.confirm_token}`);
 
@@ -490,7 +506,7 @@ test('the webhook is closed without a Svix secret, and DIGEST_TOKEN is not its p
 test('subscribe is refused when the deployment cannot send mail', async () => {
   const h = harness({ env: { RESEND_API_KEY: '' } });
   try {
-    const res = await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'c@example.com', profile: PROFILE } });
+    const res = await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'c@example.com', profile: PROFILE } });
     assert.equal(res.status, 503);
     assert.match((await res.json()).error, /not configured/);
     assert.equal(h.db.rows.length, 0);
@@ -501,7 +517,7 @@ test('a send failure is reported, not swallowed', async () => {
   const h = harness();
   global.fetch = async () => ({ ok: false, status: 422, json: async () => ({ message: 'domain not verified' }) });
   try {
-    const res = await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'd@example.com', profile: PROFILE } });
+    const res = await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'd@example.com', profile: PROFILE } });
     assert.equal(res.status, 502);
     assert.match((await res.json()).error, /could not be sent/);
   } finally { h.restore(); }
@@ -513,7 +529,7 @@ test('subscribe is rate limited per client', async () => {
     const ip = uniqIp();
     let last;
     for (let i = 0; i < 9; i += 1) {
-      last = await call(h.env, '/api/subscribe', { method: 'POST', ip, body: { email: `r${i}@example.com`, profile: PROFILE } });
+      last = await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip, body: { email: `r${i}@example.com`, profile: PROFILE } });
     }
     assert.equal(last.status, 429);
   } finally { h.restore(); }
@@ -534,7 +550,7 @@ test('the digest sends once a day and can be forced', async () => {
   const h = harness({ env: { DIGEST_TOKEN: 'secret' } });
   try {
     const ip = uniqIp();
-    await call(h.env, '/api/subscribe', { method: 'POST', ip, body: { email: 'digest@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip, body: { email: 'digest@example.com', profile: PROFILE } });
     await call(h.env, `/api/confirm?t=${h.db.rows[0].confirm_token}`);
     assert.equal(h.sent.length, 1);
 
@@ -555,9 +571,9 @@ test('the digest sends once a day and can be forced', async () => {
 test('maintenance removes unconfirmed signups and keeps confirmed ones', async () => {
   const h = harness({ env: { ADMIN_TOKEN: 'admin-secret' } });
   try {
-    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'old@example.com', profile: PROFILE } });
-    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'new@example.com', profile: PROFILE } });
-    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'kept@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'old@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'new@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'kept@example.com', profile: PROFILE } });
     const kept = h.db.rows.find((r) => r.email === 'kept@example.com');
     await call(h.env, `/api/confirm?t=${kept.confirm_token}`);
 
@@ -585,7 +601,7 @@ test('metrics are closed without a token and count rows with one', async () => {
     const closed = await call(h.env, '/api/metrics');
     assert.equal(closed.status, 401);
 
-    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'counted@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'counted@example.com', profile: PROFILE } });
     const row = h.db.rows.find((r) => r.email === 'counted@example.com');
     await call(h.env, `/api/confirm?t=${row.confirm_token}`);
 
@@ -611,7 +627,7 @@ test('the digest walks subscribers in cursor pages', async () => {
   const h = harness({ env: { DIGEST_TOKEN: 'secret' } });
   try {
     for (const email of ['page-a@example.com', 'page-b@example.com', 'page-c@example.com']) {
-      await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email, profile: PROFILE } });
+      await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email, profile: PROFILE } });
       const row = h.db.rows.find((r) => r.email === email);
       await call(h.env, `/api/confirm?t=${row.confirm_token}`);
     }
@@ -633,7 +649,7 @@ test('the digest walks subscribers in cursor pages', async () => {
 test('a failed digest send is recorded, retried, and cleared by the next success', async () => {
   const h = harness({ env: { DIGEST_TOKEN: 'secret', METRICS_TOKEN: 'metrics-secret' } });
   try {
-    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'flaky@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'flaky@example.com', profile: PROFILE } });
     const row = h.db.rows.find((r) => r.email === 'flaky@example.com');
     await call(h.env, `/api/confirm?t=${row.confirm_token}`);
 
@@ -661,7 +677,7 @@ test('the dry digest renders mail without sending it', async () => {
   const h = harness({ env: { DIGEST_TOKEN: 'secret' } });
   try {
     const ip = uniqIp();
-    await call(h.env, '/api/subscribe', { method: 'POST', ip, body: { email: 'dry@example.com', profile: PROFILE } });
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip, body: { email: 'dry@example.com', profile: PROFILE } });
     await call(h.env, `/api/confirm?t=${h.db.rows[0].confirm_token}`);
 
     const res = await call(h.env, '/api/digest?dry=1', { method: 'POST', headers: { authorization: 'Bearer secret' } });

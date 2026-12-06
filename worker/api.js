@@ -8,7 +8,7 @@
  * here, and the app must not need a second host just to send one email a day).
  */
 import { cleanEmail, sanitiseProfile } from '../src/lib/subscriber.js';
-import { claimEmail, confirmEmail, confirmPage, unsubscribePage, invalidPage, digestEmail } from './templates.js';
+import { claimEmail, confirmEmail, alreadySubscribedEmail, confirmPage, unsubscribePage, invalidPage, digestEmail } from './templates.js';
 import { computeDigest, decidingReason, runDigest } from './digest.js';
 import { openStore } from './store.js';
 import { sendMail } from './mail.js';
@@ -97,13 +97,14 @@ async function readJson(request) {
   return JSON.parse(text || '{}');
 }
 
-async function subscribe(request, env, url) {
+async function subscribe(request, env, url, ctx = {}) {
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
   if (rateLimited(ip)) return json({ ok: false, error: 'Too many attempts - try again in an hour.' }, 429);
   if (!env.DB) return json({ ok: false, error: 'The subscriber database is not attached to this deployment.' }, 503);
   if (!env.RESEND_API_KEY) {
     return json({ ok: false, error: 'Email sending is not configured yet, so no confirmation can be sent.' }, 503);
   }
+  if (ctx.sameOrigin && !ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
 
   let body;
   try { body = await readJson(request); } catch {
@@ -118,17 +119,39 @@ async function subscribe(request, env, url) {
     return json({ ok: false, error: 'Cast a chart first - the daily email needs a birth time and place.' }, 400);
   }
 
+  // A durable per-address cap, on top of the per-IP one, so rotating addresses
+  // cannot make the site send thousands of confirmation mails from one address.
+  const cap = await rateLimit(env.DB, `subscribe|${email}`, { limit: 2, windowMs: 24 * 60 * 60 * 1000 });
+  if (!cap.allowed) return json({ ok: false, error: 'Too many attempts - try again in an hour.' }, 429);
+
   const store = await openStore(env.DB);
   const existing = await store.byEmail(email);
+
+  // A confirmed subscriber is answered the same way as a new signup, so the
+  // response never reveals whether an address is on the list; the "already
+  // subscribed" mail goes out instead of a confirmation link.
   if (existing && existing.confirmedAt && !existing.unsubscribedAt) {
-    return json({ ok: true, status: 'already' });
+    const appUrl = siteOrigin(env, url);
+    const mail = alreadySubscribedEmail({ appUrl });
+    try {
+      await sendMail(env, { to: email, subject: mail.subject, html: mail.html, text: mail.text });
+    } catch (err) {
+      console.error('already-subscribed mail failed', err.message);
+      return json({ ok: false, error: 'The confirmation email could not be sent - try again in a moment.' }, 502);
+    }
+    return json({ ok: true, status: 'pending' });
   }
+
+  // Keep the first profile of an unconfirmed row; only rotate confirm_token.
+  const profileToStore = (existing && !existing.confirmedAt && !existing.unsubscribedAt)
+    ? (existing.profile || profile)
+    : profile;
 
   const token = existing?.token || newToken();
   const confirmToken = newToken();
   await store.save({
     id: existing?.id || newToken().slice(0, 12),
-    email, token, confirmToken, profile,
+    email, token, confirmToken, profile: profileToStore,
   });
 
   const appUrl = siteOrigin(env, url);
@@ -1054,7 +1077,7 @@ async function routeApi(request, env, url, ctx = {}) {
     }
     if (path === '/api/subscribe') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
-      return await subscribe(request, env, url);
+      return await subscribe(request, env, url, context);
     }
     if (path === '/api/confirm') return await confirm(env, url);
     if (path === '/api/unsubscribe') return await unsubscribe(env, url);

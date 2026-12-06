@@ -185,6 +185,22 @@ function page(title, body, appUrl) {
 </div></body></html>`;
 }
 
+export function alreadySubscribedEmail({ appUrl }) {
+  const body = `
+    <p style="margin:0 0 14px;font-family:Georgia,serif;font-size:22px;color:${INK}">You are already subscribed</p>
+    <p style="margin:0 0 22px;font-family:Helvetica,Arial,sans-serif;font-size:13.5px;line-height:1.7;color:${MUTED}">
+      This address already receives Astraea's daily colour. No second signup was needed, so nothing changed.
+    </p>
+    <p style="margin:0 0 0;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.7;color:${MUTED}">
+      If this was not you, you can stop the mail in one click.
+    </p>`;
+  return {
+    subject: 'You are already subscribed to Astraea',
+    html: shell({ preheader: 'This address already receives the daily email.', body, unsubUrl: appUrl }),
+    text: `This address already receives Astraea's daily email.\n\nUnsubscribe: ${appUrl}`,
+  };
+}
+
 export const confirmPage = (appUrl) => page('You are confirmed', 'Your first colour arrives tomorrow at 06:00 your local time. You can stop it any time from the link in the email.', appUrl);
 export const unsubscribePage = (appUrl) => page('You are unsubscribed', 'No more daily emails. Your chart is still there whenever you want it.', appUrl);
 export const invalidPage = (appUrl) => page('That link has expired', 'Ask for a new confirmation from the calendar page and it will arrive shortly.', appUrl);
