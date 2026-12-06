@@ -1010,7 +1010,7 @@ function buildDigest() {
     body: `
 <p class="eyebrow">Email</p>
 <h1>One email a day, from your own chart</h1>
-<p class="lede">Cast a chart, add an address, and each morning at 06:00 your local time you get the colour of the day, the reason behind it and the Moon's condition. Only the digest keeps your birth data on a server.</p>
+<p class="lede">Cast a chart, add an address, and each morning at 06:00 your local time you get the colour of the day, the reason behind it and the Moon's condition. Only the digest and unlocks store your birth data.</p>
 
 ${keyFacts('How it works', [
     'You need a chart first: the digest is read against a birth time and place.',
@@ -1218,30 +1218,30 @@ function buildPrivacy() {
     body: `
 <p class="eyebrow">Privacy</p>
 <h1>Privacy and your birth data</h1>
-<p class="lede">A birth chart is a date, a time and a place, which together identify a person. Astraea is built so the chart never has to leave the browser.</p>
+<p class="lede">A birth chart is a date, a time and a place, which together identify a person. It stays here unless you subscribe, unlock or ask the assistant.</p>
 
 ${keyFacts('The short version', [
-    'A natal chart is calculated on your device and stored in this browser only.',
-    'No account is needed to cast a chart, and no chart is uploaded.',
-    'Only the digest keeps your birth data on a server, and mail waits for your confirmation.',
-    'There is no advertising, no third-party analytics and no tracking pixel in the email.',
+    'A natal chart is calculated on your device and kept in this browser.',
+    'No account is needed to cast a chart, and casting uploads nothing.',
+    'Only the digest and unlocks keep your chart on a server; mail waits for your confirmation.',
+    'No advertising, no third-party analytics and no tracking pixel in the email.',
   ])}
 
 <h2>What stays in your browser</h2>
-<p>The profile (name, date, time, coordinates, place, timezone, house system), the journal and the last viewed state live in your browser's local storage. Clearing site data removes them. Nothing is transmitted when you cast, change or read a chart.</p>
+<p>The profile (name, date, time, coordinates, place, timezone, house system), the journal and last view live in local storage. Clearing site data removes them. Casting, changing or reading a chart sends no chart data; the assistant alone receives the signs and houses on screen.</p>
 
 <h2>Sharing a chart</h2>
 <p><em>Save image</em> draws the wheel to a PNG in your browser and downloads it. Nothing is uploaded, the image carries no name, date or place, and no birth data goes into a web address.</p>
 <p>Earlier versions could create share links, with the profile encoded after the <code>#</code>. Those links still open but are no longer created. Treat an old link as the chart itself: the text after the <code>#</code> decodes to name, date, time and place.</p>
 
 <h2>What the digest stores</h2>
-<p>Subscribing stores the address, a confirmation token, an unsubscribe token, the minimal profile needed to calculate the day, the confirmation time and the date of the last send. That is the whole record, kept to send one email a day and to honour an unsubscribe. Resend handles delivery; the digest has no tracking pixel or click tracking. Unsubscribing sets a flag and keeps the record so the address is not re-added.</p>
+<p>Subscribing stores the address, confirmation and unsubscribe tokens, the minimal profile needed to calculate the day, the confirmation time and the last send date. That is the whole record, kept to send one email a day and honour an unsubscribe. Resend delivers it; there is no tracking pixel or click tracking. Unsubscribing sets a flag and keeps the record so the address is not re-added.</p>
 
 <h2>One-time unlocks</h2>
-<p>Buying a feature stores the account identifier, the feature, the chart key and the payment reference, so the unlock survives a device change. The chart key is a hash of the chart inputs, not the birth data. Card details are handled by Paystack and never reach this server.</p>
+<p>Buying a feature stores the account identifier, the feature, the chart key and the payment reference, so the unlock survives a device change. The key is the chart's date, time and coordinates; buying sends those. Card details are handled by Paystack and never reach this server.</p>
 
 <h2>Server logs</h2>
-<p>To stop abuse the server keeps per-address request counters and, for scanner-like traffic, a block for a few hours. These records hold an IP address and a reason, visible to the owner, who can release an address.</p>
+<p>To stop abuse the server keeps per-address request counters and, for scanner-like traffic, a block for a few hours. These hold an IP address and a reason, visible to the owner, who can release them.</p>
 
 <h2>Your choices</h2>
 <p>Every free feature works without an address. Any digest unsubscribes in one click, and clearing site data clears the chart. Signed in, the account menu has <em>Download my data</em>, which returns the stored record and unlocks as JSON, and <em>Delete my data</em>, which removes the subscriber record and every unlock at once. Unconfirmed addresses are deleted after 30 days. For anything else, use the <a href="/contact">contact page</a>.</p>
