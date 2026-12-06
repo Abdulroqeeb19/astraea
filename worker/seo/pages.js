@@ -1010,7 +1010,7 @@ function buildDigest() {
     body: `
 <p class="eyebrow">Email</p>
 <h1>One email a day, from your own chart</h1>
-<p class="lede">Cast a chart, add an address, and each morning at 06:00 your local time you get the colour of the day, the reason behind it and the Moon's condition. It is the only part of Astraea that touches a server.</p>
+<p class="lede">Cast a chart, add an address, and each morning at 06:00 your local time you get the colour of the day, the reason behind it and the Moon's condition. Only the digest keeps your birth data on a server.</p>
 
 ${keyFacts('How it works', [
     'You need a chart first: the digest is read against a birth time and place.',
