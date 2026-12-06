@@ -141,7 +141,7 @@ ${list([...byGroup('about'), ...byGroup('legal')])}
 - Houses are Placidus by default, whole sign by choice, with an automatic Porphyry fallback above the polar circle.
 - Measured disagreement with the Swiss Ephemeris: under 20 arcseconds for the ten planets, under 10 for the Ascendant, Midheaven and cusps, checked at six reference instants.
 - Numerology is Pythagorean, with master numbers 11, 22 and 33 kept unreduced.
-- A natal chart is never uploaded. Only the optional email digest stores a profile, and only after double opt-in.
+- A natal chart is computed in the browser. Only the optional digest and one-time unlocks store chart details on the server; the digest waits for double opt-in.
 - Astrology here is for entertainment and reflection and gives no medical, legal, financial or safety advice.
 
 ## Machine-readable

@@ -7,7 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { pageFor, buildSignAt } from '../worker/seo/pages.js';
+import { pageFor, htmlPaths, buildSignAt } from '../worker/seo/pages.js';
+import { llmsTxt } from '../worker/seo/feeds.js';
 import { snapshot } from '../worker/seo/sky.js';
 import { siteAt } from '../worker/seo/config.js';
 import { MOON_PHASES, SIGNS } from '../src/data/content.js';
@@ -120,6 +121,65 @@ test('retrograde frequency and duration are measured, not remembered', () => {
   assert.ok(!/about three weeks/i.test(all), 'a remembered Mercury duration is back in the copy');
   const page = pageFor('/ephemeris/retrogrades', new URL('https://astraea.test/ephemeris/retrogrades'));
   assert.match(page.body, /Mercury completed \d+ retrogrades in the two years/, 'the Mercury cadence is not computed');
+});
+
+/* Where a reader's birth data goes has been the site's least reliable claim. The
+   privacy page once led with "the chart never has to leave the browser" while the
+   assistant was posting the signs and houses on screen, and both the hub FAQ and
+   llms.txt called the digest the only thing that stored a profile after unlocks
+   had started keeping the chart key. The assistant, the checkout and the digest
+   each transmit something, so an absolute here is a false statement: these are
+   the shapes that carry the old claim, and a rewrite that reaches for one fails. */
+const readable = (html) => html
+  .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+  .replace(/<[^>]+>/g, ' ')
+  .replace(/&[a-z]+;/gi, ' ')
+  .replace(/\s+/g, ' ');
+
+const OVERSTATEMENTS = [
+  [/\bonly\s+(?:the\s+)?(?:optional\s+)?(?:daily\s+|email\s+)?digest\b(?!\s+and\s+[^.]{0,25}?\bunlocks\b)/i,
+    'the digest is not the only thing that stores or sends birth data'],
+  [/\b(?:chart|birth data|birth details|profile)\b[^.]{0,60}\bnever\s+(?:has to\s+|needs to\s+|must\s+)?leaves?\b/i,
+    'the chart does leave the browser, for the assistant and for unlocks'],
+  [/\b(?:chart|birth data|birth details|profile)\b[^.]{0,60}\bnever\s+(?:be\s+)?(?:uploaded|sent|transmitted)\b/i,
+    'buying an unlock sends the chart key'],
+  [/\bnothing\b[^.]{0,40}\bleaves?\s+(?:your|the)\s+(?:browser|device)\b/i,
+    'the assistant receives the signs and houses on screen'],
+  [/\bhash(?:es|ed)?\s+(?:of\s+)?(?:the|your)\s+chart\b/i,
+    'the chart key is the date, time and coordinates, not a hash'],
+];
+
+function publicDocuments() {
+  const site = siteAt('https://astraea.test');
+  const docs = htmlPaths().map((path) => {
+    const body = pageFor(path, new URL(`https://astraea.test${path}`), site).body;
+    /* The changelog quotes past commit subjects verbatim, and one of them names
+       the claim this test retired. A quoted commit is history, not something the
+       page says today, so its table is left out of the scan. */
+    const text = readable(path === '/corrections'
+      ? body.replace(/<table>[\s\S]*?<\/table>/i, ' ')
+      : body);
+    return { path, text };
+  });
+  return [...docs, { path: '/llms.txt', text: llmsTxt(site) }];
+}
+
+test('no page overstates where birth data goes', () => {
+  for (const { path, text } of publicDocuments()) {
+    for (const [pattern, why] of OVERSTATEMENTS) {
+      const hit = pattern.exec(text);
+      assert.ok(!hit, `${path} says "${hit && hit[0]}" (${why})`);
+    }
+  }
+});
+
+test('the privacy page still names every channel that transmits birth data', () => {
+  const page = publicDocuments().find((doc) => doc.path === '/privacy');
+  assert.ok(page, '/privacy did not render');
+  assert.match(page.text, /assistant[^.]*signs and houses/i, 'the assistant disclosure is gone');
+  assert.match(page.text, /digest/i, 'the digest is no longer described');
+  assert.match(page.text, /unlocks/i, 'the one-time unlocks are no longer described');
+  assert.match(page.text, /date, time and coordinates/i, 'the checkout key is no longer described');
 });
 
 test('numerology copy calls the score a composite wherever it is folded in', () => {

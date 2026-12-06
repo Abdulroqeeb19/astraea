@@ -170,7 +170,7 @@ const FAQ_HUB = [
     },
     {
       q: 'Do you keep my birth data?',
-      a: 'Not for a chart: the birth data stays in your browser. Only the optional digest sends a profile to the server, and only after you confirm the address.',
+      a: 'Not for a chart: the birth data stays in your browser. Only the optional digest and the paid unlocks send it, and mail waits for you to confirm the address.',
     },
     {
       q: 'What is the difference between a natal chart and a horoscope?',
