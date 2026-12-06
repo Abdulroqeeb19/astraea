@@ -177,6 +177,9 @@ async function unsubscribe(env, url) {
  * A permanent bounce or a complaint stops the mail, because sending again into
  * a dead or hostile address is how a sending domain loses its reputation. A
  * transient bounce is logged and left alone: the address may work tomorrow.
+ *
+ * Resend names the complaint event `email.complained`, so match the stem
+ * `complain` (covers `complaint` too) rather than the noun alone.
  */
 async function resendWebhook(request, env) {
   const declared = Number(request.headers.get('content-length') || 0);
@@ -204,7 +207,7 @@ async function resendWebhook(request, env) {
   const data = event?.data || event;
   const email = String(Array.isArray(data?.to) ? data.to[0] : data?.email || data?.to || '').trim().toLowerCase();
   const bounceType = String(data?.bounce?.type || '').toLowerCase();
-  const hard = type.includes('complaint') || type.includes('unsubscrib')
+  const hard = type.includes('complain') || type.includes('unsubscrib')
     || (type.includes('bounced') && !bounceType.includes('transient') && !bounceType.includes('soft'));
 
   if (email && hard) {

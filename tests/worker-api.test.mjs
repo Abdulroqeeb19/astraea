@@ -427,6 +427,30 @@ test('a transient bounce does not unsubscribe an address', async () => {
   } finally { h.restore(); }
 });
 
+test('a complaint suppresses an address, though Resend names the event email.complained', async () => {
+  /* Resend sends `email.complained`, not `email.complaint`, so matching the
+     noun alone silently dropped every complaint. */
+  const svixSecret = `whsec_${Buffer.alloc(32, 5).toString('base64')}`;
+  const h = harness({ env: { RESEND_WEBHOOK_SECRET: svixSecret } });
+  try {
+    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'spam@example.com', profile: PROFILE } });
+    const row = h.db.rows.find((r) => r.email === 'spam@example.com');
+    await call(h.env, `/api/confirm?t=${row.confirm_token}`);
+
+    const event = { type: 'email.complained', data: { to: ['spam@example.com'], email_id: 'em_1' } };
+    const body = JSON.stringify(event);
+    const id = 'msg_complaint_1';
+    const now = String(Math.floor(Date.now() / 1000));
+    const sig = await signSvix(svixSecret, id, now, body);
+    const res = await call(h.env, '/api/resend/webhook', {
+      method: 'POST', body: event,
+      headers: { 'svix-id': id, 'svix-timestamp': now, 'svix-signature': `v1,${sig}` },
+    });
+    assert.equal(res.status, 200);
+    assert.ok(row.unsubscribed_at, 'a spam complaint must stop the mail to that address');
+  } finally { h.restore(); }
+});
+
 test('the webhook is closed without a Svix secret, and DIGEST_TOKEN is not its password', async () => {
   const h = harness({ env: { DIGEST_TOKEN: 'scheduler-secret', RESEND_WEBHOOK_SECRET: 'not-a-svix-secret' } });
   try {
