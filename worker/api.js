@@ -168,10 +168,11 @@ async function unsubscribe(env, url) {
 /*
  * Resend delivery events.
  *
- * When RESEND_WEBHOOK_SECRET is a Svix secret (`whsec_...`), the body must
- * carry a valid, fresh signature — a shared header secret alone only proves
- * that someone knew the secret. A deployment that has not moved over yet can
- * still use the old bearer/`?token=` scheme with DIGEST_TOKEN.
+ * The body must carry a valid, fresh Svix signature over RESEND_WEBHOOK_SECRET
+ * (`whsec_...`); a shared header secret alone only proves that someone knew the
+ * secret. There is no fallback to DIGEST_TOKEN and no `?token=` option: those
+ * made the scheduler's token a password that could unsubscribe any address.
+ * Until the deployment has a Svix secret the route stays closed.
  *
  * A permanent bounce or a complaint stops the mail, because sending again into
  * a dead or hostile address is how a sending domain loses its reputation. A
@@ -185,16 +186,16 @@ async function resendWebhook(request, env) {
 
   const secret = String(env.RESEND_WEBHOOK_SECRET || '');
   const log = createLogger(env, { job: 'resend-webhook' });
-  let authorised = false;
-  if (secret.startsWith('whsec_')) {
-    authorised = await validSvix(secret, request.headers, raw);
-  } else {
-    const shared = secret || env.DIGEST_TOKEN;
-    const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim()
-      || urlToken(request);
-    authorised = !!shared && sameSecret(given, shared);
+  if (!secret.startsWith('whsec_')) {
+    log.warn('mail.webhook-closed', { reason: 'RESEND_WEBHOOK_SECRET is not a whsec_ Svix secret' });
+    return json({
+      ok: false,
+      error: 'The Resend webhook needs RESEND_WEBHOOK_SECRET set to its Svix signing secret.',
+    }, 503);
   }
-  if (!authorised) return json({ ok: false, error: 'Bad signature.' }, 401);
+  if (!await validSvix(secret, request.headers, raw)) {
+    return json({ ok: false, error: 'Bad signature.' }, 401);
+  }
   if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
 
   let event;
@@ -215,10 +216,6 @@ async function resendWebhook(request, env) {
     log.info('mail.event-ignored', { type, bounce: bounceType || null });
   }
   return json({ ok: true });
-}
-
-function urlToken(request) {
-  try { return new URL(request.url).searchParams.get('token') || ''; } catch { return ''; }
 }
 
 /* ------------------------------------------------------------------ */

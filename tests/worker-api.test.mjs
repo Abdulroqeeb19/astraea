@@ -427,6 +427,42 @@ test('a transient bounce does not unsubscribe an address', async () => {
   } finally { h.restore(); }
 });
 
+test('the webhook is closed without a Svix secret, and DIGEST_TOKEN is not its password', async () => {
+  const h = harness({ env: { DIGEST_TOKEN: 'scheduler-secret', RESEND_WEBHOOK_SECRET: 'not-a-svix-secret' } });
+  try {
+    await call(h.env, '/api/subscribe', { method: 'POST', ip: uniqIp(), body: { email: 'closed@example.com', profile: PROFILE } });
+    const row = h.db.rows.find((r) => r.email === 'closed@example.com');
+    await call(h.env, `/api/confirm?t=${row.confirm_token}`);
+
+    const event = { type: 'email.bounced', data: { to: ['closed@example.com'], bounce: { type: 'Permanent' } } };
+
+    const bearer = await call(h.env, '/api/resend/webhook', {
+      method: 'POST', body: event, headers: { authorization: 'Bearer scheduler-secret' },
+    });
+    assert.equal(bearer.status, 503, 'the digest token is not a webhook password');
+    assert.match((await bearer.json()).error, /RESEND_WEBHOOK_SECRET/);
+
+    const query = await call(h.env, '/api/resend/webhook?token=scheduler-secret', { method: 'POST', body: event });
+    assert.equal(query.status, 503, 'a token in the query string is not a password either');
+
+    const missing = await call({ ...h.env, RESEND_WEBHOOK_SECRET: '' }, '/api/resend/webhook', {
+      method: 'POST', body: event, headers: { authorization: 'Bearer scheduler-secret' },
+    });
+    assert.equal(missing.status, 503);
+
+    const svix = `whsec_${Buffer.alloc(32, 3).toString('base64')}`;
+    const body = JSON.stringify(event);
+    const now = String(Math.floor(Date.now() / 1000));
+    const sig = await signSvix(svix, 'msg_3', now, body);
+    const signed = await call({ ...h.env, RESEND_WEBHOOK_SECRET: svix }, '/api/resend/webhook', {
+      method: 'POST', body: event,
+      headers: { 'svix-id': 'msg_3', 'svix-timestamp': now, 'svix-signature': `v1,${sig}` },
+    });
+    assert.equal(signed.status, 200, 'a real Svix signature still works');
+    assert.ok(row.unsubscribed_at, 'a permanent bounce still stops the mail');
+  } finally { h.restore(); }
+});
+
 test('subscribe is refused when the deployment cannot send mail', async () => {
   const h = harness({ env: { RESEND_API_KEY: '' } });
   try {

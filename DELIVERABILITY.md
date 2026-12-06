@@ -48,9 +48,10 @@ status over a cached `dig`.
 2. Copy the signing secret (it starts with `whsec_`) into the deployment's
    `RESEND_WEBHOOK_SECRET`.
 3. The Worker then requires `svix-id`, `svix-timestamp` and `svix-signature` on
-   every call and rejects anything older than five minutes. Until the secret is
-   set, the route falls back to the old shared-secret scheme using
-   `DIGEST_TOKEN`; move to Svix as soon as the secret exists.
+   every call and rejects anything older than five minutes. Until that `whsec_`
+   secret is set the route stays closed: `DIGEST_TOKEN` is not accepted here, so
+   the scheduler's token cannot unsubscribe anyone. Set this secret before
+   expecting bounce and complaint handling to work.
 
 A **permanent** bounce or a **complaint** sets `unsubscribed_at` on the row and
 stops all future mail. A **transient** bounce is logged and retried on the next

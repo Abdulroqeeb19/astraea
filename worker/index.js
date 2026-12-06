@@ -18,7 +18,9 @@ const apps = new Map();
 
 /* Inline style attributes are part of the design, so style-src needs
    'unsafe-inline'. Scripts are bundled modules from this origin only, and no
-   page needs to talk to a third party. */
+   page needs to talk to a third party. Nothing may frame the app either: the
+   owner console is ordinary clicks, and a framed copy would let another site
+   put its own buttons over them. */
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
@@ -30,6 +32,7 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",
+  "frame-ancestors 'none'",
 ].join('; ');
 
 function harden(response, url) {
@@ -42,6 +45,9 @@ function harden(response, url) {
   }
   if ((headers.get('Content-Type') || '').includes('text/html')) {
     headers.set('Content-Security-Policy', CSP);
+    /* The CSP rule is the modern one; this is the older answer for a browser
+       that reads only X-Frame-Options. */
+    headers.set('X-Frame-Options', 'DENY');
   }
   return new Response(response.body, {
     status: response.status,

@@ -267,6 +267,8 @@ test('every response carries the security headers, and HTML also gets the CSP', 
   const csp = page.headers.get('content-security-policy') || '';
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /frame-ancestors 'none'/, 'the page may not be framed');
+  assert.equal(page.headers.get('x-frame-options'), 'DENY', 'the older frame header is sent too');
 
   const json = await worker.fetch(new Request('https://astraea.test/api/health'), {});
   assert.equal(json.headers.get('x-content-type-options'), 'nosniff');
