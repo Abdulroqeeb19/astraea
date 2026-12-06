@@ -1223,7 +1223,7 @@ function buildPrivacy() {
 ${keyFacts('The short version', [
     'A natal chart is calculated on your device and stored in this browser only.',
     'No account is needed to cast a chart, and no chart is uploaded.',
-    'Only the optional email digest sends anything to a server, and only after you confirm the address.',
+    'Only the digest keeps your birth data on a server, and mail waits for your confirmation.',
     'There is no advertising, no third-party analytics and no tracking pixel in the email.',
   ])}
 
