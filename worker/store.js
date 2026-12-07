@@ -9,7 +9,7 @@
 import { migrate } from './migrate.js';
 
 const SCHEMA = [
-  'CREATE TABLE IF NOT EXISTS subscribers (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE, confirm_token TEXT, profile TEXT NOT NULL, created_at TEXT NOT NULL, confirmed_at TEXT, unsubscribed_at TEXT, last_sent TEXT)',
+  'CREATE TABLE IF NOT EXISTS subscribers (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE, confirm_token TEXT, confirm_expires_at TEXT, profile TEXT NOT NULL, created_at TEXT NOT NULL, confirmed_at TEXT, unsubscribed_at TEXT, last_sent TEXT)',
   'CREATE INDEX IF NOT EXISTS subscribers_confirm ON subscribers (confirm_token)',
 ];
 
@@ -20,6 +20,7 @@ const toSub = (row) => (row ? {
   email: row.email,
   token: row.token,
   confirmToken: row.confirm_token,
+  confirmExpiresAt: row.confirm_expires_at,
   profile: safeJson(row.profile),
   createdAt: row.created_at,
   confirmedAt: row.confirmed_at,
@@ -54,20 +55,25 @@ export async function openStore(db) {
 
     /* One row per address: signing up again after leaving clears the leave. */
     save: (row) => run(
-      `INSERT INTO subscribers (id, email, token, confirm_token, profile, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO subscribers (id, email, token, confirm_token, confirm_expires_at, profile, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(email) DO UPDATE SET
          token = excluded.token,
          confirm_token = excluded.confirm_token,
+         confirm_expires_at = excluded.confirm_expires_at,
          profile = excluded.profile,
          unsubscribed_at = NULL,
          last_sent = NULL`,
-      row.id, row.email, row.token, row.confirmToken, JSON.stringify(row.profile),
-      new Date().toISOString(),
+      row.id, row.email, row.token, row.confirmToken, row.confirmExpiresAt,
+      JSON.stringify(row.profile), new Date().toISOString(),
     ),
 
+    /* One confirm, and never a way back on the list: an unsubscribe stands until
+       a fresh signup, so this leaves `unsubscribed_at` alone and drops the token
+       that has done its job. */
     setConfirmed: (id) => run(
-      'UPDATE subscribers SET confirmed_at = ?, unsubscribed_at = NULL WHERE id = ?',
+      `UPDATE subscribers SET confirmed_at = ?, confirm_token = NULL, confirm_expires_at = NULL
+       WHERE id = ? AND unsubscribed_at IS NULL`,
       new Date().toISOString(), id,
     ),
 

@@ -56,6 +56,14 @@ export const MIGRATIONS = [
     up: ['ALTER TABLE subscribers ADD COLUMN last_sent_at TEXT'],
     down: [],
   },
+  {
+    version: 5,
+    name: 'confirm_expiry',
+    /* A confirmation link now dies after 48 hours. Existing rows have no
+       deadline and are treated as expired, so an old mail proves nothing. */
+    up: ['ALTER TABLE subscribers ADD COLUMN confirm_expires_at TEXT'],
+    down: [],
+  },
 ];
 
 const applied = new WeakMap();

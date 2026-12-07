@@ -32,6 +32,9 @@ import { validSvix } from './svix.js';
 
 const MAX_BODY = 16384;
 const MAX_WEBHOOK = 65536;
+/* How long a confirmation link stays good. Short enough that a mail surfaced
+   months later from a forward or a scanner proves nothing. */
+const CONFIRM_TTL_MS = 48 * 60 * 60 * 1000;
 
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
   status,
@@ -149,9 +152,10 @@ async function subscribe(request, env, url, ctx = {}) {
 
   const token = existing?.token || newToken();
   const confirmToken = newToken();
+  const confirmExpiresAt = new Date(Date.now() + CONFIRM_TTL_MS).toISOString();
   await store.save({
     id: existing?.id || newToken().slice(0, 12),
-    email, token, confirmToken, profile: profileToStore,
+    email, token, confirmToken, confirmExpiresAt, profile: profileToStore,
   });
 
   const appUrl = siteOrigin(env, url);
@@ -166,6 +170,16 @@ async function subscribe(request, env, url, ctx = {}) {
   return json({ ok: true, status: 'pending' });
 }
 
+/*
+ * Confirming is a one-time, 48-hour act.
+ *
+ * A link that never expires is a standing key to the list: an old mail reopened
+ * by the reader, a mail scanner, or anyone the message was forwarded to could
+ * subscribe an address that never asked again. So the token carries a deadline,
+ * it is cleared once used, and an late click on a link for an address that has
+ * since left shows the unsubscribe page and changes nothing - signing up again
+ * is the only way back on the list.
+ */
 async function confirm(env, url) {
   const appUrl = siteOrigin(env, url);
   const token = url.searchParams.get('t');
@@ -173,7 +187,14 @@ async function confirm(env, url) {
   const store = await openStore(env.DB);
   const row = await store.byConfirmToken(token);
   if (!row) return htmlPage(invalidPage(appUrl), 400);
-  if (!row.confirmedAt) await store.setConfirmed(row.id);
+  if (row.unsubscribedAt) return htmlPage(unsubscribePage(appUrl));
+  /* Rows saved before the deadline column existed carry no expiry; their links
+     are as stale as an expired one. */
+  const expiresAt = Date.parse(row.confirmExpiresAt || '');
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+    return htmlPage(invalidPage(appUrl), 410);
+  }
+  await store.setConfirmed(row.id);
   return htmlPage(confirmPage(appUrl));
 }
 

@@ -113,16 +113,21 @@ function fakeD1() {
       return unlocks.filter((u) => u.user_sub === args[0] && u.feature === args[1] && u.chart_key === args[2]);
     }
     if (/^INSERT INTO subscribers/.test(sql)) {
-      const [id, email, token, confirmToken, profile, createdAt] = args;
+      const [id, email, token, confirmToken, confirmExpiresAt, profile, createdAt] = args;
       const existing = find('email', email);
       if (existing) {
         Object.assign(existing, {
-          token, confirm_token: confirmToken, profile, unsubscribed_at: null, last_sent: null,
+          token,
+          confirm_token: confirmToken,
+          confirm_expires_at: confirmExpiresAt,
+          profile,
+          unsubscribed_at: null,
+          last_sent: null,
         });
       } else {
         rows.push({
-          id, email, token, confirm_token: confirmToken, profile, created_at: createdAt,
-          confirmed_at: null, unsubscribed_at: null, last_sent: null,
+          id, email, token, confirm_token: confirmToken, confirm_expires_at: confirmExpiresAt,
+          profile, created_at: createdAt, confirmed_at: null, unsubscribed_at: null, last_sent: null,
         });
       }
       return [];
@@ -137,8 +142,14 @@ function fakeD1() {
       return [find('confirm_token', args[0])].filter(Boolean);
     }
     if (/SET confirmed_at = \?/.test(sql)) {
+      /* Mirrors the real statement: the token is spent, and an unsubscribe is
+         never cleared by a confirmation. */
       const row = find('id', args[1]);
-      if (row) { row.confirmed_at = args[0]; row.unsubscribed_at = null; }
+      if (row && !row.unsubscribed_at) {
+        row.confirmed_at = args[0];
+        row.confirm_token = null;
+        row.confirm_expires_at = null;
+      }
       return [];
     }
     if (/SET unsubscribed_at = \?/.test(sql)) {
@@ -374,6 +385,8 @@ test('subscribe stores a pending subscriber and mails a confirm link', async () 
     assert.equal(h.sent.length, 1);
     assert.equal(h.sent[0].to[0], 'alex@example.com');
     assert.match(h.sent[0].html, new RegExp(`https://astraea.test/api/confirm\\?t=${row.confirm_token}`));
+    const ttl = Date.parse(row.confirm_expires_at) - Date.now();
+    assert.ok(ttl > 47 * 3600 * 1000 && ttl <= 48 * 3600 * 1000, 'the link carries a 48-hour deadline');
   } finally { h.restore(); }
 });
 
@@ -401,6 +414,73 @@ test('a bad confirm token shows the expired page', async () => {
     const res = await call(h.env, '/api/confirm?t=not-a-token');
     assert.equal(res.status, 400);
     assert.match(await res.text(), /That link has expired/);
+  } finally { h.restore(); }
+});
+
+test('a confirmation link stops working after 48 hours', async () => {
+  const h = harness();
+  try {
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true }, method: 'POST', ip: uniqIp(), body: { email: 'late@example.com', profile: PROFILE } });
+    const row = h.db.rows[0];
+    row.confirm_expires_at = new Date(Date.now() - 1000).toISOString();
+
+    const res = await call(h.env, `/api/confirm?t=${row.confirm_token}`);
+    assert.equal(res.status, 410);
+    assert.match(await res.text(), /That link has expired/);
+    assert.equal(row.confirmed_at, null, 'an expired link confirms nothing');
+  } finally { h.restore(); }
+});
+
+test('a row saved before expiry existed has no usable confirmation link', async () => {
+  const h = harness();
+  try {
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true }, method: 'POST', ip: uniqIp(), body: { email: 'legacy@example.com', profile: PROFILE } });
+    const row = h.db.rows[0];
+    delete row.confirm_expires_at;
+
+    const res = await call(h.env, `/api/confirm?t=${row.confirm_token}`);
+    assert.equal(res.status, 410);
+    assert.equal(row.confirmed_at, null);
+  } finally { h.restore(); }
+});
+
+test('a late confirm does not undo an unsubscribe', async () => {
+  const h = harness({ env: { DIGEST_TOKEN: 'secret' } });
+  try {
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true }, method: 'POST', ip: uniqIp(), body: { email: 'gone@example.com', profile: PROFILE } });
+    const row = h.db.rows[0];
+    await call(h.env, `/api/unsubscribe?t=${row.token}`);
+    assert.ok(row.unsubscribed_at);
+    const token = row.confirm_token;
+
+    const res = await call(h.env, `/api/confirm?t=${token}`);
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /You are unsubscribed/);
+    assert.ok(row.unsubscribed_at, 'the unsubscribe survives the late confirm');
+    assert.equal(row.confirmed_at, null);
+
+    const report = await call(h.env, '/api/digest', {
+      method: 'POST', headers: { authorization: 'Bearer secret' },
+    });
+    assert.equal(report.status, 200);
+    assert.deepEqual((await report.json()).sent, 0, 'no mail after the late confirm');
+  } finally { h.restore(); }
+});
+
+test('confirming spends the link so a second click finds nothing', async () => {
+  const h = harness();
+  try {
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true }, method: 'POST', ip: uniqIp(), body: { email: 'once@example.com', profile: PROFILE } });
+    const row = h.db.rows[0];
+    const token = row.confirm_token;
+
+    assert.equal((await call(h.env, `/api/confirm?t=${token}`)).status, 200);
+    assert.ok(row.confirmed_at);
+    assert.equal(row.confirm_token, null, 'the token is cleared once used');
+
+    const again = await call(h.env, `/api/confirm?t=${token}`);
+    assert.equal(again.status, 400);
+    assert.equal(row.confirmed_at !== null, true);
   } finally { h.restore(); }
 });
 

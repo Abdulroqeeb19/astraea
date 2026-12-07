@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS subscribers (
   email TEXT NOT NULL UNIQUE,
   token TEXT NOT NULL UNIQUE,
   confirm_token TEXT,
+  confirm_expires_at TEXT,
   profile TEXT NOT NULL,
   created_at TEXT NOT NULL,
   confirmed_at TEXT,
@@ -28,7 +29,8 @@ INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES
   (1, 'initial', '2026-01-01T00:00:00.000Z'),
   (2, 'schema_version_tracking', '2026-01-01T00:00:00.000Z'),
   (3, 'digest_sent_at', '2026-01-01T00:00:00.000Z'),
-  (4, 'digest_failure_state', '2026-01-01T00:00:00.000Z');
+  (4, 'digest_failure_state', '2026-01-01T00:00:00.000Z'),
+  (5, 'confirm_expiry', '2026-01-01T00:00:00.000Z');
 
 -- One row per paid unlock, keyed to the signed-in Freebuff user (sub).
 CREATE TABLE IF NOT EXISTS chart_unlocks (
