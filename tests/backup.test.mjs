@@ -32,10 +32,18 @@ const dump = {
   },
 };
 
+/* Enough of D1 for the route's own machinery (migrations, the rate limiter and
+   the owner-action log) plus the table reads a dump performs. */
 const stubDb = (byTable) => ({
   prepare(sql) {
     const table = BACKUP_TABLES.find((name) => sql.includes(`FROM ${name}`));
-    return { async all() { return { results: byTable[table] || [] }; } };
+    const stmt = {
+      bind() { return stmt; },
+      async all() { return { results: byTable[table] || [] }; },
+      async first() { return null; },
+      async run() { return { success: true, meta: { changes: 0 } }; },
+    };
+    return stmt;
   },
 });
 
@@ -104,4 +112,37 @@ test('the restore file empties each table, escapes quotes and refuses what it ca
     () => backupToSql({ schemaVersion: 1, tables: { subscribers: [{ 'id; DROP': 1 }] } }),
     /refusing the column name/,
   );
+});
+
+test('the export can be pinned to an address, and every attempt is logged', async () => {
+  const env = { DB: stubDb(dump.tables), BACKUP_TOKEN: TOKEN, BACKUP_IPS: '203.0.113.9' };
+  const lines = [];
+  const realLog = console.log;
+  const realWarn = console.warn;
+  console.log = (line) => { lines.push(String(line)); };
+  console.warn = (line) => { lines.push(String(line)); };
+  try {
+    const stranger = await call(env, '/api/backup', {
+      authorization: `Bearer ${TOKEN}`, 'cf-connecting-ip': '198.51.100.4',
+    });
+    assert.equal(stranger.status, 403);
+
+    const listed = await call(env, '/api/backup', {
+      authorization: `Bearer ${TOKEN}`, 'cf-connecting-ip': '203.0.113.9',
+    });
+    assert.equal(listed.status, 200);
+  } finally {
+    console.log = realLog;
+    console.warn = realWarn;
+  }
+
+  const events = lines.map((line) => JSON.parse(line));
+  const refused = events.find((e) => e.event === 'backup.refused');
+  assert.equal(refused.ip, '198.51.100.4');
+  assert.match(refused.requestId, /^[0-9a-f]{8}$/);
+
+  const exported = events.find((e) => e.event === 'backup.export');
+  assert.equal(exported.ip, '203.0.113.9');
+  assert.match(exported.requestId, /^[0-9a-f]{8}$/);
+  assert.equal(exported.tables.subscribers, 1);
 });

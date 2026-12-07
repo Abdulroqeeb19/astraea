@@ -1,0 +1,70 @@
+name: Edge protection
+
+# The WAF and rate-limit rules in infra/*.json are the authoritative layer for
+# volumetric abuse (SECURITY.md). They used to be applied by hand in the
+# Cloudflare dashboard, so nothing in the repository could tell whether the live
+# edge matched them. This applies them on a schedule and on demand, and fails
+# loudly when the zone or the rules cannot be read.
+#
+# Needs CF_API_TOKEN (Zone:Firewall Rules:Edit, Zone:Rate Limit Rules:Edit and
+# Zone:Zone:Read for the zone) and CF_ZONE_ID as repository secrets, plus the
+# SITE_HOST repository variable (or it falls back to the production hostname).
+
+on:
+  schedule:
+    # Weekly, shortly after the payment reconciliation, so one failure mail a
+    # week says the edge has drifted.
+    - cron: '7 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the rules in infra/
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+          SITE_HOST: ${{ vars.SITE_HOST || 'astraea-project-hrsbi6.freebuff.site' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CF_API_TOKEN}" ] || [ -z "${CF_ZONE_ID}" ]; then
+            echo "CF_API_TOKEN and CF_ZONE_ID must both be set as repository secrets" >&2
+            exit 1
+          fi
+          node scripts/apply-waf.mjs
+
+      - name: Prove the rules are listed afterwards
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+        run: |
+          set -euo pipefail
+          for phase in http_request_firewall_custom http_ratelimit; do
+            count=$(curl -sS -f \
+              -H "Authorization: Bearer ${CF_API_TOKEN}" \
+              "https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}/rulesets/phases/${phase}/entrypoint" \
+              | node -e '
+                let text = "";
+                process.stdin.on("data", (d) => { text += d; });
+                process.stdin.on("end", () => {
+                  const body = JSON.parse(text || "{}");
+                  if (!body.success) {
+                    console.error(JSON.stringify(body.errors || body));
+                    process.exit(1);
+                  }
+                  console.log((body.result && body.result.rules ? body.result.rules : []).length);
+                });
+              ' || echo "unreadable")
+            echo "${phase}: ${count} rule(s)"
+            if [ "${count}" = "unreadable" ]; then
+              echo "the ${phase} ruleset could not be listed" >&2
+              exit 1
+            fi
+          done

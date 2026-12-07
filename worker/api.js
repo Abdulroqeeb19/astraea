@@ -8,7 +8,10 @@
  * here, and the app must not need a second host just to send one email a day).
  */
 import { cleanEmail, sanitiseProfile } from '../src/lib/subscriber.js';
-import { claimEmail, confirmEmail, alreadySubscribedEmail, confirmPage, unsubscribePage, invalidPage, digestEmail } from './templates.js';
+import {
+  claimEmail, confirmEmail, alreadySubscribedEmail, confirmPage, unsubscribePage, unsubscribeConfirmPage,
+  invalidPage, digestEmail,
+} from './templates.js';
 import { computeDigest, decidingReason, runDigest } from './digest.js';
 import { openStore } from './store.js';
 import { sendMail } from './mail.js';
@@ -22,7 +25,8 @@ import {
   askAssistant, assistantDailyLimit, budgetDay, cleanQuestion, refundBudgetToken, takeBudgetToken,
 } from './assistant.js';
 import {
-  ABUSE, blockIp, clientIp, isIpBlocked, listBlocked, rateLimit, strikeIp, unblockIp, validIp,
+  ABUSE, bearerFailure, bearerLocked, blockIp, clientIp, isIpBlocked, listBlocked, rateLimit,
+  rateLimitStrict, strikeIp, unblockIp, validIp,
 } from './security.js';
 import { factAnswer } from '../src/lib/assistant-facts.js';
 import { skyToday } from './seo/feeds.js';
@@ -54,7 +58,25 @@ const ENDPOINT_LIMITS = {
   '/api/me/delete': { limit: 3, windowMs: 60 * 60 * 1000 },
   '/api/assistant': { limit: 20, windowMs: 60 * 60 * 1000 },
   '/api/sky/today': { limit: 60, windowMs: 10 * 60 * 1000 },
+  /* Bearer-token and owner routes. A static string is the whole credential, so
+     guessing it must be counted and capped like any other attempt. */
+  '/api/backup': { limit: 10, windowMs: 10 * 60 * 1000 },
+  '/api/metrics': { limit: 10, windowMs: 10 * 60 * 1000 },
+  '/api/digest': { limit: 60, windowMs: 10 * 60 * 1000 },
+  '/api/owner/reconcile': { limit: 10, windowMs: 10 * 60 * 1000 },
+  '/api/owner/maintenance': { limit: 10, windowMs: 10 * 60 * 1000 },
+  '/api/owner/payments': { limit: 60, windowMs: 10 * 60 * 1000 },
+  '/api/owner/paystack': { limit: 30, windowMs: 10 * 60 * 1000 },
+  '/api/paystack/refund': { limit: 10, windowMs: 10 * 60 * 1000 },
+  '/api/entitlements': { limit: 120, windowMs: 10 * 60 * 1000 },
+  '/api/transfers/queue': { limit: 60, windowMs: 10 * 60 * 1000 },
 };
+
+/* Routes whose only credential is a bearer token. They fail closed when the
+   limiter cannot be read, and a run of bad tokens locks the route itself. */
+const BEARER_PATHS = new Set([
+  '/api/backup', '/api/metrics', '/api/digest', '/api/owner/reconcile', '/api/owner/maintenance',
+]);
 
 /* What counts as hostile enough to remember. Ordinary validation errors (400)
    are left alone so a mistyped email never follows a visitor around. */
@@ -62,7 +84,35 @@ const STRIKE_WEIGHT = { 401: 3, 403: 3, 404: 1, 405: 1, 413: 3, 429: 2 };
 
 /* The owner must be able to release an address even while their own is blocked,
    and Paystack signs its webhooks, so that route needs no reputation gate. */
-const BLOCK_EXEMPT = new Set(['/api/health', '/api/security/ips', '/api/paystack/webhook', '/api/resend/webhook', '/api/backup']);
+const BLOCK_EXEMPT = new Set(['/api/health', '/api/security/ips', '/api/paystack/webhook', '/api/resend/webhook']);
+
+/* A machine caller can be pinned to known addresses with BACKUP_IPS. Unset
+   means "not pinned": an owner who has not listed an address is not locked out
+   of their own backup. */
+function machineIpAllowed(env, request) {
+  const list = String(env.BACKUP_IPS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (!list.length) return true;
+  const ip = clientIp(request);
+  return !!ip && list.includes(ip);
+}
+
+/* Owner actions leave a row behind: who did it, what, and which target. Never a
+   secret and never birth data - only the identifier the action already names. */
+async function recordOwnerAction(env, ctx, request, action, target = '') {
+  if (!env.DB) return;
+  let actor = '';
+  try { actor = (await ctx.user())?.sub || ''; } catch { actor = ''; }
+  try {
+    await env.DB.prepare(
+      'INSERT INTO owner_actions (id, actor_sub, action, target, created_at, ip) VALUES (?, ?, ?, ?, ?, ?)',
+    ).bind(
+      crypto.randomUUID(), actor || 'operator', String(action).slice(0, 60),
+      String(target || '').slice(0, 160), new Date().toISOString(), clientIp(request) || null,
+    ).run();
+  } catch (err) {
+    console.error('owner action log failed', err.message);
+  }
+}
 
 const htmlPage = (body, status = 200) => new Response(body, {
   status,
@@ -198,13 +248,53 @@ async function confirm(env, url) {
   return htmlPage(confirmPage(appUrl));
 }
 
-async function unsubscribe(env, url) {
+/* The page's own form posts urlencoded; a script may post JSON. */
+function unsubscribeTokenFromBody(text) {
+  try {
+    const parsed = JSON.parse(text || '{}');
+    if (parsed && typeof parsed === 'object' && (parsed.token || parsed.t)) return String(parsed.token || parsed.t);
+  } catch { /* not JSON */ }
+  return String(new URLSearchParams(text || '').get('t') || '');
+}
+
+/*
+ * Leaving the list is a two-step act.
+ *
+ * Mail scanners open every link in a message before a reader sees it, and this
+ * used to be a GET that changed state: a scanner could unsubscribe someone. The
+ * GET now only renders one button; the POST does the work.
+ *
+ * The token is the authority for the POST, so a mail client's one-click POST
+ * (sent from the provider's own servers, with no Origin header) still works. A
+ * browser posting here from another site sends an Origin and is refused.
+ */
+async function unsubscribe(request, env, url, ctx = {}) {
   const appUrl = siteOrigin(env, url);
-  const token = url.searchParams.get('t');
-  if (!token || !env.DB) return htmlPage(invalidPage(appUrl), 400);
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const token = url.searchParams.get('t');
+    if (!token || !env.DB) return htmlPage(invalidPage(appUrl), 400);
+    const store = await openStore(env.DB);
+    const row = await store.byToken(token);
+    if (!row) return htmlPage(invalidPage(appUrl), 400);
+    return htmlPage(unsubscribeConfirmPage({ appUrl, token }));
+  }
+  if (request.method !== 'POST') return json({ ok: false, error: 'Use GET or POST.' }, 405);
+  const origin = request.headers.get('origin');
+  if (origin && ctx.sameOrigin && !ctx.sameOrigin(request)) {
+    return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  }
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > MAX_BODY) return json({ ok: false, error: 'Payload too large.' }, 413);
+  const text = await request.text();
+  if (text.length > MAX_BODY) return json({ ok: false, error: 'Payload too large.' }, 413);
+
+  /* A mail client's one-click POST keeps the token in the URL it was given; a
+     browser form sends it in the body. */
+  const token = unsubscribeTokenFromBody(text) || url.searchParams.get('t');
+  if (!token || !env.DB) return json({ ok: false, error: 'That link has expired.' }, 400);
   const store = await openStore(env.DB);
   const row = await store.byToken(token);
-  if (!row) return htmlPage(invalidPage(appUrl), 400);
+  if (!row) return json({ ok: false, error: 'That link has expired.' }, 400);
   await store.setUnsubscribed(row.id);
   return htmlPage(unsubscribePage(appUrl));
 }
@@ -304,6 +394,7 @@ async function deleteMe(request, env, ctx) {
   const row = await store.byEmail(user.email);
   if (row) await store.remove(row.id);
   await (await openEntitlements(env.DB)).revokeAll(user.sub);
+  if (isOwner(env, user)) await recordOwnerAction(env, ctx, request, 'me.delete', user.sub);
   return json({ ok: true, deleted: true });
 }
 
@@ -462,20 +553,38 @@ async function paystackWebhook(request, env) {
 /* ------------------------------------------------------------------ */
 /* database export                                                     */
 /* ------------------------------------------------------------------ */
-/** A JSON dump for the daily backup workflow. Token only, never a session. */
-async function backupRoute(request, env) {
+/**
+ * A JSON dump for the daily backup workflow. Token only, never a session, and
+ * it is the one route that hands out everyone's personal data: it can be pinned
+ * to known addresses, and every attempt is logged with the request id and the
+ * calling address, so an export is never anonymous.
+ */
+async function backupRoute(request, env, ctx = {}) {
+  const log = ctx.log || createLogger(env, { job: 'backup' });
+  const ip = clientIp(request) || null;
+  if (!machineIpAllowed(env, request)) {
+    log.warn('backup.refused', { reason: 'address not allowed', ip });
+    return json({ ok: false, error: 'This address is not allowed to take an export.' }, 403);
+  }
   if (!env.BACKUP_TOKEN) return json({ ok: false, error: 'No BACKUP_TOKEN is set, so this route is closed.' }, 503);
   const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!validBackupToken(env.BACKUP_TOKEN, given)) {
+    log.warn('backup.refused', { reason: 'bad token', ip });
     return json({ ok: false, error: 'Bad backup token.' }, 401);
   }
   if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
   try {
-    return new Response(JSON.stringify(await backupDump(env)), {
+    const dump = await backupDump(env);
+    log.info('backup.export', {
+      ip,
+      tables: Object.fromEntries(Object.entries(dump.tables).map(([name, rows]) => [name, rows.length])),
+    });
+    return new Response(JSON.stringify(dump), {
       /* A backup of personal data must never sit in a cache. */
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
     });
   } catch (err) {
+    log.error('backup.failed', { ip, message: err.message });
     return json({ ok: false, error: `The export failed: ${err.message}` }, 500);
   }
 }
@@ -515,6 +624,7 @@ async function refundUnlock(request, env, ctx) {
   if (!order) return json({ ok: false, error: 'No order has that reference.' }, 404);
   try {
     const refund = await refundPayment(env, { reference, note: 'Refunded by the owner from the Astraea console.' });
+    await recordOwnerAction(env, ctx, request, 'paystack.refund', reference);
     return json({ ok: true, refund: { id: refund?.id ?? null, status: refund?.status ?? 'queued' } });
   } catch (err) {
     return json({ ok: false, error: `Paystack refused the refund: ${err.message}` }, 502);
@@ -637,6 +747,7 @@ async function decideTransfer(request, env, ctx) {
     });
   }
   await store.decide(row.id, decision);
+  await recordOwnerAction(env, ctx, request, 'transfers.decide', `${row.id} ${decision}`);
   return json({ ok: true, status: decision, pending: await store.queue() });
 }
 
@@ -657,6 +768,11 @@ function assistantLimited(ip) {
 
 async function assistant(request, env, ctx) {
   if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  /* Answers cost the owner money. Free to strangers by default; set
+     ASSISTANT_REQUIRE_ACCOUNT=1 to make a Freebuff account the entry price. */
+  if (String(env.ASSISTANT_REQUIRE_ACCOUNT || '') === '1' && !(await ctx.user())) {
+    return json({ ok: false, error: 'Sign in to ask the assistant.', signIn: '/auth/freebuff/signin' }, 401);
+  }
   if (!env.OPENAI_API_KEY) {
     return json({ ok: false, error: 'The assistant is not switched on yet.' }, 503);
   }
@@ -745,6 +861,7 @@ async function securityAction(request, env, ctx) {
     const reason = String(body.reason || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'blocked by the owner';
     await blockIp(env.DB, ip, minutes, reason);
   }
+  await recordOwnerAction(env, ctx, request, 'security.ips', `${action} ${ip}`);
   return json({ ok: true, action, ip, blocked: await listBlocked(env.DB) });
 }
 
@@ -890,14 +1007,24 @@ async function metrics(request, env, ctx) {
 /**
  * A webhook can be missed or delivered out of order, and an order that is paid
  * but has no unlock is a customer who paid and stayed locked. This compares the
- * ledger with the orders, reports the drift, and with ?apply=1 repairs it using
- * the same grant the webhook would have used.
+ * ledger with the orders and reports the drift. It repairs nothing unless
+ * `apply=1` is passed: a scheduled job that grants and revokes by default turns
+ * one mistake into a silent, repeated change.
+ *
+ * The repair is a separate credential from the purge below, so a leak of one
+ * token cannot both grant unlocks and delete rows.
  */
 async function reconcile(request, env, ctx) {
-  const token = String(env.ADMIN_TOKEN || '');
+  const token = String(env.RECONCILE_TOKEN || '');
   const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
   const byToken = token && sameSecret(given, token);
   const owner = isOwner(env, await ctx.user());
+  if (byToken && !machineIpAllowed(env, request)) {
+    (ctx.log || createLogger(env, { job: 'reconcile' })).warn('reconcile.refused', {
+      reason: 'address not allowed', ip: clientIp(request) || null,
+    });
+    return json({ ok: false, error: 'This address is not allowed to reconcile payments.' }, 403);
+  }
   if (!byToken && !(owner && ctx.sameOrigin(request))) {
     return json({ ok: false, error: 'Owner only.' }, owner ? 403 : 401);
   }
@@ -906,11 +1033,12 @@ async function reconcile(request, env, ctx) {
   const store = await openEntitlements(env.DB);
   const missing = await store.paidWithoutUnlock(200);
   const stale = await store.refundedStillUnlocked(200);
-  let apply = true;
+  /* Dry run unless the caller asks to repair. */
+  let apply = false;
   try {
     const flag = new URL(request.url).searchParams.get('apply');
-    apply = flag === null ? true : ['1', 'true', 'yes'].includes(flag.toLowerCase());
-  } catch { apply = true; }
+    apply = ['1', 'true', 'yes'].includes(String(flag || '').toLowerCase());
+  } catch { apply = false; }
 
   let granted = 0;
   let revoked = 0;
@@ -930,6 +1058,7 @@ async function reconcile(request, env, ctx) {
 
   const log = ctx.log || createLogger(env, { job: 'reconcile' });
   log.info('payments.reconcile', { missing: missing.length, stale: stale.length, apply, granted, revoked });
+  await recordOwnerAction(env, ctx, request, 'owner.reconcile', `apply=${apply} granted=${granted} revoked=${revoked}`);
   return json({
     ok: true,
     apply,
@@ -962,12 +1091,19 @@ async function paystackKey(request, env, ctx) {
   }
 }
 
-/** Weekly housekeeping: drop unconfirmed signups nobody ever confirmed. */
+/** Weekly housekeeping: drop unconfirmed signups nobody ever confirmed. This
+    deletes rows, so it has its own token, separate from the payment repair. */
 async function maintenance(request, env, ctx) {
-  const token = String(env.ADMIN_TOKEN || '');
+  const token = String(env.MAINTENANCE_TOKEN || '');
   const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
   const byToken = token && sameSecret(given, token);
   const owner = isOwner(env, await ctx.user());
+  if (byToken && !machineIpAllowed(env, request)) {
+    (ctx.log || createLogger(env, { job: 'maintenance' })).warn('maintenance.refused', {
+      reason: 'address not allowed', ip: clientIp(request) || null,
+    });
+    return json({ ok: false, error: 'This address is not allowed to purge rows.' }, 403);
+  }
   if (!byToken && !(owner && ctx.sameOrigin(request))) {
     return json({ ok: false, error: 'Owner only.' }, owner ? 403 : 401);
   }
@@ -975,6 +1111,7 @@ async function maintenance(request, env, ctx) {
   const store = await openStore(env.DB);
   const purged = await store.purgeStale({ unconfirmedDays: Number(env.PURGE_UNCONFIRMED_DAYS) || 30 });
   (ctx.log || createLogger(env, { job: 'maintenance' })).info('subscribers.purged', { purged });
+  await recordOwnerAction(env, ctx, request, 'owner.maintenance', `purged=${purged}`);
   return json({ ok: true, purged });
 }
 
@@ -1046,7 +1183,7 @@ async function routeApi(request, env, url, ctx = {}) {
     }
     if (path === '/api/backup') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
-      return await backupRoute(request, env);
+      return await backupRoute(request, env, context);
     }
     if (path === '/api/metrics') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
@@ -1064,7 +1201,12 @@ async function routeApi(request, env, url, ctx = {}) {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await reconcile(request, env, context);
     }
-    if (path === '/api/owner/paystack') return await paystackKey(request, env, context);
+    if (path === '/api/owner/paystack') {
+      /* Read-only proof the key works; there is no reason for another method to
+         reach it, and a route with no method check is one nobody reviews. */
+      if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
+      return await paystackKey(request, env, context);
+    }
     if (path === '/api/owner/maintenance') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await maintenance(request, env, context);
@@ -1123,7 +1265,7 @@ async function routeApi(request, env, url, ctx = {}) {
       return await subscribe(request, env, url, context);
     }
     if (path === '/api/confirm') return await confirm(env, url);
-    if (path === '/api/unsubscribe') return await unsubscribe(env, url);
+    if (path === '/api/unsubscribe') return await unsubscribe(request, env, url, context);
     if (path === '/api/resend/webhook') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await resendWebhook(request, env);
@@ -1168,9 +1310,22 @@ export async function handleApi(request, env, url, ctx = {}) {
     }
 
     const rule = ENDPOINT_LIMITS[path];
-    if (env.DB && ip && rule) {
-      const gate = await rateLimit(env.DB, `${path}|${ip}`, rule);
+    if (BEARER_PATHS.has(path) && await bearerLocked(env.DB, path)) {
+      return json(
+        { ok: false, error: 'Too many bad tokens - this route is locked for a few minutes.' },
+        429,
+        { 'Retry-After': String(Math.round(15 * 60)) },
+      );
+    }
+    if (rule && (BEARER_PATHS.has(path) || (env.DB && ip))) {
+      /* A visitor route fails open so a database hiccup never turns a reader
+         away; a bearer route fails closed, because its only credential is a
+         string someone could be guessing. */
+      const gate = BEARER_PATHS.has(path)
+        ? await rateLimitStrict(env.DB, `${path}|${ip || 'unknown'}`, rule)
+        : await rateLimit(env.DB, `${path}|${ip}`, rule);
       if (!gate.allowed) {
+        if (gate.unavailable) return json({ ok: false, error: 'The rate limiter is unavailable.' }, 503);
         await strikeIp(env.DB, ip, { reason: `${path} rate limit`, weight: 2 });
         return json(
           { ok: false, error: 'Too many requests - slow down and try again.' },
@@ -1181,6 +1336,10 @@ export async function handleApi(request, env, url, ctx = {}) {
     }
 
     const response = await routeApi(request, env, url, { ...ctx, log, requestId });
+    /* A bad token on a protected route moves it towards its lockout. */
+    if (env.DB && BEARER_PATHS.has(path) && response.status === 401) {
+      await bearerFailure(env.DB, path);
+    }
     const weight = STRIKE_WEIGHT[response.status] || 0;
     if (env.DB && ip && weight) {
       await strikeIp(env.DB, ip, { reason: `${path} answered ${response.status}`, weight });

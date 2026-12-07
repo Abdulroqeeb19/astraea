@@ -9,6 +9,11 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": true
   },
+  // `database_id` is deliberately "local-only": this file drives `wrangler dev`
+  // and local Miniflare only, which create a throwaway database from that
+  // placeholder. Production is a Freebuff Sites deployment, which owns the real
+  // D1 binding and injects it as `DB`; putting a real id here would let a local
+  // command reach the live database, which is not what this file is for.
   "d1_databases": [
     {
       "binding": "DB",

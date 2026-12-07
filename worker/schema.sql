@@ -30,7 +30,8 @@ INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES
   (2, 'schema_version_tracking', '2026-01-01T00:00:00.000Z'),
   (3, 'digest_sent_at', '2026-01-01T00:00:00.000Z'),
   (4, 'digest_failure_state', '2026-01-01T00:00:00.000Z'),
-  (5, 'confirm_expiry', '2026-01-01T00:00:00.000Z');
+  (5, 'confirm_expiry', '2026-01-01T00:00:00.000Z'),
+  (6, 'owner_actions', '2026-01-01T00:00:00.000Z');
 
 -- One row per paid unlock, keyed to the signed-in Freebuff user (sub).
 CREATE TABLE IF NOT EXISTS chart_unlocks (
@@ -90,6 +91,18 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   count INTEGER NOT NULL,
   window_start INTEGER NOT NULL
 );
+
+-- Who changed what, when. Written by the owner routes and never updated or
+-- deleted; left out of the backup dump on purpose.
+CREATE TABLE IF NOT EXISTS owner_actions (
+  id TEXT PRIMARY KEY,
+  actor_sub TEXT NOT NULL,
+  action TEXT NOT NULL,
+  target TEXT,
+  created_at TEXT NOT NULL,
+  ip TEXT
+);
+CREATE INDEX IF NOT EXISTS owner_actions_created ON owner_actions (created_at);
 
 -- Every Paystack reference seen, so a replayed webhook cannot double-grant.
 CREATE TABLE IF NOT EXISTS paystack_orders (

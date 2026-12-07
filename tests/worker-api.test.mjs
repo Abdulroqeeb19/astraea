@@ -11,6 +11,8 @@ import assert from 'node:assert/strict';
 import { handleApi } from '../worker/api.js';
 import { chartKey } from '../src/lib/chart-key.js';
 import { signSvix } from '../worker/svix.js';
+import { BACKUP_TABLES } from '../worker/backup.js';
+import { rateLimit, rateLimitStrict } from '../worker/security.js';
 
 const PROFILE = {
   name: 'Alex Rivera', date: '1990-06-15', time: '14:32',
@@ -26,6 +28,7 @@ function fakeD1() {
   const schemaVersions = [];
   const unlocks = [];
   const orders = [];
+  const ownerActions = [];
   const find = (where, arg) => rows.find((r) => r[where] === arg);
 
   async function exec(sql, args) {
@@ -225,6 +228,14 @@ function fakeD1() {
       if (i >= 0) schemaVersions.splice(i, 1);
       return [];
     }
+    if (/^INSERT INTO owner_actions/.test(sql)) {
+      const [id, actor_sub, action, target, created_at, ip] = args;
+      ownerActions.push({ id, actor_sub, action, target, created_at, ip });
+      return [];
+    }
+    if (/SELECT count, window_start FROM rate_limits WHERE key = \?/.test(sql)) {
+      return rateLimits.filter((r) => r.key === args[0]);
+    }
     if (/^INSERT INTO rate_limits/.test(sql)) {
       const [key, now, cutoff] = [args[0], args[1], args[2]];
       let row = rateLimits.find((r) => r.key === key);
@@ -248,6 +259,7 @@ function fakeD1() {
     transfers,
     unlocks,
     orders,
+    ownerActions,
     async exec() {},
     prepare(sql) {
       let args = [];
@@ -449,7 +461,8 @@ test('a late confirm does not undo an unsubscribe', async () => {
   try {
     await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true }, method: 'POST', ip: uniqIp(), body: { email: 'gone@example.com', profile: PROFILE } });
     const row = h.db.rows[0];
-    await call(h.env, `/api/unsubscribe?t=${row.token}`);
+    const off = await call(h.env, '/api/unsubscribe', { method: 'POST', body: { t: row.token } });
+    assert.equal(off.status, 200);
     assert.ok(row.unsubscribed_at);
     const token = row.confirm_token;
 
@@ -492,7 +505,13 @@ test('unsubscribe marks the row and stops future mail', async () => {
     await call(h.env, `/api/confirm?t=${h.db.rows[0].confirm_token}`);
     const token = h.db.rows[0].token;
 
-    const res = await call(h.env, `/api/unsubscribe?t=${token}`);
+    /* Opening the link is only a question: a scanner must not unsubscribe. */
+    const prompt = await call(h.env, `/api/unsubscribe?t=${token}`);
+    assert.equal(prompt.status, 200);
+    assert.match(await prompt.text(), /Stop the daily email/);
+    assert.equal(h.db.rows[0].unsubscribed_at, null, 'opening the link changes nothing');
+
+    const res = await call(h.env, '/api/unsubscribe', { method: 'POST', body: { t: token } });
     assert.equal(res.status, 200);
     assert.match(await res.text(), /You are unsubscribed/);
     assert.ok(h.db.rows[0].unsubscribed_at);
@@ -687,7 +706,7 @@ test('the digest sends once a day and can be forced', async () => {
 });
 
 test('maintenance removes unconfirmed signups and keeps confirmed ones', async () => {
-  const h = harness({ env: { ADMIN_TOKEN: 'admin-secret' } });
+  const h = harness({ env: { MAINTENANCE_TOKEN: 'maintenance-secret', RECONCILE_TOKEN: 'reconcile-secret' } });
   try {
     await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'old@example.com', profile: PROFILE } });
     await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true },  method: 'POST', ip: uniqIp(), body: { email: 'new@example.com', profile: PROFILE } });
@@ -701,12 +720,19 @@ test('maintenance removes unconfirmed signups and keeps confirmed ones', async (
     const closed = await call(h.env, '/api/owner/maintenance', { method: 'POST' });
     assert.equal(closed.status, 401);
 
+    /* The repair token cannot delete rows, and the purge token cannot repair. */
+    const wrongToken = await call(h.env, '/api/owner/maintenance', {
+      method: 'POST', headers: { authorization: 'Bearer reconcile-secret' },
+    });
+    assert.equal(wrongToken.status, 401);
+
     const res = await call(h.env, '/api/owner/maintenance', {
-      method: 'POST', headers: { authorization: 'Bearer admin-secret' },
+      method: 'POST', headers: { authorization: 'Bearer maintenance-secret' },
     });
     const body = await res.json();
     assert.equal(res.status, 200);
     assert.equal(body.purged, 1);
+    assert.equal(h.db.ownerActions.some((a) => a.action === 'owner.maintenance'), true, 'the purge is recorded');
     assert.equal(h.db.rows.some((r) => r.email === 'old@example.com'), false);
     assert.equal(h.db.rows.some((r) => r.email === 'new@example.com'), true);
     assert.equal(h.db.rows.some((r) => r.email === 'kept@example.com'), true);
@@ -808,7 +834,7 @@ test('the dry digest renders mail without sending it', async () => {
 });
 
 test('reconciliation repairs a paid order that lost its unlock', async () => {
-  const h = harness({ env: { ADMIN_TOKEN: 'admin-secret', OWNER_SUBS: 'owner-1' } });
+  const h = harness({ env: { RECONCILE_TOKEN: 'reconcile-secret', MAINTENANCE_TOKEN: 'maintenance-secret', OWNER_SUBS: 'owner-1' } });
   const key = chartKey(PROFILE);
   h.db.orders.push({
     reference: 'REF-LOST', user_sub: 'user-1', feature: 'risk', chart_key: key,
@@ -824,16 +850,32 @@ test('reconciliation repairs a paid order that lost its unlock', async () => {
     const closed = await call(h.env, '/api/owner/reconcile', { method: 'POST' });
     assert.equal(closed.status, 401);
 
-    const auth = { authorization: 'Bearer admin-secret' };
-    const report = await (await call(h.env, '/api/owner/reconcile', { method: 'POST', headers: auth })).json();
+    const wrongToken = await call(h.env, '/api/owner/reconcile', {
+      method: 'POST', headers: { authorization: 'Bearer maintenance-secret' },
+    });
+    assert.equal(wrongToken.status, 401, 'the purge token cannot grant or revoke');
+
+    const auth = { authorization: 'Bearer reconcile-secret' };
+    /* Default is a report: nothing is granted or revoked without apply=1. */
+    const dry = await (await call(h.env, '/api/owner/reconcile', { method: 'POST', headers: auth })).json();
+    assert.equal(dry.apply, false);
+    assert.equal(dry.missing.length, 1);
+    assert.equal(dry.stale.length, 1);
+    assert.equal(dry.granted, 0);
+    assert.equal(dry.revoked, 0);
+    assert.equal(h.db.unlocks.some((u) => u.reference === 'REF-LOST'), false, 'a dry run grants nothing');
+
+    const report = await (await call(h.env, '/api/owner/reconcile?apply=1', { method: 'POST', headers: auth })).json();
+    assert.equal(report.apply, true);
     assert.equal(report.missing.length, 1);
     assert.equal(report.stale.length, 1);
     assert.equal(report.granted, 1);
     assert.equal(report.revoked, 1);
     assert.ok(h.db.unlocks.some((u) => u.feature === 'risk' && u.reference === 'REF-LOST'));
     assert.equal(h.db.unlocks.some((u) => u.reference === 'REF-REFUNDED'), false);
+    assert.equal(h.db.ownerActions.some((a) => a.action === 'owner.reconcile'), true, 'the repair is recorded');
 
-    const again = await (await call(h.env, '/api/owner/reconcile', { method: 'POST', headers: auth })).json();
+    const again = await (await call(h.env, '/api/owner/reconcile?apply=1', { method: 'POST', headers: auth })).json();
     assert.equal(again.missing.length, 0);
     assert.equal(again.stale.length, 0);
   } finally { h.restore(); }
@@ -1115,4 +1157,100 @@ test('unknown api routes answer with JSON, not the app shell', async () => {
     assert.equal(res.status, 404);
     assert.match(res.headers.get('content-type'), /application\/json/);
   } finally { h.restore(); }
+});
+
+test('a backup export can be pinned to known addresses', async () => {
+  const token = 'b'.repeat(48);
+  const h = harness({ env: { BACKUP_TOKEN: token, BACKUP_IPS: '203.0.113.9' } });
+  try {
+    const stranger = await call(h.env, '/api/backup', {
+      ip: '198.51.100.4', headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(stranger.status, 403, 'an address outside the list never reaches the export');
+
+    const listed = await call(h.env, '/api/backup', {
+      ip: '203.0.113.9', headers: { authorization: 'Bearer nope' },
+    });
+    assert.equal(listed.status, 401, 'a listed address still needs the token');
+  } finally { h.restore(); }
+});
+
+test('a run of bad tokens locks the route for every address', async () => {
+  const h = harness({ env: { METRICS_TOKEN: 'metrics-secret' } });
+  try {
+    for (let i = 0; i < 10; i += 1) {
+      const bad = await call(h.env, '/api/metrics', {
+        headers: { authorization: 'Bearer wrong' }, ip: uniqIp(),
+      });
+      assert.equal(bad.status, 401);
+    }
+    /* A fresh address and the right token: the lock belongs to the route. */
+    const locked = await call(h.env, '/api/metrics', {
+      headers: { authorization: 'Bearer metrics-secret' }, ip: uniqIp(),
+    });
+    assert.equal(locked.status, 429);
+    assert.match((await locked.json()).error, /locked/);
+  } finally { h.restore(); }
+});
+
+test('a cross-origin unsubscribe POST is refused and changes nothing', async () => {
+  const h = harness();
+  try {
+    await call(h.env, '/api/subscribe', {
+      ctx: { sameOrigin: () => true }, method: 'POST', ip: uniqIp(),
+      body: { email: 'cs@example.com', profile: PROFILE },
+    });
+    const row = h.db.rows[0];
+    const res = await call(h.env, '/api/unsubscribe', {
+      method: 'POST', body: { t: row.token },
+      headers: { origin: 'https://evil.test' }, ctx: { sameOrigin: () => false },
+    });
+    assert.equal(res.status, 403);
+    assert.equal(row.unsubscribed_at, null);
+  } finally { h.restore(); }
+});
+
+test('an owner purge leaves an audit row that the backup never exports', async () => {
+  const h = harness({ env: { MAINTENANCE_TOKEN: 'maintenance-secret' } });
+  try {
+    await call(h.env, '/api/owner/maintenance', {
+      method: 'POST', headers: { authorization: 'Bearer maintenance-secret' },
+    });
+    assert.equal(h.db.ownerActions.length, 1);
+    assert.equal(h.db.ownerActions[0].action, 'owner.maintenance');
+    assert.equal(h.db.ownerActions[0].actor_sub, 'operator');
+    assert.equal(BACKUP_TABLES.includes('owner_actions'), false, 'the trail is never exported');
+  } finally { h.restore(); }
+});
+
+test('the assistant can require an account', async () => {
+  const open = harness();
+  try {
+    const anonOpen = await call(open.env, '/api/assistant', {
+      ctx: { sameOrigin: () => true }, method: 'POST', ip: uniqIp(), body: { question: 'hello' },
+    });
+    assert.equal(anonOpen.status, 503, 'no key: off, but not a sign-in wall');
+
+    const gated = harness({ env: { ASSISTANT_REQUIRE_ACCOUNT: '1' } });
+    try {
+      const anon = await call(gated.env, '/api/assistant', {
+        ctx: { sameOrigin: () => true }, method: 'POST', ip: uniqIp(), body: { question: 'hello' },
+      });
+      assert.equal(anon.status, 401);
+      assert.match((await anon.json()).signIn, /signin/);
+
+      const signed = await call(gated.env, '/api/assistant', {
+        ctx: signedIn('user-1'), method: 'POST', ip: uniqIp(), body: { question: 'hello' },
+      });
+      assert.equal(signed.status, 503, 'a signed-in visitor still meets the missing key');
+    } finally { gated.restore(); }
+  } finally { open.restore(); }
+});
+
+test('visitor limits fail open and bearer limits fail closed', async () => {
+  const broken = { prepare() { throw new Error('d1 is down'); } };
+  const visitor = await rateLimit(broken, 'visitor', { limit: 1, windowMs: 1000 });
+  assert.equal(visitor.allowed, true);
+  const bearer = await rateLimitStrict(broken, 'bearer', { limit: 1, windowMs: 1000 });
+  assert.equal(bearer.allowed, false);
 });

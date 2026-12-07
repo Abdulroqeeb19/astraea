@@ -64,6 +64,19 @@ export const MIGRATIONS = [
     up: ['ALTER TABLE subscribers ADD COLUMN confirm_expires_at TEXT'],
     down: [],
   },
+  {
+    version: 6,
+    name: 'owner_actions',
+    /* Who changed what, when. Owner actions used to leave no trace at all, so a
+       refund or a purge could only be inferred from its effects. Append-only:
+       nothing in the Worker updates or deletes these rows, and they are left out
+       of the backup dump on purpose. */
+    up: [
+      'CREATE TABLE IF NOT EXISTS owner_actions (id TEXT PRIMARY KEY, actor_sub TEXT NOT NULL, action TEXT NOT NULL, target TEXT, created_at TEXT NOT NULL, ip TEXT)',
+      'CREATE INDEX IF NOT EXISTS owner_actions_created ON owner_actions (created_at)',
+    ],
+    down: ['DROP TABLE IF EXISTS owner_actions'],
+  },
 ];
 
 const applied = new WeakMap();

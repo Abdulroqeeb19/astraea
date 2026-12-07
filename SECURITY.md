@@ -27,6 +27,9 @@ enforces, what the owner must configure, and what remains outside the app.
   - transfer claims 6 per hour
   - Paystack initialize 10 per hour, verify 30 per 10 minutes
   - assistant 20 per hour, plus the existing shared daily budget
+  - backup, metrics, digest and the owner repair/purge routes 10–60 per 10
+    minutes; every token-bearing route also locks itself for 15 minutes after 10
+    bad tokens, whichever address they come from
 - **Automatic IP blocking.** Authentication failures, origin refusals, unknown
   endpoints, wrong methods, oversized bodies, rate-limit hits and bad webhook
   signatures add strikes to the caller's `cf-connecting-ip`. 30 strikes inside
@@ -34,8 +37,12 @@ enforces, what the owner must configure, and what remains outside the app.
   owner sees the list under Security in the account menu and can release an
   address from there; the same data and release action are available at
   `GET/POST /api/security/ips`.
-- **Failure mode.** The reputation store fails open: a D1 error never blocks a
-  normal visitor and never takes the API down.
+- **Failure mode.** Visitor routes and the reputation store fail open: a D1
+  error never blocks a reader and never takes the API down. The bearer-token
+  routes fail closed instead, answering 503 rather than becoming unlimited,
+  because their only credential is a static string. Application limits are a
+  per-address speed bump; the edge rules in `infra/rate-limit.json` remain the
+  authoritative layer (`EDGE-PROTECTION.md`).
 - **Response headers.** Every response has `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: strict-origin-when-cross-origin` and a restrictive
   `Permissions-Policy`; HTTPS responses add HSTS. HTML also gets a
@@ -71,6 +78,15 @@ URL. When the site moves to a custom domain, change this one value.
    plus a source archive. The chat can produce both on request.
 9. If a secret leaks, rotate it in Sites secrets and redeploy. Changing
    `DIGEST_TOKEN` also requires updating the scheduler.
+10. Set `RECONCILE_TOKEN` and `MAINTENANCE_TOKEN` to different random values.
+    They replace the old single `ADMIN_TOKEN`: repair only runs when the caller
+    passes `?apply=1`, and deleting rows uses its own secret, so one leak cannot
+    do both.
+11. Optionally set `BACKUP_IPS` to the comma-separated addresses allowed to
+    call `/api/backup`, `/api/owner/reconcile` and `/api/owner/maintenance` with
+    a token. Every export and every refusal is logged with its request id and
+    source address. Rotate `BACKUP_TOKEN` quarterly and after any staff or
+    machine change; an export is never anonymous.
 
 ## Attacks the app cannot stop by itself
 
@@ -104,6 +120,7 @@ URL. When the site moves to a custom domain, change this one value.
 ## Data and backups
 
 The D1 database holds subscribers, unlocks, transfer claims, Paystack references,
-assistant usage and IP reputation. Chart data and journal entries never leave the
+assistant usage, IP reputation and an append-only `owner_actions` trail (actor,
+action, target, time, address) written by every owner route. Chart data and journal entries never leave the
 browser. Keep a copy of the source and, for real users, an exported D1 dump. The
 repository alone does not contain user rows.

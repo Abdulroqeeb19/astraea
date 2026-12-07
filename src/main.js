@@ -24,7 +24,8 @@ import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } fr
 import { buildPlaybook } from './lib/playbook.js';
 import { downloadPlaybookPdf } from './lib/playbook-pdf.js';
 import {
-  accountSlot, paywall, settleReturn, loadEntitlements, unlocked, wirePaywall, signInHref, current as entitlementsNow,
+  accountSlot, paywall, settleReturn, loadEntitlements, unlocked, ownershipState, wirePaywall, signInHref,
+  current as entitlementsNow,
 } from './lib/entitlements.js';
 import { chartKey } from './lib/chart-key.js';
 import { openTransferQueue } from './lib/transfers.js';
@@ -1371,7 +1372,20 @@ function render({ scroll = true } = {}) {
   }
   const gate = GATED[state.view];
   const key = chartKey(state.profile);
-  const locked = !!gate && !unlocked(gate, key);
+  /* The Worker answers whether this account owns this view; the page only draws
+     it once that answer is yes. While the check is in flight, show neither the
+     view nor the paywall. */
+  const ownership = gate ? ownershipState(gate, key, () => render({ scroll: false })) : 'owned';
+  if (gate && ownership === 'checking') {
+    app.innerHTML = header() + `<main>
+      <div class="loading" role="status" aria-live="polite">
+        <span class="spinner"></span>
+        <span>Checking your account...</span>
+      </div>
+    </main>`;
+    return;
+  }
+  const locked = !!gate && ownership !== 'owned';
   if (!locked && !viewReady(state.view)) {
     app.innerHTML = header() + `<main>
       <div class="loading" role="status" aria-live="polite">

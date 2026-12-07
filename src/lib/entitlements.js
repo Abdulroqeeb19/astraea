@@ -13,6 +13,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 let snapshot = null;
 let inflight = null;
 
+/* The server's answer for one feature on one chart, keyed `${feature}|${key}`.
+   The snapshot's unlock list is only a fast path: a paid view renders only after
+   /api/entitlements/has has answered yes for that exact chart. A visitor who
+   edits the page's JavaScript no longer decides what is paid. */
+const owned = new Map();
+const checking = new Map();
+
 const COPY = {
   risk: {
     title: 'The risk calendar',
@@ -36,19 +43,63 @@ export function current() {
   return snapshot;
 }
 
-export function unlocked(feature, key) {
+function devUnlock() {
   /* Development only: ?dev-unlock opens a paid view without a payment so its
      loading, error and success states can be exercised locally. Vite replaces
      import.meta.env.DEV with false in a production build, so the branch is not
      part of what ships and the URL cannot unlock anything on the live site. */
-  if (import.meta.env?.DEV && new URLSearchParams(window.location.search).has('dev-unlock')) return true;
+  return !!(import.meta.env?.DEV && new URLSearchParams(window.location.search).has('dev-unlock'));
+}
+
+/** Ask the Worker whether this account owns this feature on this chart. */
+export function verifyOwnership(feature, key, onChange) {
+  const id = `${feature}|${key}`;
+  if (owned.has(id)) return Promise.resolve(owned.get(id));
+  if (checking.has(id)) return checking.get(id);
+  const promise = fetch(
+    `/api/entitlements/has?feature=${encodeURIComponent(feature)}&chartKey=${encodeURIComponent(key)}`,
+    { headers: { accept: 'application/json' }, credentials: 'same-origin' },
+  )
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      const yes = !!(data && data.ok && data.owned === true);
+      owned.set(id, yes);
+      return yes;
+    })
+    .catch(() => { owned.set(id, false); return false; })
+    .finally(() => {
+      checking.delete(id);
+      if (onChange) onChange();
+    });
+  checking.set(id, promise);
+  return promise;
+}
+
+/**
+ * 'owned' | 'not-owned' | 'checking'. Only an answer from the server counts as
+ * owned; the cached snapshot merely decides whether asking is worthwhile.
+ */
+export function ownershipState(feature, key, onChange) {
+  if (devUnlock()) return 'owned';
   const s = snapshot;
-  if (!s) return false;
-  if (s.owner) return true;
-  return (s.unlocks || []).some((u) => u.feature === feature && u.chartKey === key);
+  if (!s) return 'not-owned';
+  if (s.owner) return 'owned';
+  const cached = (s.unlocks || []).some((u) => u.feature === feature && u.chartKey === key);
+  if (!cached) return 'not-owned';
+  const id = `${feature}|${key}`;
+  if (!owned.has(id)) {
+    verifyOwnership(feature, key, onChange);
+    return 'checking';
+  }
+  return owned.get(id) ? 'owned' : 'not-owned';
+}
+
+export function unlocked(feature, key) {
+  return ownershipState(feature, key) === 'owned';
 }
 
 export async function loadEntitlements(force = false) {
+  if (force) owned.clear();
   if (snapshot && !force) return snapshot;
   if (inflight) return inflight;
   inflight = fetch('/api/entitlements', { headers: { accept: 'application/json' } })

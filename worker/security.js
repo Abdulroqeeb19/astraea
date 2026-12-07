@@ -119,34 +119,84 @@ export async function strikeIp(db, ip, {
   }
 }
 
+/* A fixed window for a key: increment it and report whether this call is
+   inside the limit. Throws when storage is unavailable, because the two callers
+   below disagree about what a storage failure should mean. */
+async function bump(db, key, { limit, windowMs }, now) {
+  const cutoff = now - windowMs;
+  await ready(db);
+  const row = await db.prepare(
+    `INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, ?)
+     ON CONFLICT(key) DO UPDATE SET
+       count = CASE WHEN rate_limits.window_start <= ? THEN 1 ELSE rate_limits.count + 1 END,
+       window_start = CASE WHEN rate_limits.window_start <= ? THEN ? ELSE rate_limits.window_start END
+     RETURNING count`,
+  ).bind(String(key).slice(0, 140), now, cutoff, cutoff, now).first();
+  const used = Number(row?.count) || 1;
+  return {
+    allowed: used <= limit,
+    used,
+    limit,
+    retryAfter: Math.max(1, Math.ceil(windowMs / 1000)),
+  };
+}
+
 /**
- * A durable fixed-window counter. Key it by route and address, or by account
- * id for signed-in actions. Fails open when storage is unavailable.
+ * A durable fixed-window counter for visitors. Key it by route and address, or
+ * by account id for signed-in actions. Fails open when storage is unavailable:
+ * a database hiccup must never take the public routes down or lock a reader out.
  */
 export async function rateLimit(db, key, { limit, windowMs }, now = Date.now()) {
   const allowed = { allowed: true, used: 0, limit, retryAfter: 0 };
   if (!db || !key || !limit || !windowMs) return allowed;
-  const cutoff = now - windowMs;
   try {
-    await ready(db);
-    const row = await db.prepare(
-      `INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, ?)
-       ON CONFLICT(key) DO UPDATE SET
-         count = CASE WHEN rate_limits.window_start <= ? THEN 1 ELSE rate_limits.count + 1 END,
-         window_start = CASE WHEN rate_limits.window_start <= ? THEN ? ELSE rate_limits.window_start END
-       RETURNING count`,
-    ).bind(String(key).slice(0, 140), now, cutoff, cutoff, now).first();
-    const used = Number(row?.count) || 1;
-    return {
-      allowed: used <= limit,
-      used,
-      limit,
-      retryAfter: allowed.retryAfter || Math.max(1, Math.ceil(windowMs / 1000)),
-    };
+    return await bump(db, key, { limit, windowMs }, now);
   } catch (err) {
     console.error('rate limit failed', err.message);
     return allowed;
   }
+}
+
+/**
+ * The same counter for a bearer-token route, failing closed: if the limit
+ * cannot be read, a route whose only credential is a static string answers 503
+ * instead of becoming unlimited. The token compare still happens afterwards.
+ */
+export async function rateLimitStrict(db, key, { limit, windowMs }, now = Date.now()) {
+  const shut = { allowed: false, used: 0, limit, retryAfter: 60, unavailable: true };
+  if (!db || !key || !limit || !windowMs) return shut;
+  try {
+    return await bump(db, key, { limit, windowMs }, now);
+  } catch (err) {
+    console.error('rate limit failed closed', err.message);
+    return shut;
+  }
+}
+
+/* Guessing a static bearer token must get less useful, not stay free: after
+   this many bad tokens for one route, that route refuses every caller for the
+   window below, whatever address they come from. */
+export const BEARER_LOCK = { failures: 10, windowMs: 15 * 60 * 1000 };
+
+/** Is this bearer route currently locked by repeated bad tokens? */
+export async function bearerLocked(db, key, now = Date.now()) {
+  if (!db || !key) return false;
+  try {
+    await ready(db);
+    const row = await db.prepare('SELECT count, window_start FROM rate_limits WHERE key = ?')
+      .bind(String(`bearer|${key}`).slice(0, 140)).first();
+    if (!row) return false;
+    if (Number(row.window_start) <= now - BEARER_LOCK.windowMs) return false;
+    return Number(row.count) >= BEARER_LOCK.failures;
+  } catch (err) {
+    console.error('bearer lock lookup failed', err.message);
+    return false;
+  }
+}
+
+/** Remember one bad token for this route. */
+export function bearerFailure(db, key, now = Date.now()) {
+  return rateLimit(db, `bearer|${key}`, { limit: BEARER_LOCK.failures, windowMs: BEARER_LOCK.windowMs }, now);
 }
 
 /** Block an address by hand, for something the automatic strikes did not see. */

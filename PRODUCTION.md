@@ -125,10 +125,11 @@ production working:
 
 1. Create the new value at the provider (Paystack dashboard, Resend, or a fresh
    `openssl rand -hex 32` for `DIGEST_TOKEN`, `BACKUP_TOKEN`, `METRICS_TOKEN`,
-   `ADMIN_TOKEN`, `RESEND_WEBHOOK_SECRET`).
+   `RECONCILE_TOKEN`, `MAINTENANCE_TOKEN`, `RESEND_WEBHOOK_SECRET`).
 2. Set it in Sites → Secrets for Production, and in the matching GitHub Actions
    secret when a workflow uses it (`DIGEST_TOKEN`, `BACKUP_TOKEN`,
-   `METRICS_TOKEN`, `ADMIN_TOKEN`). They must match, or the job fails closed.
+   `METRICS_TOKEN`, `RECONCILE_TOKEN`, `MAINTENANCE_TOKEN`). They must match, or
+   the job fails closed.
 3. Deploy, then prove the new value is accepted, not merely present.
    - **Paystack.** `/api/health` answering `payments: paystack` proves only that
      `PAYSTACK_SECRET_KEY` is set: the route reads

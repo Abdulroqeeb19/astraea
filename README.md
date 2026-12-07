@@ -49,10 +49,12 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `DIGEST_HOUR` | `6` | Hour of the subscriber's local day when the digest may go out. |
 | `DIGEST_TOKEN` | _(empty)_ | Bearer secret for `POST /api/digest`. While it is empty that route is closed. The endpoint sends one page per call and answers with `nextCursor`/`done`; `.github/workflows/digest.yml` walks the pages. |
 | `METRICS_TOKEN` | _(empty)_ | Bearer secret for `GET /api/metrics`, the counts the watchdog reads. Without it only the signed-in owner can open that route. |
-| `ADMIN_TOKEN` | _(empty)_ | Bearer secret for `POST /api/owner/reconcile` (weekly ledger-vs-orders repair) and `POST /api/owner/maintenance` (purge of unconfirmed signups). Without it only the signed-in owner can run them. |
+| `RECONCILE_TOKEN` | _(empty)_ | Bearer secret for `POST /api/owner/reconcile`, the weekly ledger-vs-orders check. It only reports unless `?apply=1` is passed, so the scheduled repair is an explicit act. Without it only the signed-in owner can run it. |
+| `MAINTENANCE_TOKEN` | _(empty)_ | Bearer secret for `POST /api/owner/maintenance`, the purge of unconfirmed signups. Kept separate from `RECONCILE_TOKEN` so a leak of one cannot both grant unlocks and delete rows. Without it only the signed-in owner can run it. |
 | `PURGE_UNCONFIRMED_DAYS` | `30` | How long an unconfirmed signup is kept before the weekly maintenance run deletes it. |
 | `LOG_LEVEL` | `info` | Minimum level for the structured JSON logs (`debug`, `info`, `warn`, `error`). Every API answer carries an `x-request-id` that matches its log line. |
 | `BACKUP_TOKEN` | _(empty)_ | Bearer secret for `GET /api/backup`, the daily D1 export. While it is empty that route is closed. See [BACKUP.md](BACKUP.md) for the schedule and the restore procedure. |
+| `BACKUP_IPS` | _(empty)_ | Comma-separated addresses allowed to call `/api/backup`, `/api/owner/reconcile` and `/api/owner/maintenance` with a token. Unset means "not pinned". Every export and refusal is logged with its request id and source address. |
 | `PAYSTACK_SECRET_KEY` | _(empty)_ | Paystack secret. Without it the paid views offer no checkout. Card, bank transfer and USSD are opened by default; narrow them with `PAYSTACK_CHANNELS`. |
 | `OWNER_SUBS` | _(empty)_ | Comma-separated Freebuff account ids (`sub`) that own every feature and may approve bank transfers. Ownership is by account id only, never by email. |
 | `OWNER_EMAIL` | _(empty)_ | Where the owner is mailed when a bank transfer claim is filed. Needs `RESEND_API_KEY`; several addresses can be comma-separated. |
@@ -148,7 +150,8 @@ curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKE
 | --- | --- |
 | `POST /api/subscribe` | Validates the address and profile, stores a pending subscriber, mails a confirm link. Rate limited per client. |
 | `GET /api/confirm?t=<token>` | Confirms the address. |
-| `GET /api/unsubscribe?t=<token>` | Stops the daily mail. |
+| `GET /api/unsubscribe?t=<token>` | Renders one confirmation button; nothing changes on this request, so a mail scanner cannot unsubscribe a reader. |
+| `POST /api/unsubscribe` | Stops the daily mail. Same route, token in the body or the URL; a mail client's one-click POST from an address it was sent to works, a cross-site form post is refused. |
 | `POST /api/digest` | Sends the day's mail; needs `DIGEST_TOKEN`. |
 | `GET /api/health` | Public: `ok` and whether mail is configured. |
 | `GET /api/health/full` | Owner or `METRICS_TOKEN`: all the configuration flags. |
@@ -157,6 +160,8 @@ curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKE
 | `GET /astrology` and the pages under `SEO.md` | Server-rendered public pages: hub, natal chart, horoscopes, ephemeris, forecast, numerology, digest, trust pages. |
 | `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/feed.xml` | Generated from `worker/seo/config.js` and the computed sky. |
 | `GET /api/owner/paystack` | Owner only. Asks Paystack for the newest transaction with the configured secret key, so `{"key":"accepted"}` proves the key works and a 502 means it is revoked or wrong. Read-only; `/api/health` cannot tell you this. |
+| `GET /api/owner/payments` | Owner only. Recent orders with the number of unlocks each still holds. Kept for the owner's own checks; no screen in the app calls it. |
+| `POST /api/paystack/refund` | Owner only. Reverses a charge at Paystack; the webhook is what revokes the unlock. |
 | `GET /api/security/ips` | Owner only. Lists unexpired IP blocks and the strike policy. |
 | `POST /api/security/ips` | Owner only. `{"action":"block","ip":"...","minutes":...}` or `{"action":"unblock","ip":"..."}`. |
 

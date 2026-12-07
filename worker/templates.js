@@ -203,4 +203,21 @@ export function alreadySubscribedEmail({ appUrl }) {
 
 export const confirmPage = (appUrl) => page('You are confirmed', 'Your first colour arrives tomorrow at 06:00 your local time. You can stop it any time from the link in the email.', appUrl);
 export const unsubscribePage = (appUrl) => page('You are unsubscribed', 'No more daily emails. Your chart is still there whenever you want it.', appUrl);
+
+/* The GET landing page, which changes nothing: a mail scanner that opens the
+   link sees a question, not an unsubscribe. The button posts the token back to
+   the same route, which is where the state changes. */
+export const unsubscribeConfirmPage = ({ appUrl, token }) => `<!doctype html><html lang="en"><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" /><title>Unsubscribe | Astraea</title></head>
+<body style="margin:0;background:${BG};color:${INK};font-family:Helvetica,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
+<div style="max-width:440px;text-align:center">
+  <div style="font-family:Georgia,serif;font-size:12px;letter-spacing:.34em;color:${GOLD};margin-bottom:22px">ASTRAEA</div>
+  <h1 style="font-family:Georgia,serif;font-weight:400;font-size:26px;margin:0 0 12px">Stop the daily email?</h1>
+  <p style="font-size:14px;line-height:1.7;color:${MUTED};margin:0 0 26px">One click and no more messages. Your chart stays in your browser.</p>
+  <form method="post" action="/api/unsubscribe" style="margin:0 0 22px">
+    <input type="hidden" name="t" value="${esc(token)}" />
+    <button type="submit" style="display:inline-block;padding:12px 22px;border:0;border-radius:8px;background:${GOLD};color:#17120a;font-family:Helvetica,Arial,sans-serif;font-size:12.5px;letter-spacing:.06em;cursor:pointer">Unsubscribe me</button>
+  </form>
+  <a href="${esc(appUrl)}" style="color:${GOLD};font-size:13px">Keep the email</a>
+</div></body></html>`;
 export const invalidPage = (appUrl) => page('That link has expired', 'Ask for a new confirmation from the calendar page and it will arrive shortly.', appUrl);

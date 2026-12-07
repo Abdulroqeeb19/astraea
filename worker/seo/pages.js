@@ -1228,7 +1228,7 @@ ${keyFacts('The short version', [
   ])}
 
 <h2>What stays in your browser</h2>
-<p>The profile (name, date, time, coordinates, place, timezone, house system), the journal and last view live in local storage. Clearing site data removes them. Casting, changing or reading a chart sends no chart data; the assistant alone receives the signs and houses on screen.</p>
+<p>The profile (name, date, time, coordinates, place, timezone, house system), the journal and last view live in local storage on this device, unencrypted, until you clear site data. Casting, changing or reading a chart sends no chart data; the assistant alone receives the signs and houses on screen.</p>
 
 <h2>Sharing a chart</h2>
 <p><em>Save image</em> draws the wheel to a PNG in your browser and downloads it. Nothing is uploaded, the image carries no name, date or place, and no birth data goes into a web address.</p>

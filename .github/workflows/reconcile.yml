@@ -4,6 +4,11 @@ name: Payment reconciliation
 # that is paid but has no unlock (a webhook that never arrived) and a refunded
 # order that still holds one (a refund event that was missed). Reports are kept
 # in the job log; the endpoint is idempotent, so a second run changes nothing.
+#
+# Two separate secrets, on purpose. RECONCILE_TOKEN only reports unless the URL
+# says `?apply=1`, so the job prints the drift first and repairs it second.
+# MAINTENANCE_TOKEN deletes rows and cannot grant anything: a leak of one token
+# cannot do both.
 
 on:
   schedule:
@@ -17,42 +22,52 @@ jobs:
     steps:
       - name: Reconcile
         env:
-          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          RECONCILE_TOKEN: ${{ secrets.RECONCILE_TOKEN }}
           BASE_URL: https://astraea-project-hrsbi6.freebuff.site
         run: |
           set -euo pipefail
-          if [ -z "${ADMIN_TOKEN}" ]; then
-            echo "ADMIN_TOKEN is not set as a repository secret" >&2
+          if [ -z "${RECONCILE_TOKEN}" ]; then
+            echo "RECONCILE_TOKEN is not set as a repository secret" >&2
             exit 1
           fi
-          body=$(mktemp)
-          code=$(curl -sS -o "${body}" -w '%{http_code}' -X POST "${BASE_URL}/api/owner/reconcile" \
-            -H "Authorization: Bearer ${ADMIN_TOKEN}" \
-            -H 'Content-Type: application/json')
-          cat "${body}"
-          if [ "${code}" != "200" ]; then
-            echo "reconcile answered ${code}" >&2
-            exit 1
-          fi
-          node -e '
-            const fs = require("node:fs");
-            const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            if (r.missing.length || r.stale.length) {
-              console.log(`repaired ${r.granted} missing unlock(s) and ${r.revoked} stale unlock(s)`);
-            } else {
-              console.log("ledger and orders agree");
-            }
-          ' "${body}"
+          for suffix in "" "?apply=1"; do
+            body=$(mktemp)
+            code=$(curl -sS -o "${body}" -w '%{http_code}' -X POST "${BASE_URL}/api/owner/reconcile${suffix}" \
+              -H "Authorization: Bearer ${RECONCILE_TOKEN}" \
+              -H 'Content-Type: application/json')
+            cat "${body}"
+            if [ "${code}" != "200" ]; then
+              echo "reconcile answered ${code}" >&2
+              exit 1
+            fi
+            node -e '
+              const fs = require("node:fs");
+              const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              if (!r.apply) {
+                if (r.missing.length || r.stale.length) {
+                  console.log(`found ${r.missing.length} missing and ${r.stale.length} stale unlock(s); repairing next`);
+                } else {
+                  console.log("ledger and orders agree");
+                }
+              } else if (r.missing.length || r.stale.length) {
+                console.log(`repaired ${r.granted} missing unlock(s) and ${r.revoked} stale unlock(s)`);
+              }
+            ' "${body}"
+          done
 
       - name: Purge unconfirmed signups
         env:
-          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          MAINTENANCE_TOKEN: ${{ secrets.MAINTENANCE_TOKEN }}
           BASE_URL: https://astraea-project-hrsbi6.freebuff.site
         run: |
           set -euo pipefail
+          if [ -z "${MAINTENANCE_TOKEN}" ]; then
+            echo "MAINTENANCE_TOKEN is not set as a repository secret" >&2
+            exit 1
+          fi
           body=$(mktemp)
           code=$(curl -sS -o "${body}" -w '%{http_code}' -X POST "${BASE_URL}/api/owner/maintenance" \
-            -H "Authorization: Bearer ${ADMIN_TOKEN}" \
+            -H "Authorization: Bearer ${MAINTENANCE_TOKEN}" \
             -H 'Content-Type: application/json')
           cat "${body}"
           if [ "${code}" != "200" ]; then
