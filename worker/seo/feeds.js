@@ -293,10 +293,21 @@ export function openapi(site) {
       '/api/health': {
         get: {
           operationId: 'getHealth',
+          summary: 'Whether the site is up and mail is configured',
+          description: 'The public monitoring answer: `ok` and whether mail is wired up. The rest of the configuration flags are at `/api/health/full`, which needs the owner session or `METRICS_TOKEN`.',
+          responses: {
+            200: { description: '`ok` and the mail state only. No secrets.', content: { 'application/json': { schema: { type: 'object' } } } },
+          },
+        },
+      },
+      '/api/health/full': {
+        get: {
+          operationId: 'getHealthFull',
           summary: 'Which parts of the deployment are configured',
-          description: 'Reports whether the database, mail, payments, auth and assistant are wired up. Intended for monitoring.',
+          description: 'Reports whether the database, mail, digest, payments, auth, backup, bank and assistant are wired up. Needs the owner session or a `METRICS_TOKEN` bearer token.',
           responses: {
             200: { description: 'Configuration flags only. No secrets.', content: { 'application/json': { schema: { type: 'object' } } } },
+            401: { description: 'Not signed in as the owner and no valid metrics token.' },
           },
         },
       },

@@ -44,6 +44,9 @@ enforces, what the owner must configure, and what remains outside the app.
   beacon is blocked by that policy.
 - **Secrets.** Keys are read from the deployment environment, never sent to the
   browser, never written into the repository, and never echoed in logs.
+- **Health disclosure.** `GET /api/health` is public and answers only `{ ok,
+  mail }`. The remaining deployment flags are behind `/api/health/full`, which
+  needs the owner session or a `METRICS_TOKEN` bearer token.
 
 ## Owner setup checklist
 

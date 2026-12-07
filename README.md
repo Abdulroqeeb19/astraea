@@ -140,7 +140,7 @@ curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKE
 - `?dry=1` renders the mail for the first confirmed subscriber and sends nothing.
 - `?force=1` ignores the "already sent today" and hour checks.
 
-`GET /api/health` reports whether the database, mail and digest route are wired up.
+`GET /api/health` reports that the site is up and whether mail is configured. `GET /api/health/full` adds the database, digest, payments, auth, backup, bank and assistant flags for the owner or a `METRICS_TOKEN` bearer.
 
 ## Routes
 
@@ -150,7 +150,8 @@ curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKE
 | `GET /api/confirm?t=<token>` | Confirms the address. |
 | `GET /api/unsubscribe?t=<token>` | Stops the daily mail. |
 | `POST /api/digest` | Sends the day's mail; needs `DIGEST_TOKEN`. |
-| `GET /api/health` | Reports which parts are configured. |
+| `GET /api/health` | Public: `ok` and whether mail is configured. |
+| `GET /api/health/full` | Owner or `METRICS_TOKEN`: all the configuration flags. |
 | `GET /api/sky/today` | Public, non-personal snapshot of the sky: ten bodies, lunar state, retrogrades. 60 requests per 10 minutes per address. |
 | `GET /api/openapi.json` | OpenAPI 3.1 description of the public routes. |
 | `GET /astrology` and the pages under `SEO.md` | Server-rendered public pages: hub, natal chart, horoscopes, ephemeris, forecast, numerology, digest, trust pages. |

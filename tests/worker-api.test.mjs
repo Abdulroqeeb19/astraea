@@ -284,23 +284,61 @@ const call = (env, path, { method = 'GET', body, headers = {}, ip = '10.0.0.1', 
 };
 
 const signedIn = (sub = 'user-1') => ({
-  user: async () => ({ sub, email: `${sub}@test`, name: 'Test Reader' }),
+  user: async () => ({ sub, email: `${sub}@test`, email_verified: true, name: 'Test Reader' }),
   sameOrigin: () => true,
 });
 
 let seq = 0;
 const uniqIp = () => `10.1.${Math.floor(seq / 250)}.${(seq += 1) % 250}`;
 
-test('health names the state of each dependency', async () => {
+test('the public health answer names only the mail state', async () => {
   const h = harness();
   try {
     const res = await call(h.env, '/api/health');
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), {
+    assert.deepEqual(await res.json(), { ok: true, mail: 'resend' });
+  } finally { h.restore(); }
+});
+
+test('the full health answer needs the owner or METRICS_TOKEN', async () => {
+  const h = harness({ env: { METRICS_TOKEN: 'metrics-secret' } });
+  try {
+    const closed = await call(h.env, '/api/health/full');
+    assert.equal(closed.status, 401);
+
+    const token = await call(h.env, '/api/health/full', { headers: { authorization: 'Bearer metrics-secret' } });
+    assert.equal(token.status, 200);
+    assert.deepEqual(await token.json(), {
       ok: true, db: 'd1', mail: 'resend', digest: 'closed',
       auth: 'unconfigured', payments: 'unconfigured', owner: 'unset', backup: 'closed', bank: 'unset',
       assistant: 'unset',
     });
+  } finally { h.restore(); }
+});
+
+test('an account with an unverified email cannot export or delete a subscription', async () => {
+  const h = harness();
+  try {
+    await call(h.env, '/api/subscribe', { ctx: { sameOrigin: () => true }, method: 'POST', ip: uniqIp(), body: { email: 'a@example.com', profile: PROFILE } });
+    const row = h.db.rows.find((r) => r.email === 'a@example.com');
+    const unverified = {
+      user: async () => ({ sub: 'user-1', email: 'a@example.com', email_verified: false }),
+      sameOrigin: () => true,
+    };
+
+    const exported = await call(h.env, '/api/me/export', { ctx: unverified });
+    assert.equal(exported.status, 403);
+    const deleted = await call(h.env, '/api/me/delete', { ctx: unverified, method: 'POST' });
+    assert.equal(deleted.status, 403);
+    assert.equal(h.db.rows.some((r) => r.id === row.id), true, 'the unconfirmed row survives');
+
+    const verified = {
+      user: async () => ({ sub: 'user-1', email: 'a@example.com', email_verified: true }),
+      sameOrigin: () => true,
+    };
+    const me = await call(h.env, '/api/me/export', { ctx: verified });
+    assert.equal(me.status, 200);
+    assert.equal((await me.json()).subscriber.email, 'a@example.com');
   } finally { h.restore(); }
 });
 

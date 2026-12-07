@@ -21,6 +21,7 @@ jobs:
     steps:
       - name: The site answers
         env:
+          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
           BASE_URL: https://astraea-project-hrsbi6.freebuff.site
         run: |
           set -euo pipefail
@@ -35,10 +36,24 @@ jobs:
             const fs = require("node:fs");
             const h = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
             if (h.ok !== true) throw new Error("health is not ok");
-            if (h.db !== "d1") throw new Error("the database is not attached");
-            if (h.digest !== "open") console.log("notice: the digest route is closed on this deployment");
             if (h.mail !== "resend") console.log("notice: mail is not configured on this deployment");
           ' "${body}"
+
+          detail=$(mktemp)
+          code=$(curl -sS -o "${detail}" -w '%{http_code}' \
+            -H "Authorization: Bearer ${METRICS_TOKEN}" \
+            "${BASE_URL}/api/health/full")
+          if [ "${code}" != "200" ]; then
+            echo "full health answered ${code}:" >&2
+            cat "${detail}" >&2
+            exit 1
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const h = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            if (h.db !== "d1") throw new Error("the database is not attached");
+            if (h.digest !== "open") console.log("notice: the digest route is closed on this deployment");
+          ' "${detail}"
 
       - name: The digest is fresh
         env:

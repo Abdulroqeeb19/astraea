@@ -257,9 +257,12 @@ const priceTable = (env) => Object.fromEntries(FEATURE_KEYS.map((k) => {
 async function exportMe(request, env, ctx) {
   const user = await ctx.user();
   if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!user.email || user.email_verified !== true) {
+    return json({ ok: false, error: 'Verify the email on your account before exporting or deleting its data.' }, 403);
+  }
   if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
   const store = await openStore(env.DB);
-  const row = await store.byEmail(user.email || '');
+  const row = await store.byEmail(user.email);
   const unlocks = await (await openEntitlements(env.DB)).listFor(user.sub);
   return json(
     { ok: true, user: { sub: user.sub, email: user.email || '', name: user.name || '' }, subscriber: row, unlocks },
@@ -272,9 +275,12 @@ async function deleteMe(request, env, ctx) {
   if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
   const user = await ctx.user();
   if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!user.email || user.email_verified !== true) {
+    return json({ ok: false, error: 'Verify the email on your account before exporting or deleting its data.' }, 403);
+  }
   if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
   const store = await openStore(env.DB);
-  const row = user.email ? await store.byEmail(user.email) : null;
+  const row = await store.byEmail(user.email);
   if (row) await store.remove(row.id);
   await (await openEntitlements(env.DB)).revokeAll(user.sub);
   return json({ ok: true, deleted: true });
@@ -965,6 +971,24 @@ async function ownsFeature(request, env, ctx, url) {
   return json({ ok: true, owned });
 }
 
+/* The public health answer names only the mail state, because the subscribe
+   card uses it to decide whether to show the form. Everything else describes
+   the deployment and is available to the owner or METRICS_TOKEN at
+   /api/health/full. */
+function healthReport(env) {
+  return {
+    db: env.DB ? 'd1' : 'missing',
+    mail: env.RESEND_API_KEY ? 'resend' : 'unconfigured',
+    digest: env.DIGEST_TOKEN ? 'open' : 'closed',
+    auth: env.FREEBUFF_CLIENT_ID ? 'freebuff' : 'unconfigured',
+    payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
+    owner: env.OWNER_SUBS ? 'configured' : 'unset',
+    backup: env.BACKUP_TOKEN ? 'configured' : 'closed',
+    bank: bankDetails(env) ? 'open' : 'unset',
+    assistant: env.OPENAI_API_KEY ? 'ready' : 'unset',
+  };
+}
+
 async function routeApi(request, env, url, ctx = {}) {
   const path = url.pathname;
   const context = {
@@ -974,18 +998,16 @@ async function routeApi(request, env, url, ctx = {}) {
   };
   try {
     if (path === '/api/health') {
-      return json({
-        ok: true,
-        db: env.DB ? 'd1' : 'missing',
-        mail: env.RESEND_API_KEY ? 'resend' : 'unconfigured',
-        digest: env.DIGEST_TOKEN ? 'open' : 'closed',
-        auth: env.FREEBUFF_CLIENT_ID ? 'freebuff' : 'unconfigured',
-        payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
-        owner: env.OWNER_SUBS ? 'configured' : 'unset',
-        backup: env.BACKUP_TOKEN ? 'configured' : 'closed',
-        bank: bankDetails(env) ? 'open' : 'unset',
-        assistant: env.OPENAI_API_KEY ? 'ready' : 'unset',
-      });
+      return json({ ok: true, mail: env.RESEND_API_KEY ? 'resend' : 'unconfigured' });
+    }
+    if (path === '/api/health/full') {
+      const secret = env.METRICS_TOKEN || '';
+      const given = String(request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+      const owner = isOwner(env, await context.user());
+      if (!owner && !(secret && sameSecret(given, secret))) {
+        return json({ ok: false, error: 'Not authorised.' }, 401);
+      }
+      return json({ ok: true, ...healthReport(env) });
     }
     /* Public, non-personal sky data. Documented at /api/openapi.json and
        linked from every page as an alternate representation. */
