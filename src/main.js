@@ -24,7 +24,7 @@ import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } fr
 import { buildPlaybook } from './lib/playbook.js';
 import { downloadPlaybookPdf } from './lib/playbook-pdf.js';
 import {
-  accountSlot, paywall, settleReturn, loadEntitlements, unlocked, ownershipState, wirePaywall, signInHref,
+  accountSlot, paywall, settleReturn, loadEntitlements, unlocked, ownershipState, wirePaywall,
   current as entitlementsNow,
 } from './lib/entitlements.js';
 import { chartKey } from './lib/chart-key.js';
@@ -1744,9 +1744,9 @@ if (!bootShared && bootPage >= 0) state.dbPage = bootPage;
    ephemeris work is heavy enough that waiting for it leaves the page blank. */
 state.booting = true;
 render();
-/* A visitor with no saved chart is new here: sign them in first, and only then
-   ask for birth details. A shared link is exempt, since it is what was sent. */
-const firstVisit = !hasSavedProfile && !bootShared;
+/* A visitor with no saved chart is asked for birth details before the sample
+   day reads as their own. A shared link is exempt: it is what was sent. */
+if (!hasSavedProfile && !bootShared) openBirthModal();
 /* A frame callback runs before the paint, so the compute goes into the task
    queued after it - the loader is on screen while the chart is cast. */
 requestAnimationFrame(() => setTimeout(() => {
@@ -1756,14 +1756,7 @@ requestAnimationFrame(() => setTimeout(() => {
 }, 0));
 /* Who is signed in, and what they have bought, arrives after the first paint.
    A Paystack return is verified once and its query parameters are stripped. */
-loadEntitlements().then((ent) => {
-  if (firstVisit) {
-    /* The session answer decides: a signed-out newcomer is sent to sign in and
-       returns here afterwards. If the API cannot answer, the form still opens
-       rather than bouncing anyone to a page that may not exist. */
-    if (ent && ent.signedIn === false) { window.location.replace(signInHref()); return; }
-    openBirthModal();
-  }
+loadEntitlements().then(() => {
   if (!state.booting) render({ scroll: false });
 });
 settleReturn().then((paid) => {
