@@ -95,6 +95,24 @@ test('editing the coordinates detaches the chart from the picked place', async (
   assert.equal(Number(stored.lon), 2.3522);
 });
 
+test('a picked place before a birth date names its zone instead of reading as hand-entered', async () => {
+  await bootApp();
+  click('[data-open-birth]');
+
+  setField('#f-place-search', 'Paris');
+  click(await waitFor(() => document.querySelector('#place-results .place-item'),
+    { label: 'the place lookup to return Paris' }));
+
+  const picked = text('#place-chosen');
+  assert.match(picked, /Europe\/Paris/);
+  assert.match(picked, /offset resolves once the birth date is entered/);
+  assert.doesNotMatch(picked, /entered by hand/, 'a picked place is not hand-entered');
+
+  /* Once the date is there, the zone resolves to the real offset at birth. */
+  setField('#f-date', '1985-01-02');
+  assert.match(text('#place-chosen'), /UTC\+01:00 at birth/);
+});
+
 test('clearing the place also clears its timezone', async () => {
   await bootApp({ profile: PARIS_SUMMER });
   click('[data-open-birth]');

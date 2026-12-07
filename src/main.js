@@ -1055,6 +1055,11 @@ function wireBirthPlace(root) {
     if (r) {
       offField.value = String(Number(r.hours.toFixed(4)));
       chosen.innerHTML = `<span class="place-ok">${esc(label)}</span><span class="place-meta">${coords} | ${fmtOffset(r.hours)}${r.abbr ? ` ${esc(r.abbr)}` : ''} at birth</span><button type="button" class="linkish" data-clear-place>change</button>`;
+    } else if (tzField.value && isValidZone(tzField.value)) {
+      /* A place was picked but the birth date is still missing, so there is no
+         instant to resolve the zone's offset for. Say that, rather than pass
+         the stale offset off as something typed by hand. */
+      chosen.innerHTML = `<span class="place-ok">${esc(label)}</span><span class="place-meta">${coords} | ${esc(tzField.value)} | offset resolves once the birth date is entered</span><button type="button" class="linkish" data-clear-place>change</button>`;
     } else {
       chosen.innerHTML = `<span class="place-ok">${esc(label)}</span><span class="place-meta">${coords} | ${fmtOffset(Number(offField.value) || 0)} entered by hand</span><button type="button" class="linkish" data-clear-place>change</button>`;
     }
