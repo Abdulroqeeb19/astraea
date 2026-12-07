@@ -9,7 +9,7 @@ import {
   fmtDate, fmtDateShort, signName,
 } from '../astro/election.js';
 import { offsetForLocal } from '../lib/timezone.js';
-import { searchPlaces } from './place-search.js';
+import { searchPlaces, placeMeta } from './place-search.js';
 import { bodyName } from '../data/content.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -230,7 +230,7 @@ export function wireElection(root, { state, onChange }) {
           return;
         }
         resultsEl.innerHTML = items.map((r, i) =>
-          `<button type="button" class="place-item" data-i="${i}" role="option">${esc(r.name)}<span>${esc([r.region, r.country].filter(Boolean).join(', '))}</span></button>`).join('');
+          `<button type="button" class="place-item" data-i="${i}" role="option">${esc(r.name)}<span>${esc(placeMeta(r))}</span></button>`).join('');
         resultsEl.classList.add('open');
       } catch (err) {
         if (err.name !== 'AbortError') {

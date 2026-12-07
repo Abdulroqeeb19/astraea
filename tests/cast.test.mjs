@@ -38,6 +38,7 @@ test('casting a chart after picking a real place uses its coordinates and timezo
     { label: 'the place lookup to return Paris' },
   );
   assert.match(item.textContent, /Paris/);
+  assert.match(item.textContent, /48\.86° N, 2\.35° E/, 'each result carries its coordinates');
   click(item);
 
   assert.equal(document.querySelector('#f-lat').value, '48.8566');

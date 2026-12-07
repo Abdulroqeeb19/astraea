@@ -13,7 +13,7 @@ import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
 import { electionView, wireElection, defaultElection } from './ui/election.js';
 import { riskView, wireRisk } from './ui/risk.js';
 import { renderWheel, moonDisc } from './ui/wheel.js';
-import { searchPlaces } from './ui/place-search.js';
+import { searchPlaces, placeMeta } from './ui/place-search.js';
 import {
   offsetForLocal, zoneAbbr, isValidZone, todayIn, dayZone, dayZoneNote,
 } from './lib/timezone.js';
@@ -1091,7 +1091,7 @@ function wireBirthPlace(root) {
         results.innerHTML = '<div class="place-empty">No match. Try adding the country.</div>';
         return;
       }
-      results.innerHTML = items.map((r, i) => `<button type="button" class="place-item" data-i="${i}" role="option">${esc(r.name)}<span>${esc([r.region, r.country].filter(Boolean).join(', '))}</span></button>`).join('');
+      results.innerHTML = items.map((r, i) => `<button type="button" class="place-item" data-i="${i}" role="option">${esc(r.name)}<span>${esc(placeMeta(r))}</span></button>`).join('');
     } catch (err) {
       if (err.name === 'AbortError') return;
       results.innerHTML = '<div class="place-empty">Place lookup is unreachable - enter the coordinates below.</div>';

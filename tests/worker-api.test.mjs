@@ -1247,6 +1247,51 @@ test('the assistant can require an account', async () => {
   } finally { open.restore(); }
 });
 
+test('the place proxy answers with coordinates and zones, and refuses bad queries', async () => {
+  const realFetch = global.fetch;
+  const seen = [];
+  global.fetch = async (url) => {
+    seen.push(String(url));
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [
+          {
+            name: 'Paris', admin1: 'Ile-de-France', country: 'France',
+            latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris',
+          },
+          /* No coordinates and no zone: never offered as a choice. */
+          { name: 'Nowhere', latitude: 'north', longitude: null },
+        ],
+      }),
+    };
+  };
+  try {
+    const res = await call({}, '/api/geocode?q=Paris');
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.ok, true);
+    assert.deepEqual(body.results, [{
+      name: 'Paris', region: 'Ile-de-France', country: 'France',
+      lat: 48.8566, lon: 2.3522, timezone: 'Europe/Paris',
+    }]);
+    assert.match(seen[0], /^https:\/\/geocoding-api\.open-meteo\.com\/v1\/search\?name=Paris/);
+    assert.match(res.headers.get('cache-control'), /max-age=86400/);
+
+    assert.equal((await call({}, '/api/geocode?q=P')).status, 400, 'one letter is not a search');
+    assert.equal((await call({}, '/api/geocode')).status, 400, 'no query is not a search');
+    assert.equal((await call({}, '/api/geocode?q=Paris', { method: 'POST', body: {} })).status, 405);
+
+    global.fetch = async () => { throw new Error('offline'); };
+    const down = await call({}, '/api/geocode?q=Paris');
+    assert.equal(down.status, 502);
+    assert.equal((await down.json()).ok, false);
+  } finally {
+    global.fetch = realFetch;
+  }
+});
+
 test('visitor limits fail open and bearer limits fail closed', async () => {
   const broken = { prepare() { throw new Error('d1 is down'); } };
   const visitor = await rateLimit(broken, 'visitor', { limit: 1, windowMs: 1000 });

@@ -12,7 +12,7 @@ import { positionsAt, nextMoonIngress } from '../astro/astronomy.js';
 import { evaluateMoment, activityByKey } from '../astro/election.js';
 import { offsetForLocal, isValidZone } from '../lib/timezone.js';
 import { SIGNS } from '../data/content.js';
-import { searchPlaces } from './place-search.js';
+import { searchPlaces, placeMeta } from './place-search.js';
 import { current as entitlementsNow } from '../lib/entitlements.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -480,7 +480,7 @@ export function wireRisk(root, { state, onChange }) {
           return;
         }
         resultsEl.innerHTML = items.map((p, i) =>
-          `<button type="button" class="place-item" role="option" data-risk-place="${i}">${esc(p.label)}</button>`).join('');
+          `<button type="button" class="place-item" role="option" data-risk-place="${i}">${esc(p.name)}<span>${esc(placeMeta(p))}</span></button>`).join('');
         resultsEl.classList.add('open');
         input.setAttribute('aria-expanded', 'true');
       } catch (err) {

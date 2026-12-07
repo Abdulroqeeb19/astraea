@@ -58,6 +58,7 @@ const ENDPOINT_LIMITS = {
   '/api/me/delete': { limit: 3, windowMs: 60 * 60 * 1000 },
   '/api/assistant': { limit: 20, windowMs: 60 * 60 * 1000 },
   '/api/sky/today': { limit: 60, windowMs: 10 * 60 * 1000 },
+  '/api/geocode': { limit: 120, windowMs: 10 * 60 * 1000 },
   /* Bearer-token and owner routes. A static string is the whole credential, so
      guessing it must be counted and capped like any other attempt. */
   '/api/backup': { limit: 10, windowMs: 10 * 60 * 1000 },
@@ -1147,6 +1148,46 @@ function healthReport(env) {
   };
 }
 
+/* Place search is proxied rather than called from the page: the CSP allows no
+   third-party connections, and the reader's address has no business reaching
+   the gazetteer. Coordinates and the IANA zone come back unchanged. */
+const GEOCODE_ENDPOINT = 'https://geocoding-api.open-meteo.com/v1/search';
+const GEOCODE_MAX_QUERY = 80;
+
+async function geocode(url) {
+  const q = String(url.searchParams.get('q') || '').trim();
+  if (q.length < 2 || q.length > GEOCODE_MAX_QUERY) {
+    return json({ ok: false, error: 'Type at least two characters of a place name.' }, 400);
+  }
+  let upstream;
+  try {
+    upstream = await fetch(
+      `${GEOCODE_ENDPOINT}?name=${encodeURIComponent(q)}&count=6&language=en&format=json`,
+      { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(6000) },
+    );
+  } catch {
+    return json({ ok: false, error: 'Place lookup is unavailable.' }, 502);
+  }
+  if (!upstream.ok) return json({ ok: false, error: 'Place lookup is unavailable.' }, 502);
+  let data;
+  try { data = await upstream.json(); } catch { data = null; }
+  const results = (Array.isArray(data?.results) ? data.results : [])
+    .filter((r) => r && typeof r.timezone === 'string' && r.timezone
+      && Number.isFinite(r.latitude) && Number.isFinite(r.longitude))
+    .slice(0, 6)
+    .map((r) => ({
+      name: String(r.name || '').slice(0, 120),
+      region: String(r.admin1 || '').slice(0, 120),
+      country: String(r.country || '').slice(0, 120),
+      lat: r.latitude,
+      lon: r.longitude,
+      timezone: r.timezone,
+    }));
+  /* A city's coordinates do not move, so a day of caching costs nothing and
+     spares the gazetteer repeat lookups. */
+  return json({ ok: true, results }, 200, { 'Cache-Control': 'public, max-age=86400' });
+}
+
 async function routeApi(request, env, url, ctx = {}) {
   const path = url.pathname;
   const context = {
@@ -1166,6 +1207,12 @@ async function routeApi(request, env, url, ctx = {}) {
         return json({ ok: false, error: 'Not authorised.' }, 401);
       }
       return json({ ok: true, ...healthReport(env) });
+    }
+    if (path === '/api/geocode') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return json({ ok: false, error: 'Use GET.' }, 405);
+      }
+      return await geocode(url);
     }
     /* Public, non-personal sky data. Documented at /api/openapi.json and
        linked from every page as an alternate representation. */

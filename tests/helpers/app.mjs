@@ -4,7 +4,7 @@
  * main.js owns its state at module scope and starts booting as soon as it is
  * imported, so every boot gets a fresh DOM, a fresh localStorage and a fresh
  * module instance (cache-busting query). Nothing is mocked except the place
- * geocoder, which is a network call.
+ * geocoder proxy, which is a network call.
  */
 import { JSDOM } from 'jsdom';
 
@@ -16,13 +16,13 @@ let boots = 0;
 export const errors = [];
 process.on('unhandledRejection', (err) => errors.push(err));
 
-/* The geocoder answer for "Paris" - the same shape Open-Meteo returns. */
+/* The geocoder answer for "Paris" - the shape /api/geocode passes on. */
 export const PARIS = {
   name: 'Paris',
-  latitude: 48.8566,
-  longitude: 2.3522,
+  lat: 48.8566,
+  lon: 2.3522,
   timezone: 'Europe/Paris',
-  admin1: 'Ile-de-France',
+  region: 'Ile-de-France',
   country: 'France',
 };
 
@@ -41,8 +41,8 @@ export async function waitFor(check, { timeout = 20000, label = 'condition' } = 
 export function stubPlaces(results = [PARIS]) {
   global.fetch = async (url) => {
     const target = String(url);
-    if (target.includes('geocoding-api.open-meteo.com')) {
-      return { ok: true, status: 200, json: async () => ({ results }) };
+    if (target.includes('/api/geocode')) {
+      return { ok: true, status: 200, json: async () => ({ ok: true, results }) };
     }
     /* The app asks who is signed in and what they own on every boot. Tests
        run as the owner so the gated views render their real engines. */
