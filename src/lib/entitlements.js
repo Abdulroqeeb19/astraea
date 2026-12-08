@@ -140,6 +140,7 @@ export function accountSlot() {
       ${s.user?.sub ? `<code class="acct-id" title="Your account id">${esc(s.user.sub)}</code>` : ''}
       ${s.owner ? `<button type="button" class="linkish acct-transfers" data-owner-transfers>Bank transfers${pending ? ` <b>${pending}</b>` : ''}</button>` : ''}
       ${s.owner ? '<button type="button" class="linkish acct-security" data-owner-security>Security</button>' : ''}
+      <a class="linkish acct-password" href="/auth/password">Set or change password</a>
       <a class="linkish acct-export" href="/api/me/export" download="astraea-account.json">Download my data</a>
       <button type="button" class="linkish acct-delete" data-account-delete>Delete my data</button>
       <p class="tiny muted" data-account-status role="status" aria-live="polite"></p>

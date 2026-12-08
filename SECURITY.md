@@ -15,7 +15,9 @@ enforces, what the owner must configure, and what remains outside the app.
   HttpOnly, SameSite=Lax cookie signed with `AUTH_SECRET` and checked against a
   D1 row, so signing out (or deleting the account) ends the session at once.
   Codes expire after ten minutes, die after five wrong tries and are stored as
-  an HMAC; a successful one is deleted. Bank transfer approval requires an owner session and a same-origin
+  an HMAC; a successful one is deleted. A password can be set from a signed-in
+  session (changing one needs the password in use), and a forgotten one is
+  reset with a mailed code; either action ends every other session. Bank transfer approval requires an owner session and a same-origin
   request, and writes the same unlock row a Paystack payment writes.
 - **Same-origin mutations.** Checkout, transfer claims, decisions, the assistant
   and owner security actions refuse a request whose `Origin` is not the

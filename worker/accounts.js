@@ -318,6 +318,23 @@ async function touchSignin(env, id) {
     .bind(new Date().toISOString(), id).run();
 }
 
+async function passwordRow(env, sub) {
+  return env.DB.prepare('SELECT id, email, password_hash, email_verified_at FROM accounts WHERE id = ?')
+    .bind(sub).first();
+}
+
+/** Setting or resetting a password also proves the address it belongs to. */
+async function setPassword(env, sub, password) {
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    'UPDATE accounts SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?',
+  ).bind(await hashPassword(password), now, sub).run();
+}
+
+async function endAllSessions(env, sub) {
+  await env.DB.prepare('DELETE FROM auth_sessions WHERE user_sub = ?').bind(sub).run();
+}
+
 /* ------------------------------------------------------------------ */
 /* pages                                                              */
 /* ------------------------------------------------------------------ */
@@ -343,7 +360,7 @@ a{color:var(--gold2)}
 .fine{font-size:12px;color:var(--muted);margin:14px 0 0}
 `;
 
-function page({ title, heading, lede = '', notice = '', error = '', body = '', status = 200 }) {
+function page({ title, heading, lede = '', notice = '', error = '', body = '', status = 200, cookie = '' }) {
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>${esc(title)} | Astraea</title><meta name="robots" content="noindex" />
@@ -360,7 +377,11 @@ ${body}
 <p class="fine">Astraea keeps your birth chart in this browser. An account is only needed for paid features and emails.</p>
 </main></body></html>`, {
     status,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...(cookie ? { 'Set-Cookie': cookie } : {}),
+    },
   });
 }
 
@@ -406,6 +427,7 @@ function signInPage({ returnTo, notice, error, status = 200 }) {
   <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" />
   <button type="submit">Sign in</button>
 </form>
+<p class="fine"><a href="/auth/reset?returnTo=${encodeURIComponent(returnTo)}">Forgot your password?</a></p>
 <div class="alt">
   <b>Or sign in with a one-time code</b>
   We will email you a six-digit code. No password needed.
@@ -504,6 +526,86 @@ function codePage({ email, returnTo, notice, error, status = 200 }) {
   });
 }
 
+function resetPage({ email = '', returnTo = '/', notice = '', error = '', status = 200 }) {
+  return page({
+    title: 'Reset your password',
+    heading: 'Reset your password',
+    lede: 'We email a six-digit code to the address on your account, then you choose a new password.',
+    notice,
+    error,
+    status,
+    body: `
+<form method="post" action="/auth/reset">
+  ${hidden('returnTo', returnTo)}
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}" />
+  <button type="submit">Email me a code</button>
+</form>
+<p class="alt">Remembered it? <a href="/auth/signin?returnTo=${encodeURIComponent(returnTo)}">Sign in</a></p>`,
+  });
+}
+
+function resetCodePage({ email, returnTo, notice = '', error = '', status = 200 }) {
+  return page({
+    title: 'Choose a new password',
+    heading: 'Choose a new password',
+    lede: `We sent a six-digit code to ${email}. It expires in ten minutes.`,
+    notice,
+    error,
+    status,
+    body: `
+<form method="post" action="/auth/reset/verify">
+  ${hidden('email', email)}
+  ${hidden('returnTo', returnTo)}
+  <label for="code">Six-digit code</label>
+  <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+  <label for="password">New password</label>
+  <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+  <label for="confirm">Confirm new password</label>
+  <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+  <button type="submit">Save new password</button>
+</form>
+<div class="alt">
+  <b>Nothing arrived?</b>
+  Check spam, then ask for a new code.
+  <form method="post" action="/auth/reset">
+    ${hidden('email', email)}
+    ${hidden('returnTo', returnTo)}
+    <button type="submit">Send a new code</button>
+  </form>
+</div>`,
+  });
+}
+
+/** The signed-in page where an account gets a password, or changes it. */
+function passwordPage({ hasPassword = false, notice = '', error = '', status = 200, cookie = '' }) {
+  const changes = hasPassword;
+  return page({
+    title: changes ? 'Change your password' : 'Set a password',
+    heading: changes ? 'Change your password' : 'Set a password',
+    lede: changes
+      ? 'Enter the password you use now, then the one you want next. Every other device is signed out.'
+      : 'Your email is confirmed. Set a password to sign in without waiting for a code.',
+    notice,
+    error,
+    status,
+    cookie,
+    body: `
+<form method="post" action="/auth/password">
+  ${changes ? `<label for="current">Current password</label>
+  <input id="current" name="current" type="password" autocomplete="current-password" required maxlength="200" />` : ''}
+  <label for="password">New password</label>
+  <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+  <label for="confirm">Confirm new password</label>
+  <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+  <button type="submit">${changes ? 'Change password' : 'Set password'}</button>
+</form>
+<p class="fine">${changes
+    ? 'Forgot this password? <a href="/auth/reset">Reset it with an emailed code</a>.'
+    : '<a href="/">Back to Astraea</a>'}</p>`,
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* routes                                                             */
 /* ------------------------------------------------------------------ */
@@ -526,7 +628,9 @@ async function overLimit(env, key, rule) {
 }
 
 function mailFor(code, kind = 'signin') {
-  const what = kind === 'signup' ? 'confirmation' : 'sign-in';
+  const what = kind === 'signup'
+    ? 'confirmation'
+    : kind === 'reset' ? 'password reset' : 'sign-in';
   return {
     subject: `Your Astraea ${what} code: ${code}`,
     text: `Your Astraea ${what} code is ${code}.\n\nIt expires in ten minutes. If you did not ask for it, ignore this message.\n`,
@@ -758,6 +862,121 @@ export async function handleAuth(request, env, url) {
         row = { ...row, email_verified_at: now, password_hash: null };
       }
       if (!row) return codePage({ email, returnTo: back, error: 'The account could not be created. Try again.', status: 500 });
+      await touchSignin(env, row.id);
+      const session = await newSession(env, row.id, url);
+      return redirect(back, session.cookie);
+    }
+
+    if (path === '/auth/password') {
+      const user = await getUser(request, env);
+      if (!user) return redirect(`/auth/signin?returnTo=${encodeURIComponent('/auth/password')}`);
+      const row = await passwordRow(env, user.sub);
+      const hasPassword = !!row?.password_hash;
+      if (method === 'GET' || method === 'HEAD') return passwordPage({ hasPassword });
+      if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Use the password form.', status: 405 });
+      if (!sameOrigin(request, env.APP_ORIGIN)) {
+        return passwordPage({ hasPassword, error: 'That request came from another site.', status: 403 });
+      }
+      const form = await formParams(request);
+      if (!form) return passwordPage({ hasPassword, error: 'That form was too large.', status: 413 });
+      const current = String(form.get('current') || '');
+      const password = String(form.get('password') || '');
+      const confirm = String(form.get('confirm') || '');
+      if (password.length < 8) return passwordPage({ hasPassword, error: 'Use a password of at least 8 characters.', status: 400 });
+      if (password.length > 200) return passwordPage({ hasPassword, error: 'That password is too long.', status: 400 });
+      if (password !== confirm) return passwordPage({ hasPassword, error: 'The two passwords do not match.', status: 400 });
+      if (await overLimit(env, `auth|password|${user.sub}`, SIGNIN_LIMIT)) {
+        return passwordPage({ hasPassword, error: 'Too many attempts. Try again in a few minutes.', status: 429 });
+      }
+      if (hasPassword && !await verifyPassword(current, row.password_hash)) {
+        return passwordPage({ hasPassword, error: 'That current password is not right.', status: 401 });
+      }
+
+      /* A new password ends every other session; this browser is handed a new
+         cookie in the same answer so it stays signed in. */
+      await endAllSessions(env, user.sub);
+      await setPassword(env, user.sub, password);
+      const session = await newSession(env, user.sub, url);
+      return passwordPage({
+        hasPassword: true,
+        notice: hasPassword ? 'Your password is changed.' : 'Your password is set. You can sign in with it next time.',
+        cookie: session.cookie,
+      });
+    }
+
+    if (path === '/auth/reset') {
+      if (method === 'GET' || method === 'HEAD') return resetPage({ returnTo });
+      if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Use the reset form.', status: 405 });
+      if (!sameOrigin(request, env.APP_ORIGIN)) {
+        return resetPage({ returnTo, error: 'That request came from another site.', status: 403 });
+      }
+      const form = await formParams(request);
+      if (!form) return resetPage({ returnTo, error: 'That form was too large.', status: 413 });
+      const email = cleanEmail(form.get('email'));
+      const back = safeReturn(form.get('returnTo'));
+      if (!email) return resetPage({ email, returnTo: back, error: 'Enter a valid email address.', status: 400 });
+      if (!await byEmail(env, email)) {
+        return resetPage({
+          email,
+          returnTo: back,
+          error: 'There is no Astraea account with that email address.',
+          status: 404,
+        });
+      }
+      if (!env.RESEND_API_KEY) {
+        return resetPage({ email, returnTo: back, error: 'Email sending is not configured on this deployment.', status: 503 });
+      }
+      if (await overLimit(env, `auth|reset|${caller(request)}`, OTP_LIMIT)) {
+        return resetPage({ email, returnTo: back, error: 'Too many codes requested. Try again in a few minutes.', status: 429 });
+      }
+      if (await overLimit(env, `auth|reset|${email}`, EMAIL_CODE_LIMIT)) {
+        return resetPage({ email, returnTo: back, error: 'A code was just sent. Wait a few minutes before asking again.', status: 429 });
+      }
+      if (!await mailCode(env, email, 'reset')) {
+        return resetPage({ email, returnTo: back, error: 'The code could not be emailed. Try again in a moment.', status: 502 });
+      }
+      return resetCodePage({ email, returnTo: back, notice: 'Code sent. Enter it below with a new password.' });
+    }
+
+    if (path === '/auth/reset/verify') {
+      if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Enter the code from your email.', status: 405 });
+      if (!sameOrigin(request, env.APP_ORIGIN)) {
+        return page({ title: 'Refused', heading: 'That request came from another site.', status: 403 });
+      }
+      const form = await formParams(request);
+      if (!form) return page({ title: 'Too large', heading: 'That form was too large.', status: 413 });
+      const email = cleanEmail(form.get('email'));
+      const code = String(form.get('code') || '').replace(/\D/g, '').slice(0, 6);
+      const password = String(form.get('password') || '');
+      const confirm = String(form.get('confirm') || '');
+      const back = safeReturn(form.get('returnTo'));
+      const again = (error, status) => resetCodePage({ email, returnTo: back, error, status });
+
+      if (!email) return again('Enter a valid email address.', 400);
+      if (password.length < 8) return again('Use a password of at least 8 characters.', 400);
+      if (password.length > 200) return again('That password is too long.', 400);
+      if (password !== confirm) return again('The two passwords do not match.', 400);
+      if (code.length !== 6) return again('Enter the six-digit code from your email.', 400);
+      if (await overLimit(env, `auth|verify|${caller(request)}`, SIGNIN_LIMIT)) {
+        return again('Too many attempts. Try again in a few minutes.', 429);
+      }
+
+      const result = await verifySignInCode(env, email, code);
+      if (result !== 'ok') {
+        const message = result === 'too-many'
+          ? 'Too many wrong codes. Ask for a new one.'
+          : result === 'expired'
+            ? 'That code has expired. Ask for a new one.'
+            : 'That code is not right. Check the digits and try again.';
+        return again(message, result === 'expired' ? 410 : 401);
+      }
+
+      const row = await byEmail(env, email);
+      if (!row) return again('That code has expired. Ask for a new one.', 410);
+      /* A reset ends every session that came before it, on this device too; the
+         browser that completed it is handed a new cookie. */
+      await endAllSessions(env, row.id);
+      await setPassword(env, row.id, password);
       await touchSignin(env, row.id);
       const session = await newSession(env, row.id, url);
       return redirect(back, session.cookie);

@@ -212,6 +212,121 @@ test('sign in rejects a bad password and accepts the right one', async () => {
   assert.ok(await getUser(get('/', cookieOf(ok)), e));
 });
 
+test('an account made with a code can set a password from its session', async () => {
+  const e = env();
+  const code = await issueSignInCode(e, 'code@example.com');
+  const signedIn = await handleAuth(post('/auth/otp/verify', { email: 'code@example.com', code }),
+    e, new URL('https://astraea.test/auth/otp/verify'));
+  assert.equal(signedIn.status, 303);
+  const cookie = cookieOf(signedIn);
+
+  const form = await handleAuth(get('/auth/password', cookie), e, new URL('https://astraea.test/auth/password'));
+  assert.equal(form.status, 200);
+  assert.doesNotMatch(await form.text(), /name="current"/, 'there is no password to ask for yet');
+
+  const short = await handleAuth(post('/auth/password', { password: 'short', confirm: 'short' }, { cookie }),
+    e, new URL('https://astraea.test/auth/password'));
+  assert.equal(short.status, 400);
+
+  const saved = await handleAuth(post('/auth/password', { password: 'longenough', confirm: 'longenough' }, { cookie }),
+    e, new URL('https://astraea.test/auth/password'));
+  assert.equal(saved.status, 200);
+  assert.match(cookieOf(saved), /^astraea_session=/);
+  assert.equal(await getUser(get('/', cookie), e), null, 'the session before the change is gone');
+  assert.ok(await getUser(get('/', cookieOf(saved)), e));
+
+  const signIn = await handleAuth(post('/auth/signin', { email: 'code@example.com', password: 'longenough' }),
+    e, new URL('https://astraea.test/auth/signin'));
+  assert.equal(signIn.status, 303);
+  assert.ok(await getUser(get('/', cookieOf(signIn)), e));
+});
+
+test('changing a password needs the current one', async () => {
+  const e = env();
+  const { cookie } = await signUp(e, { email: 'chg@example.com', password: 'firstpass' });
+
+  const page = await handleAuth(get('/auth/password', cookie), e, new URL('https://astraea.test/auth/password'));
+  assert.match(await page.text(), /name="current"/);
+
+  const bad = await handleAuth(post('/auth/password', {
+    current: 'wrong-one', password: 'secondpass', confirm: 'secondpass',
+  }, { cookie }), e, new URL('https://astraea.test/auth/password'));
+  assert.equal(bad.status, 401);
+  assert.equal(bad.headers.get('set-cookie'), null);
+
+  const ok = await handleAuth(post('/auth/password', {
+    current: 'firstpass', password: 'secondpass', confirm: 'secondpass',
+  }, { cookie }), e, new URL('https://astraea.test/auth/password'));
+  assert.equal(ok.status, 200);
+  assert.equal(await getUser(get('/', cookie), e), null, 'the old session is gone');
+  assert.ok(await getUser(get('/', cookieOf(ok)), e));
+
+  const old = await handleAuth(post('/auth/signin', { email: 'chg@example.com', password: 'firstpass' }),
+    e, new URL('https://astraea.test/auth/signin'));
+  assert.equal(old.status, 401);
+  const fresh = await handleAuth(post('/auth/signin', { email: 'chg@example.com', password: 'secondpass' }),
+    e, new URL('https://astraea.test/auth/signin'));
+  assert.equal(fresh.status, 303);
+});
+
+test('a forgotten password is reset with an emailed code and ends older sessions', async () => {
+  const e = env();
+  const { cookie } = await signUp(e, { email: 'reset@example.com', password: 'forgotten' });
+  const box = mailbox();
+  try {
+    const asked = await handleAuth(post('/auth/reset', { email: 'reset@example.com' }),
+      e, new URL('https://astraea.test/auth/reset'));
+    assert.equal(asked.status, 200);
+    assert.match(await asked.text(), /action="\/auth\/reset\/verify"/);
+    assert.match(box.sent.at(-1).subject, /password reset code/i);
+    const code = box.code();
+
+    const wrong = await handleAuth(post('/auth/reset/verify', {
+      email: 'reset@example.com',
+      code: code === '000000' ? '000001' : '000000',
+      password: 'brandnew1', confirm: 'brandnew1',
+    }), e, new URL('https://astraea.test/auth/reset/verify'));
+    assert.equal(wrong.status, 401);
+
+    const done = await handleAuth(post('/auth/reset/verify', {
+      email: 'reset@example.com', code, password: 'brandnew1', confirm: 'brandnew1',
+    }), e, new URL('https://astraea.test/auth/reset/verify'));
+    assert.equal(done.status, 303);
+    assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM auth_sessions').get().n, 1, 'every older session is gone');
+    assert.equal(await getUser(get('/', cookie), e), null);
+    assert.ok(await getUser(get('/', cookieOf(done)), e));
+
+    const old = await handleAuth(post('/auth/signin', { email: 'reset@example.com', password: 'forgotten' }),
+      e, new URL('https://astraea.test/auth/signin'));
+    assert.equal(old.status, 401);
+    const fresh = await handleAuth(post('/auth/signin', { email: 'reset@example.com', password: 'brandnew1' }),
+      e, new URL('https://astraea.test/auth/signin'));
+    assert.equal(fresh.status, 303);
+  } finally {
+    box.restore();
+  }
+});
+
+test('a reset refuses an address with no account and sends no mail', async () => {
+  const e = env();
+  const box = mailbox();
+  try {
+    const res = await handleAuth(post('/auth/reset', { email: 'nobody@example.com' }),
+      e, new URL('https://astraea.test/auth/reset'));
+    assert.equal(res.status, 404);
+    assert.equal(box.sent.length, 0);
+  } finally {
+    box.restore();
+  }
+});
+
+test('the password page sends a signed-out visitor to sign in', async () => {
+  const e = env();
+  const res = await handleAuth(get('/auth/password'), e, new URL('https://astraea.test/auth/password'));
+  assert.equal(res.status, 303);
+  assert.match(String(res.headers.get('location')), /^\/auth\/signin/);
+});
+
 test('an account whose address was never confirmed cannot sign in with a password', async () => {
   const e = env();
   await handleAuth(get('/auth/signin'), e, new URL('https://astraea.test/auth/signin'));
