@@ -18,7 +18,7 @@ const CSS = `
 *,*::before,*::after{box-sizing:border-box}
 :root{--bg:#0a0e1f;--bg2:#0f1324;--panel:rgba(255,255,255,.035);--line:rgba(124,58,237,.24);
 --ink:#e8eaf2;--ink2:#b8bed4;--muted:#9aa0b8;--gold:#7c3aed;--gold2:#a78bfa;
---serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+--serif:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--max:1120px}
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400 600;font-display:swap;
 src:url('/fonts/cormorant-garamond-400-normal.woff2') format('woff2')}

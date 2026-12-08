@@ -343,9 +343,9 @@ const STYLE = `
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:radial-gradient(1100px 600px at 50% -10%,#1a1329 0,var(--bg) 60%);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:28px}
 .wrap{width:100%;max-width:440px}
-.brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:22px;color:var(--gold2);text-decoration:none;font-family:Georgia,serif;font-size:26px;letter-spacing:.12em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:22px;color:var(--gold2);text-decoration:none;font-family:Inter,sans-serif;font-size:26px;letter-spacing:.12em;text-transform:uppercase}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px}
-h1{font-family:Georgia,serif;font-weight:600;font-size:28px;line-height:1.2;margin:0 0 6px;color:#fff}
+h1{font-family:Inter,sans-serif;font-weight:600;font-size:28px;line-height:1.2;margin:0 0 6px;color:#fff}
 .lede{color:var(--muted);font-size:14px;margin:0 0 20px}
 label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
 input{width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0c0a15;color:var(--ink);font:inherit}
