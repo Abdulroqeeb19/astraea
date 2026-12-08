@@ -733,17 +733,20 @@ export async function handleAuth(request, env, url) {
       const back = safeReturn(form.get('returnTo'));
       const again = (error, status) => signUpPage({ returnTo: back, name, email, error, status });
       if (!email) return again('Enter a valid email address.', 400);
-      if (await byEmail(env, email)) {
-        return again('That email already has an account. Sign in instead, or use a one-time code.', 409);
-      }
-      if (!env.RESEND_API_KEY) {
-        return again('Email sending is not configured on this deployment, so a new account cannot be confirmed.', 503);
-      }
+      /* The limits are counted before the lookup: a 409 must cost the caller the
+         same budget as every other answer, or it becomes a free way to learn
+         which addresses already have an account. */
       if (await overLimit(env, `auth|signup|${caller(request)}`, SIGNIN_LIMIT)) {
         return again('Too many attempts. Try again in a few minutes.', 429);
       }
       if (await overLimit(env, `auth|signup|${email}`, EMAIL_CODE_LIMIT)) {
         return again('A code was just sent. Wait a few minutes before asking again.', 429);
+      }
+      if (await byEmail(env, email)) {
+        return again('That email already has an account. Sign in instead, or use a one-time code.', 409);
+      }
+      if (!env.RESEND_API_KEY) {
+        return again('Email sending is not configured on this deployment, so a new account cannot be confirmed.', 503);
       }
 
       /* Nothing is written yet: the code is the only state, so a sign-up for an
@@ -915,6 +918,14 @@ export async function handleAuth(request, env, url) {
       const email = cleanEmail(form.get('email'));
       const back = safeReturn(form.get('returnTo'));
       if (!email) return resetPage({ email, returnTo: back, error: 'Enter a valid email address.', status: 400 });
+      /* Counted before the lookup, so a 404 cannot be used to probe addresses
+         for free: a registered and an unregistered address cost the same. */
+      if (await overLimit(env, `auth|reset|${caller(request)}`, OTP_LIMIT)) {
+        return resetPage({ email, returnTo: back, error: 'Too many codes requested. Try again in a few minutes.', status: 429 });
+      }
+      if (await overLimit(env, `auth|reset|${email}`, EMAIL_CODE_LIMIT)) {
+        return resetPage({ email, returnTo: back, error: 'A code was just sent. Wait a few minutes before asking again.', status: 429 });
+      }
       if (!await byEmail(env, email)) {
         return resetPage({
           email,
@@ -925,12 +936,6 @@ export async function handleAuth(request, env, url) {
       }
       if (!env.RESEND_API_KEY) {
         return resetPage({ email, returnTo: back, error: 'Email sending is not configured on this deployment.', status: 503 });
-      }
-      if (await overLimit(env, `auth|reset|${caller(request)}`, OTP_LIMIT)) {
-        return resetPage({ email, returnTo: back, error: 'Too many codes requested. Try again in a few minutes.', status: 429 });
-      }
-      if (await overLimit(env, `auth|reset|${email}`, EMAIL_CODE_LIMIT)) {
-        return resetPage({ email, returnTo: back, error: 'A code was just sent. Wait a few minutes before asking again.', status: 429 });
       }
       if (!await mailCode(env, email, 'reset')) {
         return resetPage({ email, returnTo: back, error: 'The code could not be emailed. Try again in a moment.', status: 502 });

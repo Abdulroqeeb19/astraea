@@ -320,6 +320,35 @@ test('a reset refuses an address with no account and sends no mail', async () =>
   }
 });
 
+test('the limits are counted before the account lookup answers', async () => {
+  const e = env();
+  /* The sign-up helper already spent one of the three per-address requests. */
+  await signUp(e, { email: 'known@example.com' });
+  const allowed1 = await handleAuth(post('/auth/signup', { email: 'known@example.com' }),
+    e, new URL('https://astraea.test/auth/signup'));
+  assert.equal(allowed1.status, 409);
+  const allowed2 = await handleAuth(post('/auth/signup', { email: 'known@example.com' }),
+    e, new URL('https://astraea.test/auth/signup'));
+  assert.equal(allowed2.status, 409);
+  const spent = await handleAuth(post('/auth/signup', { email: 'known@example.com' }),
+    e, new URL('https://astraea.test/auth/signup'));
+  assert.equal(spent.status, 429, 'the lookup stops answering once the limit is spent');
+
+  const f = env();
+  await signUp(f, { email: 'known2@example.com' });
+  for (let i = 0; i < 10; i += 1) {
+    const probe = await handleAuth(post('/auth/reset', { email: `probe${i}@example.com` }),
+      f, new URL('https://astraea.test/auth/reset'));
+    assert.equal(probe.status, 404);
+  }
+  const registered = await handleAuth(post('/auth/reset', { email: 'known2@example.com' }),
+    f, new URL('https://astraea.test/auth/reset'));
+  const unregistered = await handleAuth(post('/auth/reset', { email: 'nothere@example.com' }),
+    f, new URL('https://astraea.test/auth/reset'));
+  assert.equal(registered.status, 429);
+  assert.equal(unregistered.status, 429, 'both addresses are answered alike');
+});
+
 test('the password page sends a signed-out visitor to sign in', async () => {
   const e = env();
   const res = await handleAuth(get('/auth/password'), e, new URL('https://astraea.test/auth/password'));
