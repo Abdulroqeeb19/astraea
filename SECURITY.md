@@ -6,7 +6,10 @@ enforces, what the owner must configure, and what remains outside the app.
 ## Enforced in the Worker
 
 - **Accounts and ownership.** Accounts are local: an email with a PBKDF2-SHA256
-  password, or a six-digit code mailed to that address. Unlocks are read from
+  password, or a six-digit code mailed to that address. An account, and the
+  password it carries, is only written after the mailed code has been entered,
+  so a sign-up for an address its owner does not control leaves nothing behind
+  and such a password can never be used to sign in. Unlocks are read from
   the signed-in account's opaque `sub`, never from a client-supplied id. The
   owner allowlist is matched by exact `sub`. Sessions are random ids in an
   HttpOnly, SameSite=Lax cookie signed with `AUTH_SECRET` and checked against a

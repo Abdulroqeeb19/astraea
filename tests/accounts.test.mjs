@@ -1,9 +1,11 @@
 /**
  * Local accounts: email + password, emailed codes, and signed session cookies.
  *
- * The tests run against a real SQLite database through a small D1-shaped
- * adapter, so the migrations, the upserts and the joins are the same ones the
- * Worker runs.
+ * An account only exists once a mailed code has proved the address, so the
+ * tests drive the two steps a person does: ask for a code, then enter it with
+ * the password. They run against a real SQLite database through a small
+ * D1-shaped adapter, so the migrations, the upserts and the joins are the same
+ * ones the Worker runs.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,6 +60,42 @@ const get = (path, cookie = '') => new Request(`https://astraea.test${path}`, {
 
 const cookieOf = (res) => String(res.headers.get('set-cookie') || '').split(';')[0];
 
+/** Stand in for Resend and hand back the code that was mailed. */
+function mailbox() {
+  const sent = [];
+  const realFetch = global.fetch;
+  global.fetch = async (url, init) => {
+    if (String(url) !== 'https://api.resend.com/emails') throw new Error(`unexpected fetch ${url}`);
+    sent.push(JSON.parse(init.body));
+    return { ok: true, status: 200, json: async () => ({ id: `msg-${sent.length}` }) };
+  };
+  return {
+    sent,
+    code() {
+      const found = String(sent.at(-1)?.text || '').match(/\b(\d{6})\b/);
+      assert.ok(found, `no six-digit code in: ${sent.at(-1)?.text}`);
+      return found[1];
+    },
+    restore() { global.fetch = realFetch; },
+  };
+}
+
+/** Sign up the way a person does: address, then the mailed code and password. */
+async function signUp(e, { email, name = '', password = 'longenough' }) {
+  const box = mailbox();
+  try {
+    const start = await handleAuth(post('/auth/signup', { name, email }), e, new URL('https://astraea.test/auth/signup'));
+    assert.equal(start.status, 200);
+    const code = box.code();
+    const done = await handleAuth(post('/auth/signup/verify', {
+      email, name, code, password, confirm: password,
+    }), e, new URL('https://astraea.test/auth/signup/verify'));
+    return { start, code, done, cookie: cookieOf(done) };
+  } finally {
+    box.restore();
+  }
+}
+
 test('passwords are salted PBKDF2 and a wrong password never verifies', async () => {
   const stored = await hashPassword('correct horse battery staple');
   assert.match(stored, /^pbkdf2\$100000\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+$/);
@@ -67,36 +105,98 @@ test('passwords are salted PBKDF2 and a wrong password never verifies', async ()
   assert.notEqual(await hashPassword('same input'), await hashPassword('same input'), 'each hash has its own salt');
 });
 
-test('signing up creates an account and a session that can be read back', async () => {
+test('signing up emails a code, creates nothing, and only the code completes the account', async () => {
   const e = env();
-  const res = await handleAuth(post('/auth/signup', {
-    name: 'Ada', email: 'Ada@Example.com', password: 'longenough', confirm: 'longenough',
-  }), e, new URL('https://astraea.test/auth/signup'));
-  assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/');
+  const box = mailbox();
+  try {
+    const start = await handleAuth(post('/auth/signup', {
+      name: 'Ada', email: 'Ada@Example.com',
+    }), e, new URL('https://astraea.test/auth/signup'));
+    assert.equal(start.status, 200);
+    const html = await start.text();
+    assert.match(html, /action="\/auth\/signup\/verify"/);
+    assert.doesNotMatch(html, /freebuff/i);
+    assert.equal(start.headers.get('set-cookie'), null, 'asking for a code is not signing in');
+    assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM accounts').get().n, 0, 'no account before the code');
+    assert.deepEqual(box.sent.at(-1).to, ['ada@example.com']);
+    assert.match(box.sent.at(-1).subject, /confirmation code/i);
 
-  const cookie = cookieOf(res);
-  assert.match(cookie, /^astraea_session=/);
-  assert.match(String(res.headers.get('set-cookie')), /HttpOnly/);
-  assert.match(String(res.headers.get('set-cookie')), /Secure/);
+    const code = box.code();
+    const wrong = await handleAuth(post('/auth/signup/verify', {
+      email: 'ada@example.com', name: 'Ada',
+      code: code === '000000' ? '000001' : '000000',
+      password: 'longenough', confirm: 'longenough',
+    }), e, new URL('https://astraea.test/auth/signup/verify'));
+    assert.equal(wrong.status, 401);
+    assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM accounts').get().n, 0, 'a wrong code creates nothing');
 
-  const user = await getUser(get('/auth/session', cookie), e);
-  assert.equal(user.email, 'ada@example.com');
-  assert.equal(user.name, 'Ada');
-  assert.equal(user.email_verified, true);
-  assert.match(user.sub, /^usr_/);
+    const done = await handleAuth(post('/auth/signup/verify', {
+      email: 'ada@example.com', name: 'Ada', code, password: 'longenough', confirm: 'longenough',
+    }), e, new URL('https://astraea.test/auth/signup/verify'));
+    assert.equal(done.status, 303);
+    assert.equal(done.headers.get('location'), '/');
+    assert.match(String(done.headers.get('set-cookie')), /HttpOnly/);
+    assert.match(String(done.headers.get('set-cookie')), /Secure/);
 
-  const duplicate = await handleAuth(post('/auth/signup', {
-    email: 'ada@example.com', password: 'longenough', confirm: 'longenough',
-  }), e, new URL('https://astraea.test/auth/signup'));
-  assert.equal(duplicate.status, 409);
+    const user = await getUser(get('/', cookieOf(done)), e);
+    assert.equal(user.email, 'ada@example.com');
+    assert.equal(user.name, 'Ada');
+    assert.equal(user.email_verified, true);
+    assert.match(user.sub, /^usr_/);
+
+    const duplicate = await handleAuth(post('/auth/signup', {
+      email: 'ada@example.com',
+    }), e, new URL('https://astraea.test/auth/signup'));
+    assert.equal(duplicate.status, 409);
+  } finally {
+    box.restore();
+  }
+});
+
+test("a sign-up for someone else's address leaves no account and no password behind", async () => {
+  const e = env();
+  const box = mailbox();
+  try {
+    /* The attacker knows the address but not the inbox: asking for a code
+       changes nothing they can use. */
+    const squat = await handleAuth(post('/auth/signup', {
+      email: 'victim@example.com', name: 'Victim',
+    }), e, new URL('https://astraea.test/auth/signup'));
+    assert.equal(squat.status, 200);
+    assert.equal(squat.headers.get('set-cookie'), null);
+    assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM accounts').get().n, 0);
+
+    const guessed = await handleAuth(post('/auth/signin', {
+      email: 'victim@example.com', password: 'squatters-password',
+    }), e, new URL('https://astraea.test/auth/signin'));
+    assert.equal(guessed.status, 401);
+    assert.equal(guessed.headers.get('set-cookie'), null);
+
+    /* The victim signs in the only way they can: a code to their own inbox. */
+    const code = await issueSignInCode(e, 'victim@example.com');
+    const res = await handleAuth(post('/auth/otp/verify', { email: 'victim@example.com', code }),
+      e, new URL('https://astraea.test/auth/otp/verify'));
+    assert.equal(res.status, 303);
+    assert.equal((await getUser(get('/', cookieOf(res)), e)).email, 'victim@example.com');
+
+    const row = e.DB.db.prepare('SELECT password_hash, email_verified_at FROM accounts').get();
+    assert.equal(row.password_hash, null, 'no password was attached by the other person');
+    assert.ok(row.email_verified_at);
+
+    const attacker = await handleAuth(post('/auth/signin', {
+      email: 'victim@example.com', password: 'squatters-password',
+    }), e, new URL('https://astraea.test/auth/signin'));
+    assert.equal(attacker.status, 401);
+    assert.equal(attacker.headers.get('set-cookie'), null);
+  } finally {
+    box.restore();
+  }
 });
 
 test('sign in rejects a bad password and accepts the right one', async () => {
   const e = env();
-  await handleAuth(post('/auth/signup', {
-    email: 'bob@example.com', password: 'longenough', confirm: 'longenough',
-  }), e, new URL('https://astraea.test/auth/signup'));
+  const { done } = await signUp(e, { email: 'bob@example.com' });
+  assert.equal(done.status, 303);
 
   const bad = await handleAuth(post('/auth/signin', {
     email: 'bob@example.com', password: 'wrong-password',
@@ -112,12 +212,24 @@ test('sign in rejects a bad password and accepts the right one', async () => {
   assert.ok(await getUser(get('/', cookieOf(ok)), e));
 });
 
+test('an account whose address was never confirmed cannot sign in with a password', async () => {
+  const e = env();
+  await handleAuth(get('/auth/signin'), e, new URL('https://astraea.test/auth/signin'));
+  e.DB.db.prepare(
+    `INSERT INTO accounts (id, email, name, password_hash, created_at, email_verified_at, last_signin_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run('usr_legacy', 'legacy@example.com', 'Legacy', await hashPassword('longenough'), new Date().toISOString(), null, null);
+
+  const res = await handleAuth(post('/auth/signin', {
+    email: 'legacy@example.com', password: 'longenough',
+  }), e, new URL('https://astraea.test/auth/signin'));
+  assert.equal(res.status, 401);
+  assert.equal(res.headers.get('set-cookie'), null);
+});
+
 test('signing out deletes the session row, not just the cookie', async () => {
   const e = env();
-  const signup = await handleAuth(post('/auth/signup', {
-    email: 'cy@example.com', password: 'longenough', confirm: 'longenough',
-  }), e, new URL('https://astraea.test/auth/signup'));
-  const cookie = cookieOf(signup);
+  const { cookie } = await signUp(e, { email: 'cy@example.com' });
   assert.ok(await getUser(get('/', cookie), e));
 
   const out = await handleAuth(post('/auth/signout', {}, { cookie }), e, new URL('https://astraea.test/auth/signout'));
@@ -128,9 +240,7 @@ test('signing out deletes the session row, not just the cookie', async () => {
 
 test('a code signs in an existing account once and then expires', async () => {
   const e = env();
-  await handleAuth(post('/auth/signup', {
-    email: 'dee@example.com', password: 'longenough', confirm: 'longenough',
-  }), e, new URL('https://astraea.test/auth/signup'));
+  await signUp(e, { email: 'dee@example.com' });
 
   const code = await issueSignInCode(e, 'dee@example.com');
   assert.match(code, /^\d{6}$/);
@@ -149,9 +259,7 @@ test('a code creates an account for a new email and the route signs it in', asyn
   const user = await getUser(get('/', cookieOf(res)), e);
   assert.equal(user.email, 'new@example.com');
 
-  /* The account can now also sign in with a password once one is set only by
-     sign-up; an OTP-created account has no password and is not vulnerable to an
-     empty-password sign-in. */
+  /* An OTP-created account has no password, so no guessed password signs it in. */
   const wrong = await handleAuth(post('/auth/signin', {
     email: 'new@example.com', password: 'anything',
   }), e, new URL('https://astraea.test/auth/signin'));
@@ -160,10 +268,7 @@ test('a code creates an account for a new email and the route signs it in', asyn
 
 test('deleting the account removes the sign-in row and every session', async () => {
   const e = env();
-  const signup = await handleAuth(post('/auth/signup', {
-    email: 'del@example.com', password: 'longenough', confirm: 'longenough',
-  }), e, new URL('https://astraea.test/auth/signup'));
-  const cookie = cookieOf(signup);
+  const { cookie } = await signUp(e, { email: 'del@example.com' });
   const user = await getUser(get('/', cookie), e);
 
   const res = await handleApi(
@@ -190,6 +295,12 @@ test('the account pages never mention Freebuff and old links go to the new page'
   assert.doesNotMatch(html, /freebuff/i);
   assert.match(html, /href="\/auth\/signup/);
 
+  const signup = await handleAuth(get('/auth/signup'), e, new URL('https://astraea.test/auth/signup'));
+  assert.equal(signup.status, 200);
+  const signupHtml = await signup.text();
+  assert.doesNotMatch(signupHtml, /freebuff/i);
+  assert.doesNotMatch(signupHtml, /name="password"/, 'no password is asked for before the code');
+
   const old = await handleAuth(get('/auth/freebuff/signin'), e, new URL('https://astraea.test/auth/freebuff/signin'));
   assert.equal(old.status, 303);
   assert.match(String(old.headers.get('location')), /^\/auth\/signin/);
@@ -197,10 +308,22 @@ test('the account pages never mention Freebuff and old links go to the new page'
 
 test('a form post from another origin is refused', async () => {
   const e = env();
-  const res = await handleAuth(post('/auth/signup', {
-    email: 'eve@example.com', password: 'longenough', confirm: 'longenough',
-  }, { origin: 'https://evil.test' }), e, new URL('https://astraea.test/auth/signup'));
-  assert.equal(res.status, 403);
+  const box = mailbox();
+  try {
+    const signup = await handleAuth(post('/auth/signup', {
+      email: 'eve@example.com',
+    }, { origin: 'https://evil.test' }), e, new URL('https://astraea.test/auth/signup'));
+    assert.equal(signup.status, 403);
+    assert.equal(box.sent.length, 0, 'a foreign form sends no mail');
+
+    const verify = await handleAuth(post('/auth/signup/verify', {
+      email: 'eve@example.com', code: '123456', password: 'longenough', confirm: 'longenough',
+    }, { origin: 'https://evil.test' }), e, new URL('https://astraea.test/auth/signup/verify'));
+    assert.equal(verify.status, 403);
+    assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM accounts').get().n, 0);
+  } finally {
+    box.restore();
+  }
 
   assert.equal(sameOrigin(get('/auth/signin'), 'https://astraea.test'), true);
   assert.equal(sameOrigin(post('/auth/signin', {}, { origin: 'https://evil.test' }), 'https://astraea.test'), false);

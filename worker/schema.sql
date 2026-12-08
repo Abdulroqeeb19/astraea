@@ -34,8 +34,9 @@ INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES
   (6, 'owner_actions', '2026-01-01T00:00:00.000Z'),
   (7, 'local_accounts', '2026-01-01T00:00:00.000Z');
 
--- Accounts owned by this deployment. A password hash is null for an account
--- that only ever signs in with an emailed code.
+-- Accounts owned by this deployment, written only after a mailed code proves
+-- the address. A password hash is null for an account that only ever signs in
+-- with an emailed code.
 CREATE TABLE IF NOT EXISTS accounts (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,

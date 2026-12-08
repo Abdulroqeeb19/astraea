@@ -289,7 +289,12 @@ async function byEmail(env, email) {
   return env.DB.prepare('SELECT * FROM accounts WHERE email = ?').bind(email).first();
 }
 
-async function createAccount(env, { email, name = '', password = null, verified = false }) {
+/**
+ * An account only exists once a mailed code has proved the address, so
+ * `email_verified_at` is always set and a password is never stored for an
+ * address its owner has not confirmed.
+ */
+async function createAccount(env, { email, name = '', password = null }) {
   const id = `usr_${randomHex(12)}`;
   const now = new Date().toISOString();
   try {
@@ -299,7 +304,7 @@ async function createAccount(env, { email, name = '', password = null, verified 
     ).bind(
       id, email, name.slice(0, 80),
       password ? await hashPassword(password) : null,
-      now, verified ? now : null, now,
+      now, now, now,
     ).run();
     return id;
   } catch (err) {
@@ -381,6 +386,8 @@ async function formParams(request) {
 
 const hidden = (name, value) => `<input type="hidden" name="${esc(name)}" value="${esc(value)}" />`;
 
+const cleanName = (raw) => String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+
 function signInPage({ returnTo, notice, error, status = 200 }) {
   const rt = hidden('returnTo', returnTo);
   return page({
@@ -413,28 +420,59 @@ function signInPage({ returnTo, notice, error, status = 200 }) {
   });
 }
 
-function signUpPage({ returnTo, error, status = 200 }) {
+function signUpPage({ returnTo, email = '', name = '', error, status = 200 }) {
   const rt = hidden('returnTo', returnTo);
   return page({
     title: 'Create an account',
     heading: 'Create an account',
-    lede: 'An account keeps your paid unlocks on any device and lets us email you.',
+    lede: 'We email a six-digit code to prove the address is yours. You choose your password after you enter it.',
     error,
     status,
     body: `
 <form method="post" action="/auth/signup">
   ${rt}
   <label for="name">Name (optional)</label>
-  <input id="name" name="name" type="text" autocomplete="name" maxlength="80" />
+  <input id="name" name="name" type="text" autocomplete="name" maxlength="80" value="${esc(name)}" />
   <label for="email">Email</label>
-  <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" />
-  <label for="password">Password</label>
+  <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}" />
+  <button type="submit">Email me a code</button>
+</form>
+<p class="alt">Already have an account? <a href="/auth/signin?returnTo=${encodeURIComponent(returnTo)}">Sign in</a></p>`,
+  });
+}
+
+/**
+ * The password is typed here, after the code, so the account that is written
+ * carries a password chosen by the person holding the inbox at that moment.
+ */
+function signUpCodePage({ email, name = '', returnTo, notice = '', error = '', status = 200 }) {
+  const carry = `${hidden('email', email)}${hidden('name', name)}${hidden('returnTo', returnTo)}`;
+  return page({
+    title: 'Confirm your email',
+    heading: 'Confirm your email',
+    lede: `We sent a six-digit code to ${email}. It expires in ten minutes.`,
+    notice,
+    error,
+    status,
+    body: `
+<form method="post" action="/auth/signup/verify">
+  ${carry}
+  <label for="code">Six-digit code</label>
+  <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+  <label for="password">Choose a password</label>
   <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
   <label for="confirm">Confirm password</label>
   <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
   <button type="submit">Create account</button>
 </form>
-<p class="alt">Already have an account? <a href="/auth/signin?returnTo=${encodeURIComponent(returnTo)}">Sign in</a></p>`,
+<div class="alt">
+  <b>Nothing arrived?</b>
+  Check spam, then ask for a new code.
+  <form method="post" action="/auth/signup">
+    ${carry}
+    <button type="submit">Send a new code</button>
+  </form>
+</div>`,
   });
 }
 
@@ -487,14 +525,32 @@ async function overLimit(env, key, rule) {
   }
 }
 
-function mailFor(code) {
+function mailFor(code, kind = 'signin') {
+  const what = kind === 'signup' ? 'confirmation' : 'sign-in';
   return {
-    subject: `Your Astraea sign-in code: ${code}`,
-    text: `Your Astraea sign-in code is ${code}.\n\nIt expires in ten minutes. If you did not ask for it, ignore this message.\n`,
-    html: `<p>Your Astraea sign-in code is</p>
+    subject: `Your Astraea ${what} code: ${code}`,
+    text: `Your Astraea ${what} code is ${code}.\n\nIt expires in ten minutes. If you did not ask for it, ignore this message.\n`,
+    html: `<p>Your Astraea ${what} code is</p>
 <p style="font:600 32px/1.2 ui-monospace,monospace;letter-spacing:.18em">${code}</p>
 <p>It expires in ten minutes. If you did not ask for it, ignore this message.</p>`,
   };
+}
+
+/** Issue a code and mail it. False means the message did not go out. */
+async function mailCode(env, email, kind) {
+  const code = await issueSignInCode(env, email);
+  try {
+    await sendMail(env, {
+      to: email,
+      ...mailFor(code, kind),
+      idempotencyKey: `astraea-code-${await sha256Hex(`${email}:${code}`)}`,
+    });
+    return true;
+  } catch (err) {
+    await dropSignInCode(env, email).catch(() => {});
+    console.error('sign-in code mail failed', err.message);
+    return false;
+  }
 }
 
 /**
@@ -546,7 +602,9 @@ export async function handleAuth(request, env, url) {
 
       const row = await byEmail(env, email);
       const ok = row?.password_hash ? await verifyPassword(password, row.password_hash) : false;
-      if (!ok) {
+      /* An account whose address was never confirmed cannot sign in: the
+         password may have been chosen by someone who does not read the inbox. */
+      if (!ok || !row.email_verified_at) {
         return signInPage({
           returnTo: back,
           error: 'Email or password is incorrect. If you signed up with a code, use "Email me a code".',
@@ -566,27 +624,68 @@ export async function handleAuth(request, env, url) {
       }
       const form = await formParams(request);
       if (!form) return signUpPage({ returnTo, error: 'That form was too large.', status: 413 });
-      const name = String(form.get('name') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const name = cleanName(form.get('name'));
       const email = cleanEmail(form.get('email'));
+      const back = safeReturn(form.get('returnTo'));
+      const again = (error, status) => signUpPage({ returnTo: back, name, email, error, status });
+      if (!email) return again('Enter a valid email address.', 400);
+      if (await byEmail(env, email)) {
+        return again('That email already has an account. Sign in instead, or use a one-time code.', 409);
+      }
+      if (!env.RESEND_API_KEY) {
+        return again('Email sending is not configured on this deployment, so a new account cannot be confirmed.', 503);
+      }
+      if (await overLimit(env, `auth|signup|${caller(request)}`, SIGNIN_LIMIT)) {
+        return again('Too many attempts. Try again in a few minutes.', 429);
+      }
+      if (await overLimit(env, `auth|signup|${email}`, EMAIL_CODE_LIMIT)) {
+        return again('A code was just sent. Wait a few minutes before asking again.', 429);
+      }
+
+      /* Nothing is written yet: the code is the only state, so a sign-up for an
+         address its owner does not control leaves no account behind. */
+      if (!await mailCode(env, email, 'signup')) {
+        return again('The code could not be emailed. Try again in a moment.', 502);
+      }
+      return signUpCodePage({ email, name, returnTo: back, notice: 'Code sent. Enter it below and choose a password.' });
+    }
+
+    if (path === '/auth/signup/verify') {
+      if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Enter the code from your email.', status: 405 });
+      if (!sameOrigin(request, env.APP_ORIGIN)) {
+        return page({ title: 'Refused', heading: 'That request came from another site.', status: 403 });
+      }
+      const form = await formParams(request);
+      if (!form) return page({ title: 'Too large', heading: 'That form was too large.', status: 413 });
+      const email = cleanEmail(form.get('email'));
+      const name = cleanName(form.get('name'));
+      const code = String(form.get('code') || '').replace(/\D/g, '').slice(0, 6);
       const password = String(form.get('password') || '');
       const confirm = String(form.get('confirm') || '');
       const back = safeReturn(form.get('returnTo'));
-      if (!email) return signUpPage({ returnTo: back, error: 'Enter a valid email address.', status: 400 });
-      if (password.length < 8) return signUpPage({ returnTo: back, error: 'Use a password of at least 8 characters.', status: 400 });
-      if (password.length > 200) return signUpPage({ returnTo: back, error: 'That password is too long.', status: 400 });
-      if (password !== confirm) return signUpPage({ returnTo: back, error: 'The two passwords do not match.', status: 400 });
-      if (await overLimit(env, `auth|signup|${caller(request)}`, SIGNIN_LIMIT)) {
-        return signUpPage({ returnTo: back, error: 'Too many attempts. Try again in a few minutes.', status: 429 });
+      const again = (error, status) => signUpCodePage({ email, name, returnTo: back, error, status });
+
+      if (!email) return again('Enter a valid email address.', 400);
+      if (password.length < 8) return again('Use a password of at least 8 characters.', 400);
+      if (password.length > 200) return again('That password is too long.', 400);
+      if (password !== confirm) return again('The two passwords do not match.', 400);
+      if (code.length !== 6) return again('Enter the six-digit code from your email.', 400);
+      if (await overLimit(env, `auth|verify|${caller(request)}`, SIGNIN_LIMIT)) {
+        return again('Too many attempts. Try again in a few minutes.', 429);
       }
 
-      const id = await createAccount(env, { email, name, password, verified: true });
-      if (!id) {
-        return signUpPage({
-          returnTo: back,
-          error: 'An account with that email already exists. Sign in instead.',
-          status: 409,
-        });
+      const result = await verifySignInCode(env, email, code);
+      if (result !== 'ok') {
+        const message = result === 'too-many'
+          ? 'Too many wrong codes. Ask for a new one.'
+          : result === 'expired'
+            ? 'That code has expired. Ask for a new one.'
+            : 'That code is not right. Check the digits and try again.';
+        return again(message, result === 'expired' ? 410 : 401);
       }
+
+      const id = await createAccount(env, { email, name, password });
+      if (!id) return again('An account with that email already exists. Sign in instead.', 409);
       const session = await newSession(env, id, url);
       return redirect(back, session.cookie);
     }
@@ -611,13 +710,7 @@ export async function handleAuth(request, env, url) {
         return signInPage({ returnTo: back, error: 'A code was just sent. Wait a few minutes before asking again.', status: 429 });
       }
 
-      const code = await issueSignInCode(env, email);
-      const mail = mailFor(code);
-      try {
-        await sendMail(env, { to: email, ...mail, idempotencyKey: `astraea-code-${await sha256Hex(`${email}:${code}`)}` });
-      } catch (err) {
-        await dropSignInCode(env, email).catch(() => {});
-        console.error('sign-in code mail failed', err.message);
+      if (!await mailCode(env, email, 'signin')) {
         return signInPage({ returnTo: back, error: 'The code could not be emailed. Try again in a moment.', status: 502 });
       }
       return codePage({ email, returnTo: back, notice: 'Code sent. Enter it below.' });
@@ -652,9 +745,17 @@ export async function handleAuth(request, env, url) {
 
       let row = await byEmail(env, email);
       if (!row) {
-        const id = await createAccount(env, { email, verified: true });
+        const id = await createAccount(env, { email });
         if (!id) row = await byEmail(env, email);
         else row = { id };
+      } else if (!row.email_verified_at) {
+        /* Left by the removed one-step sign-up: the code now proves the
+           address, and the password set before that proof is dropped because it
+           may not have been set by the person who owns the inbox. */
+        const now = new Date().toISOString();
+        await env.DB.prepare('UPDATE accounts SET email_verified_at = ?, password_hash = NULL WHERE id = ?')
+          .bind(now, row.id).run();
+        row = { ...row, email_verified_at: now, password_hash: null };
       }
       if (!row) return codePage({ email, returnTo: back, error: 'The account could not be created. Try again.', status: 500 });
       await touchSignin(env, row.id);
