@@ -13,7 +13,7 @@ Svix signature and suppresses hard bounces and complaints (see "Webhook" below).
 
 ## 1. Use a sending subdomain
 
-Send from `mail.<your-domain>` (for example `daily@mail.astraea.xyz`), never from
+Send from `mail.<your-domain>` (for example `daily@mail.cosmoryth.xyz`), never from
 the apex. Transactional mail then has its own reputation: a bad day cannot take
 the website's domain down with it.
 
