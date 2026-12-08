@@ -49,7 +49,7 @@ export function chartImageName(profile) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
-  return `astraea-${slug || 'chart'}.png`;
+  return `cosmoryth-${slug || 'chart'}.png`;
 }
 
 /** Rasterize the SVG in the browser. Rejects when the platform cannot draw it. */

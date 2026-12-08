@@ -1,7 +1,7 @@
 /* Journal: mark whether a coloured day actually played out, then read the tally.
    Everything lives in this browser, keyed to the exact chart it was marked against. */
 
-const KEY = 'astraea.journal.v1';
+const KEY = 'cosmoryth.journal.v1';
 const COLORS = ['green', 'yellow', 'red'];
 const LABEL = { green: 'Favorable', yellow: 'Mixed', red: 'Challenging' };
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -268,7 +268,7 @@ export function wireJournalView(root, { profile, onChange }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'astraea-journal.csv';
+    a.download = 'cosmoryth-journal.csv';
     document.body.appendChild(a);
     a.click();
     a.remove();

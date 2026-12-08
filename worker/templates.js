@@ -167,7 +167,7 @@ export function claimEmail({ payerName, featureLabel, amountLabel, transferRef, 
     html: shell({
       preheader: `Confirm ${amountLabel} from ${payerName} against your statement.`,
       body,
-      footer: 'A buyer filed a bank transfer claim on Astraea. Approve or decline it from the owner menu.',
+      footer: 'A buyer filed a bank transfer claim on Cosmoryth. Approve or decline it from the owner menu.',
     }),
     text,
   };
@@ -175,7 +175,7 @@ export function claimEmail({ payerName, featureLabel, amountLabel, transferRef, 
 
 function page(title, body, appUrl) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" /><title>${esc(title)} | Astraea</title></head>
+<meta name="viewport" content="width=device-width,initial-scale=1" /><title>${esc(title)} | Cosmoryth</title></head>
 <body style="margin:0;background:${BG};color:${INK};font-family:Helvetica,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:440px;text-align:center">
   <div style="font-family:Georgia,serif;font-size:12px;letter-spacing:.34em;color:${GOLD};margin-bottom:22px">ASTRAEA</div>
@@ -189,15 +189,15 @@ export function alreadySubscribedEmail({ appUrl }) {
   const body = `
     <p style="margin:0 0 14px;font-family:Georgia,serif;font-size:22px;color:${INK}">You are already subscribed</p>
     <p style="margin:0 0 22px;font-family:Helvetica,Arial,sans-serif;font-size:13.5px;line-height:1.7;color:${MUTED}">
-      This address already receives Astraea's daily colour. No second signup was needed, so nothing changed.
+      This address already receives Cosmoryth's daily colour. No second signup was needed, so nothing changed.
     </p>
     <p style="margin:0 0 0;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.7;color:${MUTED}">
       If this was not you, you can stop the mail in one click.
     </p>`;
   return {
-    subject: 'You are already subscribed to Astraea',
+    subject: 'You are already subscribed to Cosmoryth',
     html: shell({ preheader: 'This address already receives the daily email.', body, unsubUrl: appUrl }),
-    text: `This address already receives Astraea's daily email.\n\nUnsubscribe: ${appUrl}`,
+    text: `This address already receives Cosmoryth's daily email.\n\nUnsubscribe: ${appUrl}`,
   };
 }
 
@@ -208,7 +208,7 @@ export const unsubscribePage = (appUrl) => page('You are unsubscribed', 'No more
    link sees a question, not an unsubscribe. The button posts the token back to
    the same route, which is where the state changes. */
 export const unsubscribeConfirmPage = ({ appUrl, token }) => `<!doctype html><html lang="en"><head><meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" /><title>Unsubscribe | Astraea</title></head>
+<meta name="viewport" content="width=device-width,initial-scale=1" /><title>Unsubscribe | Cosmoryth</title></head>
 <body style="margin:0;background:${BG};color:${INK};font-family:Helvetica,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:440px;text-align:center">
   <div style="font-family:Georgia,serif;font-size:12px;letter-spacing:.34em;color:${GOLD};margin-bottom:22px">ASTRAEA</div>

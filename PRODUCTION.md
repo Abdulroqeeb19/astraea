@@ -1,4 +1,4 @@
-# Astraea production readiness
+# Cosmoryth production readiness
 
 Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browser-side ephemeris.
 

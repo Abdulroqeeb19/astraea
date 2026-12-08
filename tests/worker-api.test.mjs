@@ -291,7 +291,7 @@ function harness({ env = {}, ip = '10.0.0.1' } = {}) {
   return {
     db,
     sent,
-    env: { DB: db, RESEND_API_KEY: 'test-key', MAIL_FROM: 'Astraea <daily@test>', ...env },
+    env: { DB: db, RESEND_API_KEY: 'test-key', MAIL_FROM: 'Cosmoryth <daily@test>', ...env },
     ip,
     restore: () => { global.fetch = realFetch; },
   };
@@ -947,7 +947,7 @@ test('the server answers whether an account owns a chart', async () => {
 /* ---------------------------------------------------------------- */
 const BANK_ENV = {
   BANK_NAME: 'Test Bank',
-  BANK_ACCOUNT_NAME: 'Astraea',
+  BANK_ACCOUNT_NAME: 'Cosmoryth',
   BANK_ACCOUNT_NUMBER: '0123456789',
   OWNER_SUBS: 'owner-1',
   OWNER_EMAIL: 'owner@astraea.test',

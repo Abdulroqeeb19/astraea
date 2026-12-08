@@ -8,16 +8,16 @@
  */
 
 export const SITE = {
-  name: 'Astraea',
-  shortName: 'Astraea',
+  name: 'Cosmoryth',
+  shortName: 'Cosmoryth',
   tagline: 'Natal chart, current sky and cosmic calendar',
-  description: 'Astraea casts a tropical natal chart in the browser from a birth date, time and place, then reads it against the live sky with a day-by-day calendar and an optional daily email digest.',
+  description: 'Cosmoryth casts a tropical natal chart in the browser from a birth date, time and place, then reads it against the live sky with a day-by-day calendar and an optional daily email digest.',
   locale: 'en',
   lang: 'en',
   themeColor: '#07060d',
   /* The only off-site profile that actually exists for this project. */
   sameAs: ['https://github.com/Abdulroqeeb19/astraea'],
-  author: 'The Astraea project',
+  author: 'The Cosmoryth project',
   appPath: '/',
 };
 
@@ -117,93 +117,93 @@ export const PRIVATE_PATHS = ['/api/', '/sec/'];
 export const ROUTES = [
   {
     path: '/astrology', group: 'learn', priority: '1.0', changefreq: 'weekly',
-    title: 'Astrology, Explained With Real Ephemeris Data | Astraea',
-    description: 'Start here: what a natal chart is, how the current sky is calculated, and which parts of astrology Astraea actually computes instead of copying.',
+    title: 'Astrology, Explained With Real Ephemeris Data | Cosmoryth',
+    description: 'Start here: what a natal chart is, how the current sky is calculated, and which parts of astrology Cosmoryth actually computes instead of copying.',
   },
   {
     path: '/natal-chart', group: 'tools', priority: '0.95', changefreq: 'monthly',
-    title: 'Free Natal Chart Calculator | Astraea',
+    title: 'Free Natal Chart Calculator | Cosmoryth',
     description: 'Cast a tropical natal chart from your birth date, time and place. Placements, houses, aspects and dignities, with a worked example chart you can read first.',
   },
   {
     path: '/natal-chart/how-to-read-your-birth-chart', group: 'learn', priority: '0.8', changefreq: 'monthly',
-    title: 'How to Read Your Birth Chart | Astraea',
+    title: 'How to Read Your Birth Chart | Cosmoryth',
     description: 'A working order for reading a birth chart: the big three, then houses, aspects and dignities, with the questions to ask at each step.',
   },
   {
     path: '/horoscope', group: 'today', priority: '0.9', changefreq: 'daily',
-    title: 'Daily Horoscope From Live Planetary Data | Astraea',
+    title: 'Daily Horoscope From Live Planetary Data | Cosmoryth',
     description: 'Twelve sign horoscopes from the current computed positions, with the interpretation written per sign. Today, this week and this month for every sign.',
   },
   {
     path: '/ephemeris', group: 'today', priority: '0.9', changefreq: 'daily',
-    title: 'Planetary Positions Today and This Month | Astraea',
+    title: 'Planetary Positions Today and This Month | Cosmoryth',
     description: "Today's geocentric planetary longitudes, speeds and retrograde states, plus a day-by-day table for the rest of the month.",
   },
   {
     path: '/ephemeris/retrogrades', group: 'today', priority: '0.75', changefreq: 'daily',
-    title: 'Retrograde Planets Right Now | Astraea',
+    title: 'Retrograde Planets Right Now | Cosmoryth',
     description: 'Which planets are retrograde today, how long each one lasts, and what the retrograde flag is actually measuring.',
   },
   {
     path: '/forecast', group: 'today', priority: '0.8', changefreq: 'daily',
-    title: 'Current Sky Forecast and Transits | Astraea',
+    title: 'Current Sky Forecast and Transits | Cosmoryth',
     description: 'The sky now: Moon sign and phase, void-of-course windows, active aspects between the moving planets and what each one presses on.',
   },
   {
     path: '/numerology', group: 'tools', priority: '0.7', changefreq: 'monthly',
-    title: 'Numerology From Your Name and Birth Date | Astraea',
+    title: 'Numerology From Your Name and Birth Date | Cosmoryth',
     description: 'Pythagorean numerology computed from your own name and birth date: life path, expression, soul urge, personality and personal year.',
   },
   {
     path: '/numerology/life-path-number', group: 'tools', priority: '0.75', changefreq: 'monthly',
-    title: 'Life Path Number Calculator | Astraea',
+    title: 'Life Path Number Calculator | Cosmoryth',
     description: 'Enter a birth date to get the life path number, the arithmetic behind it and the reading for that number. No sign-up, nothing stored.',
   },
   {
     path: '/risk-calendar', group: 'tools', priority: '0.75', changefreq: 'monthly',
-    title: 'Risk Calendar for Investment and Betting | Astraea',
+    title: 'Risk Calendar for Investment and Betting | Cosmoryth',
     description: 'A month of days and hours ranked for investment, lottery, casino and sports bets, computed from the event chart at your place.',
   },
   {
     path: '/daily-digest', group: 'tools', priority: '0.6', changefreq: 'monthly',
-    title: 'Daily Astrology Email Digest | Astraea',
+    title: 'Daily Astrology Email Digest | Cosmoryth',
     description: 'One email a day with your chart against the sky: the day colour, the deciding reason and the Moon. Double opt-in, one-click unsubscribe.',
   },
   {
     path: '/about', group: 'about', priority: '0.5', changefreq: 'yearly',
-    title: 'About Astraea',
-    description: 'Who builds Astraea, what the app does and does not claim, and how it is paid for.',
+    title: 'About Cosmoryth',
+    description: 'Who builds Cosmoryth, what the app does and does not claim, and how it is paid for.',
   },
   {
     path: '/corrections', group: 'about', priority: '0.3', changefreq: 'weekly',
-    title: 'Corrections and Changelog | Astraea',
+    title: 'Corrections and Changelog | Cosmoryth',
     description: 'Every published change to the written copy, with the commit and date that made it, and how to report something that is wrong.',
   },
   {
     path: '/methodology', group: 'about', priority: '0.6', changefreq: 'yearly',
-    title: 'Methodology and Accuracy | Astraea',
+    title: 'Methodology and Accuracy | Cosmoryth',
     description: 'Tropical zodiac, apparent geocentric longitudes, Placidus houses with a Porphyry fallback, and the measured disagreement with the Swiss Ephemeris.',
   },
   {
     path: '/editorial-policy', group: 'about', priority: '0.5', changefreq: 'yearly',
-    title: 'Editorial Policy | Astraea',
+    title: 'Editorial Policy | Cosmoryth',
     description: 'How the written readings are produced, what is computed rather than written, and the rules that keep the copy honest.',
   },
   {
     path: '/privacy', group: 'legal', priority: '0.4', changefreq: 'yearly',
-    title: 'Privacy and Birth Data | Astraea',
+    title: 'Privacy and Birth Data | Cosmoryth',
     description: 'Where a birth chart is calculated and stored, what the digest keeps, and what leaves your browser.',
   },
   {
     path: '/terms', group: 'legal', priority: '0.4', changefreq: 'yearly',
-    title: 'Terms of Use | Astraea',
-    description: 'The terms for using Astraea, including the entertainment disclaimer and the one-time unlock policy.',
+    title: 'Terms of Use | Cosmoryth',
+    description: 'The terms for using Cosmoryth, including the entertainment disclaimer and the one-time unlock policy.',
   },
   {
     path: '/contact', group: 'legal', priority: '0.4', changefreq: 'yearly',
-    title: 'Contact | Astraea',
-    description: 'How to reach the person who maintains Astraea, and where to report a wrong calculation.',
+    title: 'Contact | Cosmoryth',
+    description: 'How to reach the person who maintains Cosmoryth, and where to report a wrong calculation.',
   },
 ];
 
@@ -215,7 +215,7 @@ export const SIGN_KEYS = [
 export const NAV = [
   { label: 'Age of the sky', links: [['/astrology', 'Astrology'], ['/natal-chart', 'Natal chart'], ['/horoscope', 'Horoscopes'], ['/ephemeris', 'Ephemeris']] },
   { label: 'The sky now', links: [['/forecast', 'Forecast'], ['/ephemeris/retrogrades', 'Retrogrades'], ['/numerology', 'Numerology']] },
-  { label: 'The app', links: [['/', 'Open Astraea'], ['/risk-calendar', 'Risk calendar'], ['/daily-digest', 'Daily email']] },
+  { label: 'The app', links: [['/', 'Open Cosmoryth'], ['/risk-calendar', 'Risk calendar'], ['/daily-digest', 'Daily email']] },
 ];
 
 export const signPath = (key) => `/horoscope/${key}`;

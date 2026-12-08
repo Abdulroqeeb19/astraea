@@ -36,7 +36,7 @@ export function backupToSql(dump) {
   }
 
   const lines = [
-    `-- Astraea restore, generated from a backup taken at ${dump.generatedAt || 'an unknown time'}.`,
+    `-- Cosmoryth restore, generated from a backup taken at ${dump.generatedAt || 'an unknown time'}.`,
     '-- Apply worker/schema.sql first if the database is empty.',
     '-- This empties each table before writing it: it restores a point in time.',
     'BEGIN TRANSACTION;',

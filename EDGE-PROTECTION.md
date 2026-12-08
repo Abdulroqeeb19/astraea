@@ -11,7 +11,7 @@ Cloudflare WAF and rate limiting rules belong to a **zone**, not to a Worker or
 a hostname. `astraea-project-hrsbi6.freebuff.site` lives in Freebuff's zone, so
 its WAF settings are not yours to edit. To use anything in this document:
 
-1. Put Astraea on a hostname in a Cloudflare zone you control, for example
+1. Put Cosmoryth on a hostname in a Cloudflare zone you control, for example
    `astraea.example.com`, added as a custom domain on the Sites project.
 2. In your own zone, create a proxied (orange cloud) `CNAME` for that hostname
    pointing at the deployed site.

@@ -12,7 +12,7 @@ Last reviewed: 29 November 2026.
 
 ### Rendering model
 
-Astraea was a **client-rendered single page application**. One HTML document
+Cosmoryth was a **client-rendered single page application**. One HTML document
 (`index.html`) shipped a loader, one module script and one stylesheet. Every
 view (Dashboard, Chart, Calendar, Sky events, Playbook, Numbers, Journal) was a
 hash-driven state inside `src/main.js`, and nothing on screen existed in the
@@ -32,7 +32,7 @@ Consequences that mattered:
 
 | Path | Title | Meta description | Canonical | H1 | Content in initial HTML |
 | --- | --- | --- | --- | --- | --- |
-| `/` | Astraea - Natal Intelligence and Cosmic Calendar | yes | none | none | no, loader only |
+| `/` | Cosmoryth - Natal Intelligence and Cosmic Calendar | yes | none | none | no, loader only |
 | `/#today` | same as `/` | same | none | rendered after boot | no |
 | `/#chart` | same | same | none | rendered after boot | no |
 | `/#analysis` | same | same | none | rendered after boot | no |
@@ -44,7 +44,7 @@ Consequences that mattered:
 | `/#numerology` | same | same | none | rendered after boot | no |
 | `/#journal` | same | same | none | rendered after boot | no |
 | `/api/*` | n/a | n/a | n/a | n/a | JSON, correctly excluded |
-| any other path | Astraea - ... | yes | none | none | app shell with HTTP 200 |
+| any other path | Cosmoryth - ... | yes | none | none | app shell with HTTP 200 |
 
 Every view shared one title and one description, and the hash fragments are not
 separate URLs to a crawler at all. There was nothing to rank except `/`.

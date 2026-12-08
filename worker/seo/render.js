@@ -267,7 +267,7 @@ function footer() {
   return `<footer class="site"><div class="wrap">
   <div class="cols">
     <div>
-      <h4>Astraea</h4>
+      <h4>Cosmoryth</h4>
       <p class="small" style="margin:0">A natal chart cast in your browser and read against the living sky.</p>
       <p class="small" style="margin:8px 0 0"><a href="/">Open the app</a></p>
     </div>
@@ -292,7 +292,7 @@ function footer() {
       <li><a href="/contact">Contact</a></li>
     </ul></div>
   </div>
-  <p class="legal">Astrology is offered here for entertainment and reflection. Astraea does not predict events and does not give medical, legal, financial or safety advice. A chart describes a moment; it does not decide what you do with it.
+  <p class="legal">Astrology is offered here for entertainment and reflection. Cosmoryth does not predict events and does not give medical, legal, financial or safety advice. A chart describes a moment; it does not decide what you do with it.
   <span class="muted">Computed with astronomy-engine. Natal charts are calculated on your device.</span></p>
 </div></footer>`;
 }
@@ -329,13 +329,13 @@ ${noindex
 <meta property="og:url" content="${url}" />
 <meta property="og:locale" content="en" />
 <meta property="og:image" content="${img}" />
-<meta property="og:image:alt" content="Astraea: natal chart, current sky and cosmic calendar" />
+<meta property="og:image:alt" content="Cosmoryth: natal chart, current sky and cosmic calendar" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${esc(title)}" />
 <meta name="twitter:description" content="${esc(description)}" />
 <meta name="twitter:image" content="${img}" />
 <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-<link rel="alternate" type="application/atom+xml" title="Astraea: daily sky" href="/feed.xml" />
+<link rel="alternate" type="application/atom+xml" title="Cosmoryth: daily sky" href="/feed.xml" />
 <link rel="alternate" type="application/json" title="Today's sky" href="/api/sky/today" />
 <link rel="preload" href="/fonts/inter-400-normal.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/cormorant-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin />

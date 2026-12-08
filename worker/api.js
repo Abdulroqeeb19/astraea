@@ -380,7 +380,7 @@ async function exportMe(request, env, ctx) {
   return json(
     { ok: true, user: { sub: user.sub, email: user.email || '', name: user.name || '' }, subscriber: row, unlocks },
     200,
-    { 'Content-Disposition': 'attachment; filename="astraea-account.json"' },
+    { 'Content-Disposition': 'attachment; filename="cosmoryth-account.json"' },
   );
 }
 
@@ -628,7 +628,7 @@ async function refundUnlock(request, env, ctx) {
   const order = await (await openEntitlements(env.DB)).paymentByReference(reference);
   if (!order) return json({ ok: false, error: 'No order has that reference.' }, 404);
   try {
-    const refund = await refundPayment(env, { reference, note: 'Refunded by the owner from the Astraea console.' });
+    const refund = await refundPayment(env, { reference, note: 'Refunded by the owner from the Cosmoryth console.' });
     await recordOwnerAction(env, ctx, request, 'paystack.refund', reference);
     return json({ ok: true, refund: { id: refund?.id ?? null, status: refund?.status ?? 'queued' } });
   } catch (err) {

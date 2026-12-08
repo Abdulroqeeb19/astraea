@@ -213,9 +213,9 @@ export async function buildPlaybookPdf({ profile, born, data, generated }) {
   }
 
   doc.setProperties({
-    title: `Astraea playbook - ${clean(profile.name || 'chart')}`,
+    title: `Cosmoryth playbook - ${clean(profile.name || 'chart')}`,
     subject: 'Natal chart playbook',
-    creator: 'Astraea',
+    creator: 'Cosmoryth',
   });
 
   return doc;
@@ -224,5 +224,5 @@ export async function buildPlaybookPdf({ profile, born, data, generated }) {
 /** Build the PDF and hand it to the browser as a download. */
 export async function downloadPlaybookPdf(args) {
   const doc = await buildPlaybookPdf(args);
-  doc.save(`astraea-playbook-${slug(args.profile?.name)}.pdf`);
+  doc.save(`cosmoryth-playbook-${slug(args.profile?.name)}.pdf`);
 }

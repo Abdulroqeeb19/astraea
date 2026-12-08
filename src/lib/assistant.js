@@ -16,19 +16,19 @@ const OPENERS = [
   'How do I export the PDF?',
 ];
 
-const GREETING = 'Ask me anything about this chart or how Astraea works. I can explain a score, a reading, or where to find something.';
+const GREETING = 'Ask me anything about this chart or how Cosmoryth works. I can explain a score, a reading, or where to find something.';
 
 export function mountAssistant(getContext) {
-  if (typeof document === 'undefined' || document.getElementById('astraea-assistant')) return;
+  if (typeof document === 'undefined' || document.getElementById('cosmoryth-assistant')) return;
 
   const root = document.createElement('div');
-  root.id = 'astraea-assistant';
+  root.id = 'cosmoryth-assistant';
   root.className = 'ai';
   root.innerHTML = `
-    <section class="ai-panel" id="ai-panel" hidden aria-label="Astraea assistant">
+    <section class="ai-panel" id="ai-panel" hidden aria-label="Cosmoryth assistant">
       <div class="ai-head">
         <div>
-          <p class="ai-title">Astraea guide</p>
+          <p class="ai-title">Cosmoryth guide</p>
           <p class="ai-sub">This chart, the calendar, and what a reading means</p>
         </div>
         <button type="button" class="ai-close" data-ai-close aria-label="Close the assistant">Close</button>

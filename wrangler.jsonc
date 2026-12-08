@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "astraea",
+  "name": "cosmoryth",
   "main": "worker/index.js",
   "compatibility_date": "2026-10-01",
   "assets": {
@@ -17,7 +17,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "astraea-subscribers",
+      "database_name": "cosmoryth-subscribers",
       "database_id": "local-only"
     }
   ]

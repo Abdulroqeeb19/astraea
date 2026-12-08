@@ -9,7 +9,7 @@
 import { JSDOM } from 'jsdom';
 
 const MAIN_URL = new URL('../../src/main.js', import.meta.url).href;
-export const PROFILE_KEY = 'astraea.profile.v2';
+export const PROFILE_KEY = 'cosmoryth.profile.v2';
 let boots = 0;
 
 /** Unhandled rejections raised by the app while a test runs. */

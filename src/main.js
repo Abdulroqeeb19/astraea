@@ -36,7 +36,7 @@ import { mountAssistant } from './lib/assistant.js';
 /* ------------------------------------------------------------------ */
 /* state                                                               */
 /* ------------------------------------------------------------------ */
-const STORE = 'astraea.profile.v2';
+const STORE = 'cosmoryth.profile.v2';
 /** False until this browser has saved a chart of its own. Declared before the
     state initializer, which loads the saved profile. */
 let hasSavedProfile = false;

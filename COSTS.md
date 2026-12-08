@@ -1,4 +1,4 @@
-# What Astraea costs, and the limits that keep it boring
+# What Cosmoryth costs, and the limits that keep it boring
 
 The bill has four parts: Cloudflare (Worker + D1), Resend (mail), Paystack
 (transaction fees) and the Freebuff model API (assistant). Each has a limit in

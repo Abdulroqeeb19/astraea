@@ -141,7 +141,7 @@ test('the chart image is a standalone, sized wheel with no birth data on it', ()
   assert.ok(svg.trim().endsWith('</svg>'));
   assert.doesNotMatch(svg, /Ada|1990|London/, 'no name, date or place is printed on the image');
 
-  assert.equal(chartImageName(LONDON), 'astraea-ada-lovelace.png');
-  assert.equal(chartImageName({}), 'astraea-chart.png');
-  assert.equal(chartImageName({ name: '  Ada / Lovelace!!  ' }), 'astraea-ada-lovelace.png');
+  assert.equal(chartImageName(LONDON), 'cosmoryth-ada-lovelace.png');
+  assert.equal(chartImageName({}), 'cosmoryth-chart.png');
+  assert.equal(chartImageName({ name: '  Ada / Lovelace!!  ' }), 'cosmoryth-ada-lovelace.png');
 });

@@ -106,13 +106,13 @@ test('the payer name is trimmed, but a one-letter name is not a payer', () => {
 test('bank details are only offered when bank, name and a real number are set', () => {
   assert.equal(bankDetails({}), null);
   assert.equal(bankDetails({ BANK_NAME: 'GTBank' }), null);
-  assert.equal(bankDetails({ BANK_NAME: 'GTBank', BANK_ACCOUNT_NAME: 'Astraea', BANK_ACCOUNT_NUMBER: '123' }), null);
+  assert.equal(bankDetails({ BANK_NAME: 'GTBank', BANK_ACCOUNT_NAME: 'Cosmoryth', BANK_ACCOUNT_NUMBER: '123' }), null);
   const details = bankDetails({
-    BANK_NAME: ' GTBank ', BANK_ACCOUNT_NAME: ' Astraea Ltd ',
+    BANK_NAME: ' GTBank ', BANK_ACCOUNT_NAME: ' Cosmoryth Ltd ',
     BANK_ACCOUNT_NUMBER: '0123-456-789', BANK_TRANSFER_NOTE: 'Use your name as narration',
   });
   assert.deepEqual(details, {
-    bank: 'GTBank', name: 'Astraea Ltd', number: '0123456789',
+    bank: 'GTBank', name: 'Cosmoryth Ltd', number: '0123456789',
     note: 'Use your name as narration',
   });
 });

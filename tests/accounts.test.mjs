@@ -39,7 +39,7 @@ const env = () => ({
   AUTH_SECRET: 'test-secret-that-is-longer-than-thirty-two-bytes',
   APP_ORIGIN: 'https://astraea.test',
   RESEND_API_KEY: 're_test',
-  MAIL_FROM: 'Astraea <daily@test>',
+  MAIL_FROM: 'Cosmoryth <daily@test>',
 });
 
 const post = (path, fields, { cookie = '', origin = 'https://astraea.test' } = {}) => new Request(
@@ -232,7 +232,7 @@ test('an account made with a code can set a password from its session', async ()
   const saved = await handleAuth(post('/auth/password', { password: 'longenough', confirm: 'longenough' }, { cookie }),
     e, new URL('https://astraea.test/auth/password'));
   assert.equal(saved.status, 200);
-  assert.match(cookieOf(saved), /^astraea_session=/);
+  assert.match(cookieOf(saved), /^cosmoryth_session=/);
   assert.equal(await getUser(get('/', cookie), e), null, 'the session before the change is gone');
   assert.ok(await getUser(get('/', cookieOf(saved)), e));
 
@@ -379,7 +379,7 @@ test('signing out deletes the session row, not just the cookie', async () => {
 
   const out = await handleAuth(post('/auth/signout', {}, { cookie }), e, new URL('https://astraea.test/auth/signout'));
   assert.equal(out.status, 303);
-  assert.equal(cookieOf(out), 'astraea_session=');
+  assert.equal(cookieOf(out), 'cosmoryth_session=');
   assert.equal(await getUser(get('/', cookie), e), null, 'the old cookie is dead');
 });
 
@@ -425,7 +425,7 @@ test('deleting the account removes the sign-in row and every session', async () 
     { user: async () => user, sameOrigin: () => true },
   );
   assert.equal(res.status, 200);
-  assert.match(String(res.headers.get('set-cookie')), /^astraea_session=;/);
+  assert.match(String(res.headers.get('set-cookie')), /^cosmoryth_session=;/);
 
   assert.equal(await getUser(get('/', cookie), e), null);
   assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM accounts').get().n, 0);

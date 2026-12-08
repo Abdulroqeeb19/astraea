@@ -44,7 +44,7 @@ function redirect(url, target) {
 function notFound(url, site) {
   const body = layout({
     site,
-    title: 'Page not found | Astraea',
+    title: 'Page not found | Cosmoryth',
     description: 'That page does not exist. The astrology hub lists every page on the site.',
     path: url.pathname,
     noindex: true,

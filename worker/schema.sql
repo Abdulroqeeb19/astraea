@@ -1,6 +1,6 @@
 -- Reference copy of the schema the Worker creates on first use.
 -- It exists so the shape is readable and can be applied by hand if needed:
---   npx wrangler d1 execute astraea-subscribers --local --file worker/schema.sql
+--   npx wrangler d1 execute cosmoryth-subscribers --local --file worker/schema.sql
 CREATE TABLE IF NOT EXISTS subscribers (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,

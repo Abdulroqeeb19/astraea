@@ -107,15 +107,15 @@ function buildHub(site) {
   const moon = signOf(sky.pos.Moon.lon);
   const sun = signOf(sky.pos.Sun.lon);
   const t = 'Astrology, Explained With Real Ephemeris Data';
-  const d = 'What a natal chart actually is, how the current sky is calculated, and which parts of astrology Astraea computes instead of copying.';
+  const d = 'What a natal chart actually is, how the current sky is calculated, and which parts of astrology Cosmoryth computes instead of copying.';
   return {
-    path: '/astrology', title: 'Astrology, Explained With Real Ephemeris Data | Astraea', description: d,
+    path: '/astrology', title: 'Astrology, Explained With Real Ephemeris Data | Cosmoryth', description: d,
     jsonLd: [appSchema(site), faqSchema(FAQ_HUB)],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Astrology' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Astrology' }],
     body: `
 <p class="eyebrow">Start here</p>
 <h1>${t}</h1>
-<p class="lede">Astraea computes where the planets actually were, or are, and reads that against a birth moment. No horoscope text is bought in.</p>
+<p class="lede">Cosmoryth computes where the planets actually were, or are, and reads that against a birth moment. No horoscope text is bought in.</p>
 
 ${keyFacts('Key facts', [
     `Right now the Sun is in ${sun.name} at ${degreeLabel(sky.pos.Sun.lon)} and the Moon is in ${moon.name} at ${degreeLabel(sky.pos.Moon.lon)}, ${Math.round(sky.illumination * 100)}% illuminated.`,
@@ -126,7 +126,7 @@ ${keyFacts('Key facts', [
   ])}
 
 <h2>What is actually computed</h2>
-${answer('Astraea computes planetary positions from an ephemeris library, places them in signs and houses, measures the angles between them, and scores a day from the transits to the chart you cast. The written readings explain those numbers. The numbers are never generated as text.')}
+${answer('Cosmoryth computes planetary positions from an ephemeris library, places them in signs and houses, measures the angles between them, and scores a day from the transits to the chart you cast. The written readings explain those numbers. The numbers are never generated as text.')}
 <p>Positions come from <a href="/methodology">astronomy-engine</a>, checked against the Swiss Ephemeris by a test that runs on every change: six instants, ten planets, the angles and twelve cusps, disagreeing by under 20 arcseconds for the planets and under 10 for the angles.</p>
 <p>No AI writes a horoscope, and nothing here claims to know what will happen to you.</p>
 
@@ -157,7 +157,7 @@ ${faqBlock(FAQ_HUB)}
 
 const FAQ_HUB = [
     {
-      q: 'Is Astraea free?',
+      q: 'Is Cosmoryth free?',
       a: 'The chart, calendar, sky events, playbook, numbers and journal are free and need no account. Four views are paid one time each per chart.',
     },
     {
@@ -208,10 +208,10 @@ function buildNatalChart(site) {
   const d = 'Cast a tropical natal chart from a birth date, time and place: placements, houses and aspects. Read a worked example chart before entering anything.';
   return {
     path: '/natal-chart',
-    title: 'Free Natal Chart Calculator | Astraea',
+    title: 'Free Natal Chart Calculator | Cosmoryth',
     description: d,
     jsonLd: [appSchema(site), faqSchema(FAQ_NATAL)],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Natal chart' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Natal chart' }],
     body: `
 <p class="eyebrow">Tool</p>
 <h1>Natal chart calculator</h1>
@@ -232,7 +232,7 @@ ${keyFacts('Key facts', [
 
 <h2>What does a natal chart calculator do?</h2>
 ${answer('It converts a local birth moment to a single instant in universal time, computes the ecliptic longitude of each planet at that instant, and rotates that sky onto the horizon of the birthplace. The result is a fixed map: planets in signs, planets in houses, and the angles between them.')}
-<p>Three steps: the local clock time is converted with the offset the birthplace used on that date, the planets are computed for that instant, then sidereal time and latitude give the Ascendant and cusps. An hour of error moves the Ascendant about fifteen degrees on average, though the rate varies with latitude and the sign rising, which is why Astraea asks for a place rather than a timezone.</p>
+<p>Three steps: the local clock time is converted with the offset the birthplace used on that date, the planets are computed for that instant, then sidereal time and latitude give the Ascendant and cusps. An hour of error moves the Ascendant about fifteen degrees on average, though the rate varies with latitude and the sign rising, which is why Cosmoryth asks for a place rather than a timezone.</p>
 
 <h2>A worked example you can check</h2>
 <p>Alex Rivera, 15 June 1990, 14:32 in New York. This is the sample chart the app opens with, calculated here on the server with the same code.</p>
@@ -262,7 +262,7 @@ ${natal ? `
   <div class="card"><h3 style="margin-top:0">The chart itself</h3><p class="small">A wheel with signs, houses and aspect lines, plus a table of every body with its degree, minute, house, retrograde flag and dignity. A text table is available for anyone who cannot use the wheel.</p></div>
   <div class="card"><h3 style="margin-top:0">The reading</h3><p class="small">The big three, the chart ruler, element and modality balance, and a one-line reading for each placement. Deeper analysis is a one-time unlock, per chart.</p></div>
   <div class="card"><h3 style="margin-top:0">The calendar</h3><p class="small">The same chart scored against every day for months ahead: transits, lunar phase, void-of-course time and retrogrades, with the reasons shown.</p></div>
-  <div class="card"><h3 style="margin-top:0">The timing search</h3><p class="small">Choose an activity and a date range, and Astraea ranks the candidate moments from the chart of each moment.</p></div>
+  <div class="card"><h3 style="margin-top:0">The timing search</h3><p class="small">Choose an activity and a date range, and Cosmoryth ranks the candidate moments from the chart of each moment.</p></div>
 </div>
 
 <h2>Accuracy, stated plainly</h2>
@@ -303,7 +303,7 @@ function buildHowToRead(site) {
   const d = 'A working order for reading a birth chart: the big three, then houses, aspects and dignities, with the question to ask at each step.';
   return {
     path: '/natal-chart/how-to-read-your-birth-chart',
-    title: 'How to Read Your Birth Chart | Astraea',
+    title: 'How to Read Your Birth Chart | Cosmoryth',
     description: d,
     ogType: 'article',
     jsonLd: [articleSchema(site, {
@@ -314,7 +314,7 @@ function buildHowToRead(site) {
       modified: UPDATED,
     })],
     trail: [
-      { label: 'Astraea', path: '/astrology' },
+      { label: 'Cosmoryth', path: '/astrology' },
       { label: 'Natal chart', path: '/natal-chart' },
       { label: 'How to read a chart' },
     ],
@@ -375,10 +375,10 @@ function buildHoroscopeIndex() {
   const moon = signOf(sky.pos.Moon.lon);
   return {
     path: '/horoscope',
-    title: 'Daily Horoscope From Live Planetary Data | Astraea',
+    title: 'Daily Horoscope From Live Planetary Data | Cosmoryth',
     description: 'Twelve sign horoscopes from the current computed positions, with the interpretation written per sign. Today, this week and this month for every sign.',
     jsonLd: [faqSchema(FAQ_HOROSCOPE)],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Horoscope' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Horoscope' }],
     body: `
 <p class="eyebrow">Today</p>
 <h1>Daily horoscope, from computed positions</h1>
@@ -412,8 +412,8 @@ ${faqBlock(FAQ_HOROSCOPE)}
 }
 
 const FAQ_HOROSCOPE = [
-    { q: 'Are these horoscopes written by an astrologer?', a: 'The astronomical statements are computed. The sign readings that interpret them were written by the person who built Astraea, and are fixed per sign. Nothing on the page is generated by a language model at request time.' },
-    { q: 'Should I read my Sun sign or my rising sign?', a: 'Either. A Sun sign reading is the common convention. A rising sign reading often fits better for timing, because the Ascendant sets the houses. Astraea reads both in the app, where the real chart is available.' },
+    { q: 'Are these horoscopes written by an astrologer?', a: 'The astronomical statements are computed. The sign readings that interpret them were written by the person who built Cosmoryth, and are fixed per sign. Nothing on the page is generated by a language model at request time.' },
+    { q: 'Should I read my Sun sign or my rising sign?', a: 'Either. A Sun sign reading is the common convention. A rising sign reading often fits better for timing, because the Ascendant sets the houses. Cosmoryth reads both in the app, where the real chart is available.' },
     { q: 'Do the twelve signs get different skies?', a: 'They get the same sky in different houses. The Moon is in one sign for everyone, but that sign is the first house for one sign and the seventh for another, and the house is what turns a planetary condition into a statement about a department of life.' },
 ];
 
@@ -438,7 +438,7 @@ export function buildSignAt(key, index, site, at = new Date()) {
   const marsHouse = solarHouse(sky.pos.Mars.lon, index);
 
   const path = signPath(key);
-  const title = `${sign.name} Horoscope for Today, Week and Month | Astraea`;
+  const title = `${sign.name} Horoscope for Today, Week and Month | Cosmoryth`;
   const description = `Today's sky for ${sign.name}: the Moon in your ${ordinal(moonHouse)} house, the Sun in your ${ordinal(sunHouse)}, and the week ahead. Astronomy computed; interpretation written per sign.`;
 
   const weekMoonPath = wk.map((d) => `${signOf(d.pos.Moon.lon).name} (${d.weekday.slice(0, 3)})`).join(', ');
@@ -495,7 +495,7 @@ export function buildSignAt(key, index, site, at = new Date()) {
     jsonLd: [faqSchema(faq), articleSchema(site, {
       path, headline: `${sign.name} horoscope`, description, published: '2026-11-29', modified: sky.day,
     })],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Horoscope', path: '/horoscope' }, { label: sign.name }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Horoscope', path: '/horoscope' }, { label: sign.name }],
     body: `
 <p class="eyebrow">${sign.element} | ${sign.modality} | ruled by ${SIGN_RULER[key]}</p>
 <h1><span class="glyph">${sign.glyph}</span> ${sign.name} horoscope</h1>
@@ -578,7 +578,7 @@ function buildEphemeris(site) {
   const d = "Today's geocentric planetary longitudes, speeds and retrograde states, plus a day-by-day table for the rest of the month.";
   return {
     path,
-    title: "Planetary Positions Today and This Month | Astraea",
+    title: "Planetary Positions Today and This Month | Cosmoryth",
     description: d,
     jsonLd: [
       datasetSchema(site, {
@@ -590,7 +590,7 @@ function buildEphemeris(site) {
       }),
       faqSchema(FAQ_EPHEMERIS),
     ],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Ephemeris' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Ephemeris' }],
     body: `
 <p class="eyebrow">Reference</p>
 <h1>Planetary positions today</h1>
@@ -651,7 +651,7 @@ const sunName = (sky) => signOf(sky.pos.Sun.lon).name;
 const moonName = (sky) => signOf(sky.pos.Moon.lon).name;
 
 const FAQ_EPHEMERIS = [
-  { q: 'What is an ephemeris?', a: 'A table of computed planetary positions over time: the longitude of each body for a date and time, which is the raw material for a chart. Astraea computes these values instead of shipping a printed table.' },
+  { q: 'What is an ephemeris?', a: 'A table of computed planetary positions over time: the longitude of each body for a date and time, which is the raw material for a chart. Cosmoryth computes these values instead of shipping a printed table.' },
   { q: 'Are the positions geocentric or heliocentric?', a: 'Geocentric: where each planet appears from Earth, which is what a chart is drawn from. Heliocentric positions put the Earth in the middle and are not used here.' },
   { q: 'Why is my planet in a different sign on another site?', a: 'Usually a different zodiac. Tropical longitudes start at the March equinox; sidereal longitudes subtract the ayanamsa, about 24 degrees now, so a planet late in a tropical sign can appear one sign earlier.' },
   { q: 'What does Rx mean?', a: 'Retrograde: the planet appears to move backwards because of relative orbital speeds. It is a viewing effect, not a reversal, and the app reads it as a change of emphasis rather than a bad omen.' },
@@ -682,7 +682,7 @@ function buildRetrogrades(site) {
 
   return {
     path,
-    title: 'Retrograde Planets Right Now | Astraea',
+    title: 'Retrograde Planets Right Now | Cosmoryth',
     description: d,
     jsonLd: [
       datasetSchema(site, {
@@ -694,7 +694,7 @@ function buildRetrogrades(site) {
       }),
       faqSchema(FAQ_RETRO),
     ],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Ephemeris', path: '/ephemeris' }, { label: 'Retrogrades' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Ephemeris', path: '/ephemeris' }, { label: 'Retrogrades' }],
     body: `
 <p class="eyebrow">Reference</p>
 <h1>Retrograde planets right now</h1>
@@ -786,13 +786,13 @@ function buildForecast(site) {
   const d = 'The sky now: Moon sign and phase, active aspects between the moving planets and what each one presses on.';
   return {
     path: '/forecast',
-    title: 'Current Sky Forecast and Transits | Astraea',
+    title: 'Current Sky Forecast and Transits | Cosmoryth',
     description: d,
     jsonLd: [
       articleSchema(site, { path: '/forecast', headline: 'Current sky forecast', description: d, published: '2026-11-29', modified: sky.day }),
       faqSchema(FAQ_FORECAST),
     ],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Forecast' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Forecast' }],
     body: `
 <p class="eyebrow">The sky now</p>
 <h1>Current sky forecast</h1>
@@ -850,7 +850,7 @@ ${faqBlock(FAQ_FORECAST)}
 
 const FAQ_FORECAST = [
     { q: 'What is a transit in astrology?', a: 'The position of a moving planet measured against a fixed point in a birth chart. When the angle between them matches a major aspect, the transit is called exact. The app scores the closeness and the nature of the aspect rather than calling it good or bad.' },
-    { q: 'What is a void-of-course Moon?', a: "The period between the Moon's last major aspect in a sign and its entry into the next. Traditionally poor for beginnings and fine for finishing. Astraea computes the share of a day that falls inside it and lowers that day's score." },
+    { q: 'What is a void-of-course Moon?', a: "The period between the Moon's last major aspect in a sign and its entry into the next. Traditionally poor for beginnings and fine for finishing. Cosmoryth computes the share of a day that falls inside it and lowers that day's score." },
     { q: 'Is a Favorable day a guarantee?', a: 'No. It is a day where the computed conditions line up, which is a statement about conditions and nothing more. The calendar exists to help you choose a moment, not to promise a result.' },
 ];
 
@@ -862,24 +862,24 @@ function buildNumerology() {
   const d = 'Pythagorean numerology computed from your own name and birth date: life path, expression, soul urge, personality and personal year.';
   return {
     path: '/numerology',
-    title: 'Numerology From Your Name and Birth Date | Astraea',
+    title: 'Numerology From Your Name and Birth Date | Cosmoryth',
     description: d,
     jsonLd: [faqSchema(FAQ_NUM)],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Numerology' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Numerology' }],
     body: `
 <p class="eyebrow">Numbers</p>
 <h1>Numerology from your own name and date</h1>
-<p class="lede">Astraea reduces the letters of your name and the digits of your birth date with the Pythagorean table, keeping master numbers unreduced. The personal day number also feeds each daily score.</p>
+<p class="lede">Cosmoryth reduces the letters of your name and the digits of your birth date with the Pythagorean table, keeping master numbers unreduced. The personal day number also feeds each daily score.</p>
 
 ${keyFacts('What is computed', [
     'Life path: birth day, month and year reduced together, with 11, 22 and 33 kept whole.',
     'Expression: every letter of the name. Soul urge: the vowels. Personality: the consonants.',
     'Personal year, month and day: birth day and month with the current date, which is why the number changes.',
-    'Numerology is separate from astrology. Astraea shows both and never mixes their arithmetic.',
+    'Numerology is separate from astrology. Cosmoryth shows both and never mixes their arithmetic.',
   ])}
 
 <h2>What is a life path number?</h2>
-${answer('The life path number is the single digit produced by reducing the digits of your full birth date, keeping 11, 22 and 33 whole if they appear. It is the number most numerology readings start from. Astraea calculates it in the browser and never sends the date anywhere.')}
+${answer('The life path number is the single digit produced by reducing the digits of your full birth date, keeping 11, 22 and 33 whole if they appear. It is the number most numerology readings start from. Cosmoryth calculates it in the browser and never sends the date anywhere.')}
 <p><a href="/numerology/life-path-number">The life path calculator</a> takes a date and shows the arithmetic as well as the reading, so you can check the reduction yourself.</p>
 
 <h2>The numbers and what they are read as</h2>
@@ -911,7 +911,7 @@ ${faqBlock(FAQ_NUM, 'Numerology questions')}
 
 const FAQ_NUM = [
   { q: 'How is a life path number calculated?', a: 'Add the digits of the birth month, day and year, then reduce the total to one digit, keeping 11, 22 and 33 whole. For 15 June 1990 the digits sum to 31, then 4, so the life path is 4.' },
-  { q: 'Is numerology part of astrology?', a: 'No. They are separate traditions that both use a birth date. Astrology works from planetary longitudes; numerology works from digit reduction. Astraea keeps the calculations separate and shows them side by side.' },
+  { q: 'Is numerology part of astrology?', a: 'No. They are separate traditions that both use a birth date. Astrology works from planetary longitudes; numerology works from digit reduction. Cosmoryth keeps the calculations separate and shows them side by side.' },
   { q: 'Which name should I use for the expression number?', a: 'The full name as it appears on a birth certificate is the usual convention. A name you use daily gives a different number, and neither is more correct; the app uses whatever name is in the birth form.' },
 ];
 
@@ -944,10 +944,10 @@ function buildLifePath(url, site) {
   const d = 'Enter a birth date to get the life path number, the arithmetic behind it and the reading for that number. No sign-up, nothing stored.';
   return {
     path: '/numerology/life-path-number',
-    title: 'Life Path Number Calculator | Astraea',
+    title: 'Life Path Number Calculator | Cosmoryth',
     description: d,
     jsonLd: [faqSchema(FAQ_LIFE), appSchema(site)],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Numerology', path: '/numerology' }, { label: 'Life path number' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Numerology', path: '/numerology' }, { label: 'Life path number' }],
     body: `
 <p class="eyebrow">Calculator</p>
 <h1>Life path number calculator</h1>
@@ -990,7 +990,7 @@ ${faqBlock(FAQ_LIFE, 'Life path questions')}
 const FAQ_LIFE = [
   { q: 'What is my life path number?', a: 'Add the digits of your birth month, day and year as one run, then reduce the total to a single digit, keeping 11, 22 and 33 whole. Enter the date above and the page shows both the sum and the result.' },
   { q: 'Can a life path number be 11, 22 or 33?', a: 'Yes. Those totals are kept unreduced because the readings differ from 2, 4 and 6. A total of 11 stays 11; a total of 29 reduces to 11 as well, because 2 + 9 is 11.' },
-  { q: 'Is a life path number a prediction?', a: 'No. It is a description produced by a fixed arithmetic rule, and the reading attached to it is an interpretation. Astraea presents it as a reflection tool and never as a forecast.' },
+  { q: 'Is a life path number a prediction?', a: 'No. It is a description produced by a fixed arithmetic rule, and the reading attached to it is an interpretation. Cosmoryth presents it as a reflection tool and never as a forecast.' },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -1002,10 +1002,10 @@ function buildDigest() {
   const d = 'One email a day with your chart against the sky: the day colour, the deciding reason and the Moon. Double opt-in, one-click unsubscribe.';
   return {
     path: '/daily-digest',
-    title: 'Daily Astrology Email Digest | Astraea',
+    title: 'Daily Astrology Email Digest | Cosmoryth',
     description: d,
     jsonLd: [faqSchema(FAQ_DIGEST)],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Daily digest' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Daily digest' }],
     body: `
 <p class="eyebrow">Email</p>
 <h1>One email a day, from your own chart</h1>
@@ -1055,17 +1055,17 @@ const UPDATED_LABEL = REVIEWED_LABEL;
 const REVIEWED_NOTE = `Reviewed ${UPDATED_LABEL} at commit ${CONTENT_STAMP.commit}.`;
 
 function buildAbout() {
-  const d = 'Who builds Astraea, what the app does and does not claim, and how it is paid for.';
+  const d = 'Who builds Cosmoryth, what the app does and does not claim, and how it is paid for.';
   return {
-    path: '/about', title: 'About Astraea', description: d,
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'About' }],
+    path: '/about', title: 'About Cosmoryth', description: d,
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'About' }],
     body: `
 <p class="eyebrow">About</p>
-<h1>About Astraea</h1>
-<p class="lede">Astraea is a browser-based astrology app built by one developer: natal charts, day scores and an optional daily email.</p>
+<h1>About Cosmoryth</h1>
+<p class="lede">Cosmoryth is a browser-based astrology app built by one developer: natal charts, day scores and an optional daily email.</p>
 
 <h2>Who builds it</h2>
-<p>Astraea is designed, written and maintained by Abdulroqeeb, who publishes the source at <a href="https://github.com/Abdulroqeeb19/astraea" rel="noopener">github.com/Abdulroqeeb19/astraea</a>. No astrology credential is claimed for the written readings, and none is implied. The astronomical calculations rest on an open ephemeris library and a published accuracy test rather than on personal authority.</p>
+<p>Cosmoryth is designed, written and maintained by Abdulroqeeb, who publishes the source at <a href="https://github.com/Abdulroqeeb19/astraea" rel="noopener">github.com/Abdulroqeeb19/astraea</a>. No astrology credential is claimed for the written readings, and none is implied. The astronomical calculations rest on an open ephemeris library and a published accuracy test rather than on personal authority.</p>
 
 <h2>What it does</h2>
 <ul>
@@ -1099,10 +1099,10 @@ function buildAbout() {
 function buildMethodology(site) {
   const d = 'Tropical zodiac, apparent geocentric longitudes, Placidus houses with a Porphyry fallback, and the measured disagreement with the Swiss Ephemeris.';
   return {
-    path: '/methodology', title: 'Methodology and Accuracy | Astraea', description: d,
+    path: '/methodology', title: 'Methodology and Accuracy | Cosmoryth', description: d,
     ogType: 'article',
     jsonLd: [articleSchema(site, { path: '/methodology', headline: 'Methodology and accuracy', description: d, published: '2026-11-29', modified: UPDATED })],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Methodology' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Methodology' }],
     body: `
 <p class="eyebrow">Method</p>
 <h1>Methodology and accuracy</h1>
@@ -1118,7 +1118,7 @@ ${keyFacts('In short', [
 ${answer('Each body is evaluated with astronomy-engine, an open-source implementation of the standard planetary theories, and returned as an apparent geocentric ecliptic longitude. Apparent means light-time and aberration are included, so the value matches where the planet appears, not where it was.')}
 
 <h2>The zodiac</h2>
-<p>The tropical zodiac divides the ecliptic into twelve equal thirty-degree signs measured from the vernal equinox. Because the equinox precesses, the signs have drifted about 24 degrees from the constellations of the same name. Astraea uses the tropical convention, as most Western astrology does, and says so. A sidereal chart subtracts an ayanamsa and can put a planet in the previous sign.</p>
+<p>The tropical zodiac divides the ecliptic into twelve equal thirty-degree signs measured from the vernal equinox. Because the equinox precesses, the signs have drifted about 24 degrees from the constellations of the same name. Cosmoryth uses the tropical convention, as most Western astrology does, and says so. A sidereal chart subtracts an ayanamsa and can put a planet in the previous sign.</p>
 
 <h2>Houses</h2>
 <p>Placidus divides the time it takes a degree to rise, so it needs an exact birth time and latitude, and it has no solution above the polar circle. Rather than return a wrong chart, the app falls back to Porphyry and labels it. Whole sign is offered as an alternative. Electional search uses whole-sign houses from the Ascendant of the event chart.</p>
@@ -1171,9 +1171,9 @@ ${answer('Each body is evaluated with astronomy-engine, an open-source implement
 function buildEditorial() {
   const d = 'How the written readings are produced, what is computed rather than written, and the rules that keep the copy honest.';
   return {
-    path: '/editorial-policy', title: 'Editorial Policy | Astraea', description: d,
+    path: '/editorial-policy', title: 'Editorial Policy | Cosmoryth', description: d,
     ogType: 'article',
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Editorial policy' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Editorial policy' }],
     body: `
 <p class="eyebrow">Policy</p>
 <h1>Editorial policy</h1>
@@ -1211,8 +1211,8 @@ function buildEditorial() {
 function buildPrivacy() {
   const d = 'Where a birth chart is calculated and stored, what the digest keeps, and what leaves your browser.';
   return {
-    path: '/privacy', title: 'Privacy and Birth Data | Astraea', description: d,
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Privacy' }],
+    path: '/privacy', title: 'Privacy and Birth Data | Cosmoryth', description: d,
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Privacy' }],
     body: `
 <p class="eyebrow">Privacy</p>
 <h1>Privacy and your birth data</h1>
@@ -1250,14 +1250,14 @@ ${keyFacts('The short version', [
 }
 
 function buildTerms() {
-  const d = 'The terms for using Astraea, including the entertainment disclaimer and the one-time unlock policy.';
+  const d = 'The terms for using Cosmoryth, including the entertainment disclaimer and the one-time unlock policy.';
   return {
-    path: '/terms', title: 'Terms of Use | Astraea', description: d,
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Terms' }],
+    path: '/terms', title: 'Terms of Use | Cosmoryth', description: d,
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Terms' }],
     body: `
 <p class="eyebrow">Terms</p>
 <h1>Terms of use</h1>
-<p class="lede">Short, and written to be read. Using Astraea means accepting these terms.</p>
+<p class="lede">Short, and written to be read. Using Cosmoryth means accepting these terms.</p>
 
 <h2>Entertainment and reflection</h2>
 <p>Astrology here is for entertainment and reflection. Nothing is a prediction, a diagnosis or professional advice. A day score summarises computed conditions, not what will happen. Decisions about health, money, law or safety belong with a qualified professional and with you.</p>
@@ -1283,14 +1283,14 @@ function buildTerms() {
 }
 
 function buildContact() {
-  const d = 'How to reach the person who maintains Astraea, and where to report a wrong calculation.';
+  const d = 'How to reach the person who maintains Cosmoryth, and where to report a wrong calculation.';
   return {
-    path: '/contact', title: 'Contact | Astraea', description: d,
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Contact' }],
+    path: '/contact', title: 'Contact | Cosmoryth', description: d,
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Contact' }],
     body: `
 <p class="eyebrow">Contact</p>
 <h1>Contact</h1>
-<p class="lede">Astraea is maintained by one person. The fastest route for anything technical is the public repository.</p>
+<p class="lede">Cosmoryth is maintained by one person. The fastest route for anything technical is the public repository.</p>
 
 <h2>Report a bug or a wrong calculation</h2>
 <p>Open an issue at <a href="https://github.com/Abdulroqeeb19/astraea/issues" rel="noopener">github.com/Abdulroqeeb19/astraea/issues</a>. Include the birth date, time, place and house system, the value you expected and where it came from, which is enough to reproduce the chart.</p>
@@ -1318,10 +1318,10 @@ function buildCorrections(site) {
   </tr>`).join('');
   return {
     path: '/corrections',
-    title: 'Corrections and Changelog | Astraea',
+    title: 'Corrections and Changelog | Cosmoryth',
     description: d,
     jsonLd: [articleSchema(site, { path: '/corrections', headline: 'Corrections and changelog', description: d, published: '2026-11-30', modified: UPDATED })],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Corrections' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Corrections' }],
     body: `
 <p class="eyebrow">Trust</p>
 <h1>Corrections and changelog</h1>
@@ -1358,10 +1358,10 @@ function buildRiskCalendar() {
   const d = 'A month of days and hours ranked for investment, lottery, casino and sports bets, computed from the event chart at your place.';
   return {
     path: '/risk-calendar',
-    title: 'Risk Calendar for Investment and Betting | Astraea',
+    title: 'Risk Calendar for Investment and Betting | Cosmoryth',
     description: d,
     jsonLd: [faqSchema(FAQ_RISK)],
-    trail: [{ label: 'Astraea', path: '/astrology' }, { label: 'Risk calendar' }],
+    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Risk calendar' }],
     body: `
 <p class="eyebrow">Risk calendar</p>
 <h1>Days and hours for money at risk</h1>
@@ -1393,7 +1393,7 @@ ${keyFacts('How the month is built', [
 <h2>What it costs</h2>
 <p>One-time unlock per chart, separate from Best dates. The calendar, sky events and playbook in the app stay free.</p>
 
-<div class="cta"><a class="btn" href="/">Open Astraea</a><a class="btn ghost" href="/methodology">Read the method</a></div>
+<div class="cta"><a class="btn" href="/">Open Cosmoryth</a><a class="btn ghost" href="/methodology">Read the method</a></div>
 
 ${faqBlock(FAQ_RISK, 'Risk calendar questions')}
 `,

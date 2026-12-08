@@ -17,7 +17,7 @@ import { cleanEmail } from '../src/lib/subscriber.js';
 import { rateLimit } from './security.js';
 import { siteOrigin } from './seo/config.js';
 
-const COOKIE = 'astraea_session';
+const COOKIE = 'cosmoryth_session';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const CODE_TTL_MS = 10 * 60 * 1000;
 const CODE_MAX_ATTEMPTS = 5;
@@ -363,10 +363,10 @@ a{color:var(--gold2)}
 function page({ title, heading, lede = '', notice = '', error = '', body = '', status = 200, cookie = '' }) {
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>${esc(title)} | Astraea</title><meta name="robots" content="noindex" />
+<title>${esc(title)} | Cosmoryth</title><meta name="robots" content="noindex" />
 <style>${STYLE}</style></head>
 <body><main class="wrap">
-<a class="brand" href="/">Astraea</a>
+<a class="brand" href="/">Cosmoryth</a>
 <div class="card">
 <h1>${esc(heading)}</h1>
 ${lede ? `<p class="lede">${esc(lede)}</p>` : ''}
@@ -374,7 +374,7 @@ ${error ? `<p class="note err" role="alert">${esc(error)}</p>` : ''}
 ${notice ? `<p class="note" role="status">${esc(notice)}</p>` : ''}
 ${body}
 </div>
-<p class="fine">Astraea keeps your birth chart in this browser. An account is only needed for paid features and emails.</p>
+<p class="fine">Cosmoryth keeps your birth chart in this browser. An account is only needed for paid features and emails.</p>
 </main></body></html>`, {
     status,
     headers: {
@@ -601,7 +601,7 @@ function passwordPage({ hasPassword = false, notice = '', error = '', status = 2
 </form>
 <p class="fine">${changes
     ? 'Forgot this password? <a href="/auth/reset">Reset it with an emailed code</a>.'
-    : '<a href="/">Back to Astraea</a>'}</p>`,
+    : '<a href="/">Back to Cosmoryth</a>'}</p>`,
   });
 }
 
@@ -631,9 +631,9 @@ function mailFor(code, kind = 'signin') {
     ? 'confirmation'
     : kind === 'reset' ? 'password reset' : 'sign-in';
   return {
-    subject: `Your Astraea ${what} code: ${code}`,
-    text: `Your Astraea ${what} code is ${code}.\n\nIt expires in ten minutes. If you did not ask for it, ignore this message.\n`,
-    html: `<p>Your Astraea ${what} code is</p>
+    subject: `Your Cosmoryth ${what} code: ${code}`,
+    text: `Your Cosmoryth ${what} code is ${code}.\n\nIt expires in ten minutes. If you did not ask for it, ignore this message.\n`,
+    html: `<p>Your Cosmoryth ${what} code is</p>
 <p style="font:600 32px/1.2 ui-monospace,monospace;letter-spacing:.18em">${code}</p>
 <p>It expires in ten minutes. If you did not ask for it, ignore this message.</p>`,
   };
@@ -646,7 +646,7 @@ async function mailCode(env, email, kind) {
     await sendMail(env, {
       to: email,
       ...mailFor(code, kind),
-      idempotencyKey: `astraea-code-${await sha256Hex(`${email}:${code}`)}`,
+      idempotencyKey: `cosmoryth-code-${await sha256Hex(`${email}:${code}`)}`,
     });
     return true;
   } catch (err) {
@@ -929,7 +929,7 @@ export async function handleAuth(request, env, url) {
         return resetPage({
           email,
           returnTo: back,
-          error: 'There is no Astraea account with that email address.',
+          error: 'There is no Cosmoryth account with that email address.',
           status: 404,
         });
       }

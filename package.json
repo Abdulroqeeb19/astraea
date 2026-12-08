@@ -1,5 +1,5 @@
 {
-  "name": "astraea",
+  "name": "cosmoryth",
   "version": "1.0.0",
   "description": "Browser-based astrology app with natal charts, current-sky forecast and an optional daily email digest.",
   "main": "index.js",
