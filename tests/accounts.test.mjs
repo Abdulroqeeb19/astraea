@@ -12,6 +12,7 @@ import {
   handleAuth, getUser, hashPassword, verifyPassword, sameOrigin,
   issueSignInCode, verifySignInCode,
 } from '../worker/accounts.js';
+import { handleApi } from '../worker/api.js';
 
 /** A D1-shaped adapter over Node's in-memory SQLite. */
 function d1() {
@@ -155,6 +156,30 @@ test('a code creates an account for a new email and the route signs it in', asyn
     email: 'new@example.com', password: 'anything',
   }), e, new URL('https://astraea.test/auth/signin'));
   assert.equal(wrong.status, 401);
+});
+
+test('deleting the account removes the sign-in row and every session', async () => {
+  const e = env();
+  const signup = await handleAuth(post('/auth/signup', {
+    email: 'del@example.com', password: 'longenough', confirm: 'longenough',
+  }), e, new URL('https://astraea.test/auth/signup'));
+  const cookie = cookieOf(signup);
+  const user = await getUser(get('/', cookie), e);
+
+  const res = await handleApi(
+    new Request('https://astraea.test/api/me/delete', {
+      method: 'POST', headers: { origin: 'https://astraea.test', cookie },
+    }),
+    e,
+    new URL('https://astraea.test/api/me/delete'),
+    { user: async () => user, sameOrigin: () => true },
+  );
+  assert.equal(res.status, 200);
+  assert.match(String(res.headers.get('set-cookie')), /^astraea_session=;/);
+
+  assert.equal(await getUser(get('/', cookie), e), null);
+  assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM accounts').get().n, 0);
+  assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM auth_sessions').get().n, 0);
 });
 
 test('the account pages never mention Freebuff and old links go to the new page', async () => {

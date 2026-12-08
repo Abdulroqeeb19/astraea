@@ -190,6 +190,22 @@ export async function getUser(request, env) {
   };
 }
 
+/** The cookie header that clears the session on this deployment. */
+export function clearSessionCookie(env) {
+  return cookieHeader(env, '', 0);
+}
+
+/** Remove an account and everything that could sign in to it. */
+export async function deleteAccount(env, user) {
+  if (!authConfigured(env) || !user?.sub) return;
+  await ensure(env.DB);
+  await env.DB.prepare('DELETE FROM auth_sessions WHERE user_sub = ?').bind(user.sub).run();
+  await env.DB.prepare('DELETE FROM accounts WHERE id = ?').bind(user.sub).run();
+  if (user.email) {
+    await env.DB.prepare('DELETE FROM auth_codes WHERE email = ?').bind(user.email).run();
+  }
+}
+
 async function endSession(request, env) {
   if (!authConfigured(env)) return;
   const raw = readCookie(request, COOKIE);

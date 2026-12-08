@@ -18,6 +18,7 @@ import { sendMail } from './mail.js';
 import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
 import { validChartKey } from '../src/lib/chart-key.js';
 import { isOwner, openEntitlements } from './entitlements.js';
+import { clearSessionCookie, deleteAccount } from './accounts.js';
 import { backupDump, validBackupToken } from './backup.js';
 import { checkKey, initializePayment, verifyPayment, refundPayment, validWebhook } from './paystack.js';
 import { bankDetails, cleanNote, cleanPayerName, cleanTransferRef, openTransfers } from './transfers.js';
@@ -395,8 +396,11 @@ async function deleteMe(request, env, ctx) {
   const row = await store.byEmail(user.email);
   if (row) await store.remove(row.id);
   await (await openEntitlements(env.DB)).revokeAll(user.sub);
+  /* The account itself is this deployment's data too: remove the sign-in row,
+     every session and any unused code, and expire the cookie in this answer. */
+  await deleteAccount(env, user);
   if (isOwner(env, user)) await recordOwnerAction(env, ctx, request, 'me.delete', user.sub);
-  return json({ ok: true, deleted: true });
+  return json({ ok: true, deleted: true }, 200, { 'Set-Cookie': clearSessionCookie(env) });
 }
 
 async function entitlementState(request, env, ctx) {
