@@ -186,7 +186,6 @@ export function paywall(feature, key) {
         <ul class="paywall-list">
           <li>${esc(f.takes)}</li>
           <li>Unlocked on your Astraea account, on any device.</li>
-          <li>No subscription and no renewal.</li>
         </ul>
         ${action}
         ${s?.signedIn ? bankPaySection({ feature, priceLabel: label, bank: s.bank, claim }) : ''}

@@ -414,7 +414,6 @@ function signInPage({ returnTo, notice, error, status = 200 }) {
   return page({
     title: 'Sign in',
     heading: 'Sign in',
-    lede: 'Use the email and password you signed up with, or have a one-time code sent to your email.',
     notice,
     error,
     status,
@@ -433,12 +432,12 @@ function signInPage({ returnTo, notice, error, status = 200 }) {
   We will email you a six-digit code. No password needed.
   <form method="post" action="/auth/otp">
     ${rt}
-    <label for="otp-email">Email</label>
+    <label for="otp-email">Email for the code</label>
     <input id="otp-email" name="email" type="email" autocomplete="email" required maxlength="254" />
     <button type="submit">Email me a code</button>
   </form>
-  <p class="fine">New here? <a href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Create an account</a></p>
-</div>`,
+</div>
+<p class="fine">New here? <a href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Create an account</a></p>`,
   });
 }
 
@@ -447,7 +446,7 @@ function signUpPage({ returnTo, email = '', name = '', error, status = 200 }) {
   return page({
     title: 'Create an account',
     heading: 'Create an account',
-    lede: 'We email a six-digit code to prove the address is yours. You choose your password after you enter it.',
+    lede: 'First a six-digit code proves the address is yours, then you choose a password.',
     error,
     status,
     body: `
@@ -489,10 +488,10 @@ function signUpCodePage({ email, name = '', returnTo, notice = '', error = '', s
 </form>
 <div class="alt">
   <b>Nothing arrived?</b>
-  Check spam, then ask for a new code.
+  Check spam, then send another.
   <form method="post" action="/auth/signup">
     ${carry}
-    <button type="submit">Send a new code</button>
+    <button type="submit">Send another code</button>
   </form>
 </div>`,
   });
@@ -516,11 +515,11 @@ function codePage({ email, returnTo, notice, error, status = 200 }) {
 </form>
 <div class="alt">
   <b>Nothing arrived?</b>
-  Check spam, then ask for a new code.
+  Check spam, then send another.
   <form method="post" action="/auth/otp">
     ${hidden('email', email)}
     ${hidden('returnTo', returnTo)}
-    <button type="submit">Send a new code</button>
+    <button type="submit">Send another code</button>
   </form>
 </div>`,
   });
@@ -530,7 +529,7 @@ function resetPage({ email = '', returnTo = '/', notice = '', error = '', status
   return page({
     title: 'Reset your password',
     heading: 'Reset your password',
-    lede: 'We email a six-digit code to the address on your account, then you choose a new password.',
+    lede: 'We send a code to your account address; enter it to choose a new password.',
     notice,
     error,
     status,
@@ -567,11 +566,11 @@ function resetCodePage({ email, returnTo, notice = '', error = '', status = 200 
 </form>
 <div class="alt">
   <b>Nothing arrived?</b>
-  Check spam, then ask for a new code.
+  Check spam, then send another.
   <form method="post" action="/auth/reset">
     ${hidden('email', email)}
     ${hidden('returnTo', returnTo)}
-    <button type="submit">Send a new code</button>
+    <button type="submit">Send another code</button>
   </form>
 </div>`,
   });
@@ -584,8 +583,8 @@ function passwordPage({ hasPassword = false, notice = '', error = '', status = 2
     title: changes ? 'Change your password' : 'Set a password',
     heading: changes ? 'Change your password' : 'Set a password',
     lede: changes
-      ? 'Enter the password you use now, then the one you want next. Every other device is signed out.'
-      : 'Your email is confirmed. Set a password to sign in without waiting for a code.',
+      ? 'Enter your current password, then the new one. Every other device is signed out.'
+      : 'Set a password to sign in without waiting for a code.',
     notice,
     error,
     status,
@@ -711,7 +710,7 @@ export async function handleAuth(request, env, url) {
       if (!ok || !row.email_verified_at) {
         return signInPage({
           returnTo: back,
-          error: 'Email or password is incorrect. If you signed up with a code, use "Email me a code".',
+          error: 'Email or password is incorrect. If you have no password yet, request a code below.',
           status: 401,
         });
       }
@@ -740,10 +739,10 @@ export async function handleAuth(request, env, url) {
         return again('Too many attempts. Try again in a few minutes.', 429);
       }
       if (await overLimit(env, `auth|signup|${email}`, EMAIL_CODE_LIMIT)) {
-        return again('A code was just sent. Wait a few minutes before asking again.', 429);
+        return again('Too many codes requested for this address. Try again in a few minutes.', 429);
       }
       if (await byEmail(env, email)) {
-        return again('That email already has an account. Sign in instead, or use a one-time code.', 409);
+        return again('An account with that email already exists. Sign in instead.', 409);
       }
       if (!env.RESEND_API_KEY) {
         return again('Email sending is not configured on this deployment, so a new account cannot be confirmed.', 503);
@@ -754,7 +753,7 @@ export async function handleAuth(request, env, url) {
       if (!await mailCode(env, email, 'signup')) {
         return again('The code could not be emailed. Try again in a moment.', 502);
       }
-      return signUpCodePage({ email, name, returnTo: back, notice: 'Code sent. Enter it below and choose a password.' });
+      return signUpCodePage({ email, name, returnTo: back });
     }
 
     if (path === '/auth/signup/verify') {
@@ -814,13 +813,13 @@ export async function handleAuth(request, env, url) {
         return signInPage({ returnTo: back, error: 'Too many codes requested. Try again in a few minutes.', status: 429 });
       }
       if (await overLimit(env, `auth|otp|${email}`, EMAIL_CODE_LIMIT)) {
-        return signInPage({ returnTo: back, error: 'A code was just sent. Wait a few minutes before asking again.', status: 429 });
+        return signInPage({ returnTo: back, error: 'Too many codes requested for this address. Try again in a few minutes.', status: 429 });
       }
 
       if (!await mailCode(env, email, 'signin')) {
         return signInPage({ returnTo: back, error: 'The code could not be emailed. Try again in a moment.', status: 502 });
       }
-      return codePage({ email, returnTo: back, notice: 'Code sent. Enter it below.' });
+      return codePage({ email, returnTo: back });
     }
 
     if (path === '/auth/otp/verify') {
@@ -902,7 +901,7 @@ export async function handleAuth(request, env, url) {
       const session = await newSession(env, user.sub, url);
       return passwordPage({
         hasPassword: true,
-        notice: hasPassword ? 'Your password is changed.' : 'Your password is set. You can sign in with it next time.',
+        notice: hasPassword ? 'Your password is changed.' : 'Your password is set.',
         cookie: session.cookie,
       });
     }
@@ -924,7 +923,7 @@ export async function handleAuth(request, env, url) {
         return resetPage({ email, returnTo: back, error: 'Too many codes requested. Try again in a few minutes.', status: 429 });
       }
       if (await overLimit(env, `auth|reset|${email}`, EMAIL_CODE_LIMIT)) {
-        return resetPage({ email, returnTo: back, error: 'A code was just sent. Wait a few minutes before asking again.', status: 429 });
+        return resetPage({ email, returnTo: back, error: 'Too many codes requested for this address. Try again in a few minutes.', status: 429 });
       }
       if (!await byEmail(env, email)) {
         return resetPage({
@@ -940,7 +939,7 @@ export async function handleAuth(request, env, url) {
       if (!await mailCode(env, email, 'reset')) {
         return resetPage({ email, returnTo: back, error: 'The code could not be emailed. Try again in a moment.', status: 502 });
       }
-      return resetCodePage({ email, returnTo: back, notice: 'Code sent. Enter it below with a new password.' });
+      return resetCodePage({ email, returnTo: back });
     }
 
     if (path === '/auth/reset/verify') {

@@ -18,8 +18,6 @@ const day = (iso) => {
 /** The transfer option under the Paystack button, when the deployment has an account. */
 export function bankPaySection({ feature, priceLabel, bank, claim }) {
   if (!bank) return '';
-  const f = FEATURES[feature];
-
   const waiting = claim
     ? `<div class="bank-waiting">
         <p class="small">You reported a transfer for this chart on ${esc(day(claim.createdAt) || 'a recent day')}.</p>
@@ -50,7 +48,7 @@ export function bankPaySection({ feature, priceLabel, bank, claim }) {
     <details class="bank-pay" data-bank-feature="${esc(feature)}">
       <summary>Pay by direct bank transfer</summary>
       <div class="bank-body">
-        <p class="small muted">Send ${esc(priceLabel)} to this account, then record the transfer here. ${f ? esc(f.takes) : ''}</p>
+        <p class="small muted">Send the amount below to this account, then record the transfer here.</p>
         <dl class="bank-dl">
           <div><dt>Bank</dt><dd>${esc(bank.bank)}</dd></div>
           <div><dt>Account name</dt><dd>${esc(bank.name)}</dd></div>
