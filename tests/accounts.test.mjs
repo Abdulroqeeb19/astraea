@@ -39,6 +39,7 @@ const env = () => ({
   AUTH_SECRET: 'test-secret-that-is-longer-than-thirty-two-bytes',
   APP_ORIGIN: 'https://astraea.test',
   RESEND_API_KEY: 're_test',
+  MAIL_FROM: 'Astraea <daily@test>',
 });
 
 const post = (path, fields, { cookie = '', origin = 'https://astraea.test' } = {}) => new Request(

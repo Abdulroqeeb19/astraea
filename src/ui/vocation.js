@@ -150,7 +150,7 @@ function financialBody(d) {
       <div class="voc-gauge-n">${avg}</div>
       <div class="voc-gauge-l">money houses, averaged</div>
       ${bar(avg, band)}
-      <p class="tiny muted">Four houses, each scored from its cusp, its ruler\'s condition, natal occupants and live transits. A reading aid, not a forecast.</p>
+      <p class="tiny muted">Four houses, each scored from its cusp, its ruler\'s condition, natal occupants and live transits.</p>
     </div>
   </div>
 
@@ -405,10 +405,9 @@ function businessBody(d, state) {
 
   <section class="voc-block">
     <div class="card voc-cta-card">
-      <div>
-        <div class="card-title">Test a specific moment</div>
-        <p class="muted small" style="margin-top:6px">The finder builds the chart of every 20-minute slot, at any place, for any of the twenty matters.</p>
-      </div>
+              <div>
+          <div class="card-title">Test a specific moment</div>
+        </div>
       <button class="btn primary" data-voc-election="company-launch">Open the Best-dates finder</button>
     </div>
   </section>`;

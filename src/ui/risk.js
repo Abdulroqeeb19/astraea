@@ -384,7 +384,7 @@ export function riskView(state) {
     <div class="el-actions">
       ${ownsBestDates
         ? `<button class="btn ghost sm" type="button" data-voc-election="${act.key}:${selected.iso}">Open ${selected.day} ${MONTHS_SHORT[r.m]} in Best dates</button>`
-        : '<span class="tiny muted">Best dates is a separate unlock. This calendar stands on its own: pick a day, read its hours, and keep the search to the hours shown here.</span>'}
+        : '<span class="tiny muted">Best dates is a separate unlock. This calendar stands on its own.</span>'}
     </div>
   </div>
 

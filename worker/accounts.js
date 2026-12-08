@@ -12,7 +12,7 @@
  * data and login name, never the identity a purchase is keyed on.
  */
 import { migrate } from './migrate.js';
-import { sendMail } from './mail.js';
+import { sendMail, mailConfigured } from './mail.js';
 import { cleanEmail } from '../src/lib/subscriber.js';
 import { rateLimit } from './security.js';
 import { siteOrigin } from './seo/config.js';
@@ -744,7 +744,7 @@ export async function handleAuth(request, env, url) {
       if (await byEmail(env, email)) {
         return again('An account with that email already exists. Sign in instead.', 409);
       }
-      if (!env.RESEND_API_KEY) {
+      if (!mailConfigured(env)) {
         return again('Email sending is not configured on this deployment, so a new account cannot be confirmed.', 503);
       }
 
@@ -806,7 +806,7 @@ export async function handleAuth(request, env, url) {
       const email = cleanEmail(form.get('email'));
       const back = safeReturn(form.get('returnTo'));
       if (!email) return signInPage({ returnTo: back, error: 'Enter a valid email address.', status: 400 });
-      if (!env.RESEND_API_KEY) {
+      if (!mailConfigured(env)) {
         return signInPage({ returnTo: back, error: 'Email sending is not configured on this deployment.', status: 503 });
       }
       if (await overLimit(env, `auth|otp|${caller(request)}`, OTP_LIMIT)) {
@@ -933,7 +933,7 @@ export async function handleAuth(request, env, url) {
           status: 404,
         });
       }
-      if (!env.RESEND_API_KEY) {
+      if (!mailConfigured(env)) {
         return resetPage({ email, returnTo: back, error: 'Email sending is not configured on this deployment.', status: 503 });
       }
       if (!await mailCode(env, email, 'reset')) {

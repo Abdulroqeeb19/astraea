@@ -23,9 +23,24 @@ function isRetryable(status) {
   return status === 429 || status >= 500;
 }
 
+const PLACEHOLDER_FROM = /@(?:astraea\.example|example\.(?:com|org|net))>?\s*$/i;
+
+/** The configured sender, or '' when it is missing or still an example. */
+export function mailFrom(env) {
+  const from = String(env?.MAIL_FROM || '').trim();
+  return from && !PLACEHOLDER_FROM.test(from) ? from : '';
+}
+
+/** True only when a real key and a real sender are both configured. */
+export function mailConfigured(env) {
+  return !!env?.RESEND_API_KEY && !!mailFrom(env);
+}
+
 export async function sendMail(env, { to, subject, html, text, headers = {}, idempotencyKey } = {}) {
   const key = env.RESEND_API_KEY;
   if (!key) throw new Error('RESEND_API_KEY is not set on this deployment');
+  const from = mailFrom(env);
+  if (!from) throw new Error('MAIL_FROM is not set to a Resend-verified sender');
 
   const timeoutMs = Number(env.MAIL_TIMEOUT_MS) > 0 ? Number(env.MAIL_TIMEOUT_MS) : DEFAULT_TIMEOUT_MS;
   const idem = idempotencyKey || `astraea-${crypto.randomUUID()}`;
@@ -44,7 +59,7 @@ export async function sendMail(env, { to, subject, html, text, headers = {}, ide
           ...headers,
         },
         body: JSON.stringify({
-          from: env.MAIL_FROM || 'Astraea <daily@astraea.example>',
+          from,
           to: [to],
           subject,
           html,

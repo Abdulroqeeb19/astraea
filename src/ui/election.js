@@ -152,7 +152,6 @@ export function electionView(state) {
   <form class="card el-form" id="el-form" novalidate>
     ${e.fromCalendar ? `<div class="notice el-from-calendar">
       Carried over from the Calendar: <b>${esc(fmtDate(isoToDate(e.fromCalendar) || new Date()))}</b>.
-      Every 20-minute slot is judged on the chart of that moment.
       <button type="button" class="linkish" data-view="calendar">Back to the calendar</button>
     </div>` : ''}
     <div class="el-form-grid">

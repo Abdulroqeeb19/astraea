@@ -232,7 +232,7 @@ export function journalView(profile, entries) {
           <div class="hero-label">${headline}</div>
           <p class="small muted" style="margin-top:6px;max-width:58ch">${thin
             ? `Keep marking. Under seven days this is anecdote, not evidence - the point is to find out slowly, not to win an argument today.`
-            : `Read the breakdown by colour below. A high overall rate can still hide one colour being consistently wrong.`}</p>
+            : `A high overall rate can still hide one colour being consistently wrong.`}</p>
         </div>
       </div>
       <div class="journal-bars">${rows}</div>

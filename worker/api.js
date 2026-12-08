@@ -14,7 +14,7 @@ import {
 } from './templates.js';
 import { computeDigest, decidingReason, runDigest } from './digest.js';
 import { openStore } from './store.js';
-import { sendMail } from './mail.js';
+import { sendMail, mailConfigured } from './mail.js';
 import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
 import { validChartKey } from '../src/lib/chart-key.js';
 import { isOwner, openEntitlements } from './entitlements.js';
@@ -156,7 +156,7 @@ async function subscribe(request, env, url, ctx = {}) {
   const ip = request.headers.get('cf-connecting-ip') || 'unknown';
   if (rateLimited(ip)) return json({ ok: false, error: 'Too many attempts - try again in an hour.' }, 429);
   if (!env.DB) return json({ ok: false, error: 'The subscriber database is not attached to this deployment.' }, 503);
-  if (!env.RESEND_API_KEY) {
+  if (!mailConfigured(env)) {
     return json({ ok: false, error: 'Email sending is not configured yet, so no confirmation can be sent.' }, 503);
   }
   if (ctx.sameOrigin && !ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
@@ -1141,7 +1141,7 @@ async function ownsFeature(request, env, ctx, url) {
 function healthReport(env) {
   return {
     db: env.DB ? 'd1' : 'missing',
-    mail: env.RESEND_API_KEY ? 'resend' : 'unconfigured',
+    mail: mailConfigured(env) ? 'resend' : 'unconfigured',
     digest: env.DIGEST_TOKEN ? 'open' : 'closed',
     auth: env.AUTH_SECRET ? 'email' : 'unconfigured',
     payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
@@ -1201,7 +1201,7 @@ async function routeApi(request, env, url, ctx = {}) {
   };
   try {
     if (path === '/api/health') {
-      return json({ ok: true, mail: env.RESEND_API_KEY ? 'resend' : 'unconfigured' });
+      return json({ ok: true, mail: mailConfigured(env) ? 'resend' : 'unconfigured' });
     }
     if (path === '/api/health/full') {
       const secret = env.METRICS_TOKEN || '';
