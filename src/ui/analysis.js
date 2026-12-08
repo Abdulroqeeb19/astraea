@@ -158,7 +158,7 @@ function placementsPanel(natal) {
     </details>`;
   }).join('');
 
-  return `<p class="an-intro">Every point read through four filters at once: the planet\'s function, the sign\'s style, the house\'s arena, and the actual condition of the ruler. Open a card for all ten dimensions.</p>
+  return `<p class="an-intro">Every point read through four filters at once: the planet\'s function, the sign\'s style, the house\'s arena, and the actual condition of the ruler.</p>
   <div class="an-cards">${cards}</div>`;
 }
 
@@ -240,7 +240,7 @@ function dignityPanel(natal) {
       <tbody>${rows}</tbody>
     </table>
   </div>
-  <p class="an-note" style="margin-top:12px">Score combines essential dignity, triplicity, term and face, then adjusts for sect, solar phase, angularity, retrogradation and reception. It is a reading aid, not a verdict on the person.</p>
+  <p class="an-note" style="margin-top:12px">The score weighs those factors together. It is a reading aid, not a verdict on the person.</p>
 
   <h2 class="an-h2">Dispositor chains</h2>
   <div class="card">

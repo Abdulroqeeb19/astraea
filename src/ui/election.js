@@ -98,7 +98,7 @@ function resultSection(state, natal) {
     <div class="card el-block">
       <div class="card-title">Ascendant</div>
       <p style="margin-top:10px">${esc(ex.ascendant)}</p>
-      <p class="el-note">Judged from the actual chart of this moment at this place - not from the day\'s colour.</p>
+      <p class="el-note">Judged from the actual chart of this moment at this place.</p>
     </div>
     <div class="card el-block">
       <div class="card-title">Relevant planetary aspects</div>
@@ -152,7 +152,7 @@ export function electionView(state) {
   <form class="card el-form" id="el-form" novalidate>
     ${e.fromCalendar ? `<div class="notice el-from-calendar">
       Carried over from the Calendar: <b>${esc(fmtDate(isoToDate(e.fromCalendar) || new Date()))}</b>.
-      Choose the matter, then press "Find windows" - every 20-minute slot is judged on the chart of that moment, not on the day\'s colour.
+      Every 20-minute slot is judged on the chart of that moment.
       <button type="button" class="linkish" data-view="calendar">Back to the calendar</button>
     </div>` : ''}
     <div class="el-form-grid">

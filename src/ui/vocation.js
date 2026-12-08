@@ -182,7 +182,7 @@ function financialBody(d) {
           ${f.investment.open.length ? f.investment.open.map((o) => `<div class="voc-mini-row"><b>${esc(o.dateLabel)}</b> ${esc(o.text)}</div>`).join('') : '<p class="small muted">No clean benefic contact in the window.</p>'}
           <p class="voc-mini-h" style="margin-top:14px">Caution</p>
           ${f.investment.caution.length ? f.investment.caution.map((o) => `<div class="voc-mini-row"><b>${esc(o.dateLabel)}</b> ${esc(o.text)}</div>`).join('') : '<p class="small muted">No hard money contact in the window.</p>'}
-          <p class="voc-caveat">${esc(f.investment.note)} These are symbolic timing markers, not predictions of price or return.</p>
+          <p class="voc-caveat">${esc(f.investment.note)}</p>
         </div>
       </div>
     </div>
@@ -337,7 +337,7 @@ function businessBody(d, state) {
     <div class="voc-hero-copy">
       <p class="eyebrow">Business timing</p>
       <div class="voc-hero-title">Seven weeks of working moments</div>
-      <p class="muted small">Every day below is scored from the actual chart of a 10:00 and 15:00 start at your place, across seven business matters. Tap any day to carry it into the Best-dates finder, where you can test the exact minute and a different location.</p>
+      <p class="muted small">Every day below is scored from the actual chart of a 10:00 and 15:00 start at your place, across seven business matters. Tap any day to test it in Best dates.</p>
       <div class="voc-hero-pills">
         <span class="pill green">${b.climate.green} strong days</span>
         <span class="pill amber">${b.climate.yellow} workable</span>
@@ -353,10 +353,10 @@ function businessBody(d, state) {
   </div>
 
   <section class="voc-block">
-    ${sectionHead('Business launch calendar', 'click a day to test it in Best dates')}
+    ${sectionHead('Business launch calendar')}
     <div class="card voc-cal-card">
       ${businessCalendar(b)}
-      <p class="voc-caveat">Green - a strong chart for a beginning. Amber - workable with clean paperwork. Red - the Moon or the significators are compromised; build behind the scenes. The colour is the best of the seven matters that day, not a promise.</p>
+      <p class="voc-caveat">Green - a strong chart for a beginning. Amber - workable with clean paperwork. Red - the Moon or the significators are compromised; build behind the scenes. The colour is the best of the seven matters that day.</p>
     </div>
   </section>
 
@@ -407,7 +407,7 @@ function businessBody(d, state) {
     <div class="card voc-cta-card">
       <div>
         <div class="card-title">Test a specific moment</div>
-        <p class="muted small" style="margin-top:6px">The calendar scores two working moments a day. The finder builds the chart of every 20-minute slot, at any place, for any of the twenty matters.</p>
+        <p class="muted small" style="margin-top:6px">The finder builds the chart of every 20-minute slot, at any place, for any of the twenty matters.</p>
       </div>
       <button class="btn primary" data-voc-election="company-launch">Open the Best-dates finder</button>
     </div>

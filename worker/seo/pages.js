@@ -158,7 +158,7 @@ ${faqBlock(FAQ_HUB)}
 const FAQ_HUB = [
     {
       q: 'Is Astraea free?',
-      a: 'The chart, calendar, sky events, playbook, numbers and journal are free and need no account. Four views are paid one time each per chart, and the live price is shown before anything is charged.',
+      a: 'The chart, calendar, sky events, playbook, numbers and journal are free and need no account. Four views are paid one time each per chart.',
     },
     {
       q: 'Where do the planetary positions come from?',
@@ -284,7 +284,7 @@ const FAQ_NATAL = [
   },
   {
     q: 'Is the calculator free?',
-    a: 'Yes. The chart, the calendar, the sky events, the playbook, the numbers and the journal are free and need no account. Four deeper views are paid one time each per chart, and the live price is shown before any checkout opens.',
+    a: 'Yes. The chart, the calendar, the sky events, the playbook, the numbers and the journal are free and need no account. Four deeper views are paid one time each per chart.',
   },
   {
     q: 'Does the birth data leave my browser?',
@@ -1391,7 +1391,7 @@ ${keyFacts('How the month is built', [
 <p>It is a timing aid, not a forecast of a return. Draws and matches carry the odds they carry, and chance games have a negative expected return over time; no hour changes that. An investment decision also needs the numbers, the terms and your own judgement. Nothing here is financial advice, and the <a href="/terms">terms of use</a> say the same.</p>
 
 <h2>What it costs</h2>
-<p>One-time unlock per chart, separate from Best dates. The live price is shown before a checkout opens, and the calendar, sky events and playbook in the app stay free.</p>
+<p>One-time unlock per chart, separate from Best dates. The calendar, sky events and playbook in the app stay free.</p>
 
 <div class="cta"><a class="btn" href="/">Open Astraea</a><a class="btn ghost" href="/methodology">Read the method</a></div>
 

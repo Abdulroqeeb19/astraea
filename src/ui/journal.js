@@ -186,7 +186,7 @@ export function journalView(profile, entries) {
     return `
     <p class="eyebrow">Journal | evidence</p>
     <h1 style="margin-bottom:8px">Does the method hold?</h1>
-    <p class="muted" style="max-width:720px;margin-bottom:22px">Every green, fairy and red day can be marked once it is over. This page is the running tally: how often the colour was right, by colour, for this chart.</p>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Every green, yellow and red day can be marked once it is over. This page tallies how often each colour was right, for this chart.</p>
     <div class="card journal-empty">
       <div class="journal-empty-mark"></div>
       <h3>Nothing marked yet</h3>
@@ -222,7 +222,7 @@ export function journalView(profile, entries) {
   return `
     <p class="eyebrow">Journal | evidence</p>
     <h1 style="margin-bottom:8px">Does the method hold?</h1>
-    <p class="muted" style="max-width:720px;margin-bottom:22px">Your own record of whether green delivered, fairy felt thin and red resisted - tallied by colour, for this exact chart. Nothing here is sent anywhere.</p>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Your own record of whether green delivered, yellow felt thin and red resisted, tallied by colour for this exact chart. Nothing here is sent anywhere.</p>
 
     <div id="journal-view" data-profile="${esc(profileKey(profile))}">
     <div class="card">
@@ -250,7 +250,7 @@ export function journalView(profile, entries) {
     </div>
     </div>
 
-    <p class="tiny muted" style="margin-top:16px;max-width:820px;line-height:1.75">A hit means the day behaved the way its colour said: green delivered, fairy stayed mixed and thin, red resisted and rewarded withholding. Scores are frozen at the moment you marked them, so a later recast cannot rewrite your record. Be as willing to mark a miss as a hit - a journal that only agrees with itself proves nothing.</p>`;
+    <p class="tiny muted" style="margin-top:16px;max-width:820px;line-height:1.75">Scores are frozen at the moment you marked them, so a later recast cannot rewrite your record. Be as willing to mark a miss as a hit - a journal that only agrees with itself proves nothing.</p>`;
 }
 
 function toCsv(entries) {

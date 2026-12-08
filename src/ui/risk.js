@@ -24,7 +24,7 @@ const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 
 export const RISK_ACTIVITIES = [
   { key: 'investment', label: 'Investment', blurb: 'Capital committed to grow: shares, a venture, a purchase you expect to return more than it cost.' },
-  { key: 'lottery-ticket', label: 'Lottery and lotto', blurb: 'A ticket in a draw or a lotto. Fixed odds, decided by the draw, not by the hour.' },
+  { key: 'lottery-ticket', label: 'Lottery and lotto', blurb: 'A ticket in a draw or a lotto.' },
   { key: 'casino-gambling', label: 'Casino play', blurb: 'Table games and casino sessions, judged from the fifth house of speculation.' },
   { key: 'sports-betting', label: 'Sports bet', blurb: 'A wager on a match or an event, with Mars for the contest and Jupiter for the return.' },
 ];
@@ -350,7 +350,7 @@ export function riskView(state) {
     <div class="legend risk-legend">
       ${SCORE_BANDS.map((b) => `<span class="li"><i class="dot ${b.dot}"></i> ${b.range}</span>`).join('')}
     </div>
-    <p class="tiny muted risk-note">The number in each cell is the score of the day's best hour; the time under it is the cleanest block of qualifying hours (50 or above), or the single best hour when nothing runs. Scored hour by hour from the event chart at the chosen place, with the same rules as Best dates, which refines one day at 20-minute steps.</p>
+    <p class="tiny muted risk-note">The number in each cell is the score of the day's best hour; the time under it is the cleanest block of qualifying hours (50 or above), or the single best hour when nothing runs. The rules are those of Best dates, which refines one day at 20-minute steps.</p>
   </div>
 
   <div class="grid cols-3" style="margin-top:18px">
@@ -383,8 +383,7 @@ export function riskView(state) {
     <p class="small muted">${esc(flagLine)}</p>
     <div class="el-actions">
       ${ownsBestDates
-        ? `<button class="btn ghost sm" type="button" data-voc-election="${act.key}:${selected.iso}">Open ${selected.day} ${MONTHS_SHORT[r.m]} in Best dates</button>
-      <span class="tiny muted">That page scores every 20-minute moment of the day and gives the full reasoning.</span>`
+        ? `<button class="btn ghost sm" type="button" data-voc-election="${act.key}:${selected.iso}">Open ${selected.day} ${MONTHS_SHORT[r.m]} in Best dates</button>`
         : '<span class="tiny muted">Best dates is a separate unlock. This calendar stands on its own: pick a day, read its hours, and keep the search to the hours shown here.</span>'}
     </div>
   </div>
