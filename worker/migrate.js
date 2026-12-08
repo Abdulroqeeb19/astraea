@@ -65,6 +65,25 @@ export const MIGRATIONS = [
     down: [],
   },
   {
+    version: 7,
+    name: 'local_accounts',
+    /* Accounts belong to this deployment now: an email and a PBKDF2 password,
+       or a short-lived code mailed to that address. Sessions are rows so a
+       sign-out is immediate, and codes are stored as HMACs only. */
+    up: [
+      'CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, password_hash TEXT, created_at TEXT NOT NULL, email_verified_at TEXT, last_signin_at TEXT)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS accounts_email ON accounts (email)',
+      'CREATE TABLE IF NOT EXISTS auth_sessions (id_hash TEXT PRIMARY KEY, user_sub TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)',
+      'CREATE INDEX IF NOT EXISTS auth_sessions_user ON auth_sessions (user_sub)',
+      'CREATE TABLE IF NOT EXISTS auth_codes (email TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL, created_at INTEGER NOT NULL)',
+    ],
+    down: [
+      'DROP TABLE IF EXISTS auth_codes',
+      'DROP TABLE IF EXISTS auth_sessions',
+      'DROP TABLE IF EXISTS accounts',
+    ],
+  },
+  {
     version: 6,
     name: 'owner_actions',
     /* Who changed what, when. Owner actions used to leave no trace at all, so a

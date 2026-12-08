@@ -770,9 +770,9 @@ function assistantLimited(ip) {
 async function assistant(request, env, ctx) {
   if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
   /* Answers cost the owner money. Free to strangers by default; set
-     ASSISTANT_REQUIRE_ACCOUNT=1 to make a Freebuff account the entry price. */
+     ASSISTANT_REQUIRE_ACCOUNT=1 to make an account the entry price. */
   if (String(env.ASSISTANT_REQUIRE_ACCOUNT || '') === '1' && !(await ctx.user())) {
-    return json({ ok: false, error: 'Sign in to ask the assistant.', signIn: '/auth/freebuff/signin' }, 401);
+    return json({ ok: false, error: 'Sign in to ask the assistant.', signIn: '/auth/signin' }, 401);
   }
   if (!env.OPENAI_API_KEY) {
     return json({ ok: false, error: 'The assistant is not switched on yet.' }, 503);
@@ -1139,7 +1139,7 @@ function healthReport(env) {
     db: env.DB ? 'd1' : 'missing',
     mail: env.RESEND_API_KEY ? 'resend' : 'unconfigured',
     digest: env.DIGEST_TOKEN ? 'open' : 'closed',
-    auth: env.FREEBUFF_CLIENT_ID ? 'freebuff' : 'unconfigured',
+    auth: env.AUTH_SECRET ? 'email' : 'unconfigured',
     payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
     owner: env.OWNER_SUBS ? 'configured' : 'unset',
     backup: env.BACKUP_TOKEN ? 'configured' : 'closed',

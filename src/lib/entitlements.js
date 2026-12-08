@@ -115,7 +115,7 @@ export async function loadEntitlements(force = false) {
 
 export function signInHref() {
   const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-  return `/auth/freebuff/signin?returnTo=${encodeURIComponent(here || '/')}`;
+  return `/auth/signin?returnTo=${encodeURIComponent(here || '/')}`;
 }
 
 /** The header's account control. */
@@ -136,14 +136,14 @@ export function accountSlot() {
       ${pending ? `<span class="acct-badge" title="${pending} bank transfer${pending === 1 ? '' : 's'} waiting">${pending}</span>` : ''}
     </summary>
     <div class="acct-menu">
-      <p class="tiny muted">Signed in with Freebuff</p>
+      <p class="tiny muted">Signed in with email</p>
       ${s.user?.sub ? `<code class="acct-id" title="Your account id">${esc(s.user.sub)}</code>` : ''}
       ${s.owner ? `<button type="button" class="linkish acct-transfers" data-owner-transfers>Bank transfers${pending ? ` <b>${pending}</b>` : ''}</button>` : ''}
       ${s.owner ? '<button type="button" class="linkish acct-security" data-owner-security>Security</button>' : ''}
       <a class="linkish acct-export" href="/api/me/export" download="astraea-account.json">Download my data</a>
       <button type="button" class="linkish acct-delete" data-account-delete>Delete my data</button>
       <p class="tiny muted" data-account-status role="status" aria-live="polite"></p>
-      <form method="post" action="/auth/freebuff/signout">
+      <form method="post" action="/auth/signout">
         <button type="submit" class="linkish">Sign out</button>
       </form>
     </div>
@@ -184,7 +184,7 @@ export function paywall(feature, key) {
         </div>
         <ul class="paywall-list">
           <li>${esc(f.takes)}</li>
-          <li>Unlocked on your Freebuff account, on any device.</li>
+          <li>Unlocked on your Astraea account, on any device.</li>
           <li>No subscription and no renewal.</li>
         </ul>
         ${action}

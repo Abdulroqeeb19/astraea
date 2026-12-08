@@ -14,6 +14,10 @@ const dump = {
   schemaVersion: 1,
   generatedAt: '2026-12-01T02:17:04.512Z',
   tables: {
+    accounts: [{
+      id: 'usr_ada', email: 'ada@example.com', name: 'Ada', password_hash: null,
+      created_at: '2026-11-01T00:00:00.000Z', email_verified_at: null, last_signin_at: null,
+    }],
     subscribers: [{
       id: 's1', email: 'ada@example.com', token: 'unsub-1', confirm_token: null,
       profile: '{"name":"Ada","date":"1990-06-15"}', created_at: '2026-11-01T00:00:00.000Z',
@@ -62,7 +66,7 @@ test('the backup token is compared exactly, and an empty secret never matches', 
   assert.equal(validBackupToken('', ''), false);
 });
 
-test('the export copies the four tables and nothing disposable', async () => {
+test('the export copies the durable tables and nothing disposable', async () => {
   const out = await backupDump({ DB: stubDb({ subscribers: dump.tables.subscribers }) });
   assert.equal(out.schemaVersion, 1);
   assert.deepEqual(Object.keys(out.tables).sort(), [...BACKUP_TABLES].sort());

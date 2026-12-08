@@ -76,7 +76,7 @@ A subscribe box takes an email address and sends one digest a day, in the visito
 ACCOUNTS AND ONE-TIME UNLOCKS
 - Reading the Dashboard, Chart, Calendar, Sky events, Playbook, Numbers and Journal is free.
 - Four views are paid, one time each, per chart: Detailed analysis NGN 6,500, Money and work NGN 7,000, Best dates NGN 8,000, Risk calendar NGN 6,000. The paywall always shows the live price.
-- Sign in with Freebuff is required to buy. The unlock belongs to the account, so it works on any device, for that one chart. A new chart needs its own unlocks. There is no subscription and no renewal.
+- An Astraea account is required to buy. Sign up with an email and password, or ask for a one-time code by email. The unlock belongs to the account, so it works on any device, for that one chart. A new chart needs its own unlocks. There is no subscription and no renewal.
 - Payment opens Paystack's secure checkout, which accepts card, bank transfer and USSD. Alternatively the paywall offers a direct bank transfer to the owner's African bank account: the buyer sends the money, records the transfer reference, and the owner confirms it by hand. Direct transfers are not instant; card and USSD unlock immediately.
 - If a transfer was reported and is waiting, the paywall says so instead of asking for money again.
 - The owner allowlist opens every feature without payment.

@@ -31,9 +31,42 @@ INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES
   (3, 'digest_sent_at', '2026-01-01T00:00:00.000Z'),
   (4, 'digest_failure_state', '2026-01-01T00:00:00.000Z'),
   (5, 'confirm_expiry', '2026-01-01T00:00:00.000Z'),
-  (6, 'owner_actions', '2026-01-01T00:00:00.000Z');
+  (6, 'owner_actions', '2026-01-01T00:00:00.000Z'),
+  (7, 'local_accounts', '2026-01-01T00:00:00.000Z');
 
--- One row per paid unlock, keyed to the signed-in Freebuff user (sub).
+-- Accounts owned by this deployment. A password hash is null for an account
+-- that only ever signs in with an emailed code.
+CREATE TABLE IF NOT EXISTS accounts (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  password_hash TEXT,
+  created_at TEXT NOT NULL,
+  email_verified_at TEXT,
+  last_signin_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS accounts_email ON accounts (email);
+
+-- Session ids are stored hashed, so a database read cannot be replayed as a
+-- cookie. Signing out deletes the row.
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  id_hash TEXT PRIMARY KEY,
+  user_sub TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_sessions_user ON auth_sessions (user_sub);
+
+-- Six-digit sign-in codes, stored as an HMAC and deleted once used.
+CREATE TABLE IF NOT EXISTS auth_codes (
+  email TEXT PRIMARY KEY,
+  code_hash TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+-- One row per paid unlock, keyed to the signed-in account (sub).
 CREATE TABLE IF NOT EXISTS chart_unlocks (
   user_sub TEXT NOT NULL,
   feature TEXT NOT NULL,

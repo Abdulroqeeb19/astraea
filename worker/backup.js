@@ -1,16 +1,16 @@
 /**
  * A portable export of the rows that cannot be recomputed.
  *
- * Subscribers, their transfer claims, the paid unlocks and the Paystack orders
- * behind them are the only state this deployment cannot rebuild from code and
- * the sky. Each table is copied as it stands, so a column added later is
+ * Accounts, subscribers, their transfer claims, the paid unlocks and the
+ * Paystack orders behind them are the only state this deployment cannot rebuild
+ * from code and the sky. Each table is copied as it stands, so a column added later is
  * exported without touching this file, and scripts/restore-backup.mjs turns the
  * JSON back into SQL.
  *
  * Left out on purpose: security_ips, rate_limits and assistant_usage. Restoring
  * a stale IP block or a stale day's spend counter forward helps nobody.
  */
-export const BACKUP_TABLES = ['subscribers', 'bank_transfers', 'chart_unlocks', 'paystack_orders'];
+export const BACKUP_TABLES = ['accounts', 'subscribers', 'bank_transfers', 'chart_unlocks', 'paystack_orders'];
 
 /** Constant-time comparison, so a wrong token cannot be found by timing. */
 export function validBackupToken(expected, given) {

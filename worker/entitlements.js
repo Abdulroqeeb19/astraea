@@ -1,8 +1,8 @@
 /**
- * Paid unlocks, stored on D1 and keyed to the signed-in Freebuff user.
+ * Paid unlocks, stored on D1 and keyed to the signed-in account.
  *
  * There are no subscriptions. A feature is bought once and stays on the
- * account. The owner allowlist is a comma-separated list of Freebuff `sub`
+ * account. The owner allowlist is a comma-separated list of account `sub`
  * values in OWNER_SUBS; an owner is entitled to everything without a payment.
  * Ownership is decided by the account id alone: an account id cannot be
  * re-registered or reassigned, whereas an email can be changed, so an address

@@ -1,20 +1,19 @@
 /**
- * Worker entrypoint. API routes come first; everything else is the built app.
+ * Worker entrypoint. Account routes and the API come first; everything else is
+ * the built app.
  *
- * Sign in with Freebuff wraps the whole handler once per isolate so the auth
- * routes and the session cookie reach every API call. A deployment that has
- * not had auth provisioned still runs: reads work signed out, and the unlock
- * routes simply report that accounts are not configured.
+ * Accounts are owned by this deployment (see accounts.js): email and password,
+ * or a one-time code by email. Nothing redirects to another site to sign in. A
+ * deployment without AUTH_SECRET still runs: reads work signed out, and the
+ * account pages say that signing in is closed.
  *
  * Every response leaves through harden(): API answers and static assets get
  * the security headers, and HTML also gets a Content-Security-Policy.
  */
-import { createFreebuffAuth, isSameOriginRequest } from '@freebuff/auth';
+import { handleAuth, getUser, sameOrigin } from './accounts.js';
 import { handleApi } from './api.js';
 import { serveSeo, rebaseDocument } from './seo/index.js';
 import { siteOrigin } from './seo/config.js';
-
-const apps = new Map();
 
 /* Inline style attributes are part of the design, so style-src needs
    'unsafe-inline'. Scripts are bundled modules from this origin only, and no
@@ -77,45 +76,25 @@ async function assets(request, env, url) {
   return new Response(rebased, { status: response.status, statusText: response.statusText, headers });
 }
 
-function plain() {
-  return async (request, env) => {
-    const url = new URL(request.url);
-    /* The SEO router owns the public pages, the machine-readable files and the
-       canonical redirects. It answers null for anything it does not own, and
-       for every /api path except the public OpenAPI description. */
-    const seo = await serveSeo(request, env, url);
-    if (seo) return seo;
-    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
-      return handleApi(request, env, url);
-    }
-    return assets(request, env, url);
-  };
-}
+async function route(request, env) {
+  const url = new URL(request.url);
 
-function app(env) {
-  if (!env.FREEBUFF_CLIENT_ID || !env.APP_ORIGIN) return plain();
+  const account = await handleAuth(request, env, url);
+  if (account) return account;
 
-  const key = `${env.FREEBUFF_CLIENT_ID}|${env.APP_ORIGIN}|${env.FREEBUFF_ISSUER || ''}`;
-  if (!apps.has(key)) {
-    const auth = createFreebuffAuth({
-      clientId: env.FREEBUFF_CLIENT_ID,
-      issuer: env.FREEBUFF_ISSUER,
-      baseUrl: env.APP_ORIGIN,
+  /* The SEO router owns the public pages, the machine-readable files and the
+     canonical redirects. It answers null for anything it does not own, and
+     for every /api path except the public OpenAPI description. */
+  const seo = await serveSeo(request, env, url);
+  if (seo) return seo;
+
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+    return handleApi(request, env, url, {
+      user: () => getUser(request, env),
+      sameOrigin: (req) => sameOrigin(req, env.APP_ORIGIN),
     });
-    apps.set(key, auth.wrap(async (request, runtime) => {
-      const url = new URL(request.url);
-      if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
-        return handleApi(request, runtime, url, {
-          user: () => auth.getUser(request),
-          sameOrigin: (req) => isSameOriginRequest(req, runtime.APP_ORIGIN),
-        });
-      }
-      const seo = await serveSeo(request, runtime, url);
-      if (seo) return seo;
-      return assets(request, runtime, url);
-    }));
   }
-  return apps.get(key);
+  return assets(request, env, url);
 }
 
 /* No scheduled() handler: this deployment has no cron trigger. The daily
@@ -123,7 +102,7 @@ function app(env) {
    which calls /api/digest with the deployment's DIGEST_TOKEN. */
 export default {
   async fetch(request, env) {
-    const response = await app(env)(request, env);
+    const response = await route(request, env);
     return harden(response, new URL(request.url));
   },
 };

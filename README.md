@@ -43,7 +43,8 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `RESEND_API_KEY` | _(empty)_ | [Resend](https://resend.com) key. Without it the subscribe form is hidden and the API says mail is not configured. |
+| `AUTH_SECRET` | _(empty)_ | Long random secret (32+ characters) that signs the account session cookie. Without it the site runs signed out and `/auth/signin` says accounts are closed. |
+| `RESEND_API_KEY` | _(empty)_ | [Resend](https://resend.com) key. Without it the subscribe form is hidden, the API says mail is not configured, and one-time sign-in codes cannot be sent. |
 | `MAIL_FROM` | `Astraea <daily@astraea.example>` | From address on outgoing mail. |
 | `APP_URL` | request origin | Public origin: every canonical, `og:url`, JSON-LD id, sitemap, robots, feed, `llms.txt`, OpenAPI server, mailed link, and the app shell rewrite. Set it to the domain when the site answers on one, with or without `https://`, apex or www. Without it the request's own host is used, exactly as it arrived. |
 | `DIGEST_HOUR` | `6` | Hour of the subscriber's local day when the digest may go out. |
@@ -56,7 +57,7 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `BACKUP_TOKEN` | _(empty)_ | Bearer secret for `GET /api/backup`, the daily D1 export. While it is empty that route is closed. See [BACKUP.md](BACKUP.md) for the schedule and the restore procedure. |
 | `BACKUP_IPS` | _(empty)_ | Comma-separated addresses allowed to call `/api/backup`, `/api/owner/reconcile` and `/api/owner/maintenance` with a token. Unset means "not pinned". Every export and refusal is logged with its request id and source address. |
 | `PAYSTACK_SECRET_KEY` | _(empty)_ | Paystack secret. Without it the paid views offer no checkout. Card, bank transfer and USSD are opened by default; narrow them with `PAYSTACK_CHANNELS`. |
-| `OWNER_SUBS` | _(empty)_ | Comma-separated Freebuff account ids (`sub`) that own every feature and may approve bank transfers. Ownership is by account id only, never by email. |
+| `OWNER_SUBS` | _(empty)_ | Comma-separated Astraea account ids (`sub`, shown in the account menu) that own every feature and may approve bank transfers. Ownership is by account id only, never by email. |
 | `OWNER_EMAIL` | _(empty)_ | Where the owner is mailed when a bank transfer claim is filed. Needs `RESEND_API_KEY`; several addresses can be comma-separated. |
 | `BANK_NAME`, `BANK_ACCOUNT_NAME`, `BANK_ACCOUNT_NUMBER` | _(empty)_ | The deployment's own African bank account. Set all three to offer direct bank transfer on the paywall; `BANK_TRANSFER_NOTE` adds a line of payment instructions. |
 | `PRICE_ANALYSIS`, `PRICE_VOCATION`, `PRICE_ELECTION` | built-in prices | One-time prices in kobo (NGN minor units). |
