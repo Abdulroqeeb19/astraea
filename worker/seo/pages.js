@@ -1087,7 +1087,7 @@ function buildAbout() {
 </ul>
 
 <h2>How it is paid for</h2>
-<p>The chart, calendar, sky events, playbook, numbers and journal are free. Four deeper views are paid one time each per chart: detailed analysis, money and work, electional search, and the risk calendar. No subscription. The live price is shown before a checkout opens, and payment runs through Paystack or a bank transfer confirmed by hand.</p>
+<p>The chart, calendar, sky events, playbook, numbers and journal are free. Four deeper views are paid one time each per chart: detailed analysis, money and work, electional search, and the risk calendar. No subscription. Payment runs through Paystack or a bank transfer confirmed by hand.</p>
 
 <p class="small muted">This page was last reviewed on ${UPDATED_LABEL}. If something on it stops being true, that is a bug: <a href="/contact">tell us</a>.</p>
 
@@ -1266,7 +1266,7 @@ function buildTerms() {
 <p>You are responsible for the birth data you enter: an approximate time gives an approximate chart, and the interface marks what it cannot know. Do not store another person's details without their knowledge.</p>
 
 <h2>One-time unlocks</h2>
-<p>Four views are paid one time each per chart: detailed analysis, money and work, electional search, and the risk calendar. An unlock belongs to the account and the chart it was bought for, so a new chart needs its own. No subscription. Payments run through Paystack or a bank transfer confirmed by hand, with the price shown before a checkout opens.</p>
+<p>Four views are paid one time each per chart: detailed analysis, money and work, electional search, and the risk calendar. An unlock belongs to the account and the chart it was bought for, so a new chart needs its own. No subscription. Payments run through Paystack or a bank transfer confirmed by hand.</p>
 
 <h2>Availability and changes</h2>
 <p>The site is provided as it is. Features may change and calculations may be corrected; a significant correction is noted on the <a href="/methodology">methodology page</a>. The source is public, so a reader can check for themselves.</p>
