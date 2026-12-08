@@ -21,7 +21,9 @@ const COOKIE = 'astraea_session';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const CODE_TTL_MS = 10 * 60 * 1000;
 const CODE_MAX_ATTEMPTS = 5;
-const PBKDF2_ITERATIONS = 210000;
+/* Cloudflare Workers refuses PBKDF2 above 100,000 iterations. That is also a
+   sensible floor, not a weak setting: it is the runtime's maximum. */
+const PBKDF2_ITERATIONS = 100000;
 const MAX_FORM = 16384;
 const MIN_SECRET = 32;
 

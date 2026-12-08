@@ -59,7 +59,7 @@ const cookieOf = (res) => String(res.headers.get('set-cookie') || '').split(';')
 
 test('passwords are salted PBKDF2 and a wrong password never verifies', async () => {
   const stored = await hashPassword('correct horse battery staple');
-  assert.match(stored, /^pbkdf2\$210000\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+$/);
+  assert.match(stored, /^pbkdf2\$100000\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+$/);
   assert.equal(await verifyPassword('correct horse battery staple', stored), true);
   assert.equal(await verifyPassword('correct horse battery stapl', stored), false);
   assert.equal(await verifyPassword('anything', 'not-a-hash'), false);
