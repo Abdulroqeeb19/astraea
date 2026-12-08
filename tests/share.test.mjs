@@ -135,7 +135,7 @@ test('the chart page offers a saved image, and writes no link', async () => {
 test('the chart image is a standalone, sized wheel with no birth data on it', () => {
   const svg = chartImageSvg('<svg viewBox="0 0 660 660" role="img"><circle cx="330" cy="330" r="9" /></svg>');
   assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="1320" height="1320" viewBox="0 0 660 660">/);
-  assert.match(svg, /<rect width="660" height="660" fill="#07060d" \/>/);
+  assert.match(svg, /<rect width="660" height="660" fill="#0a0e1f" \/>/);
   assert.match(svg, /<circle cx="330" cy="330" r="9" \/>/);
   assert.equal((svg.match(/<svg/g) || []).length, 1, 'the wrapper replaces the wheel svg tag, not nests it');
   assert.ok(svg.trim().endsWith('</svg>'));

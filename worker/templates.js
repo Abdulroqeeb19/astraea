@@ -7,10 +7,10 @@ const PALETTE = {
   red: { ink: '#e06f6f', bg: '#1a1012', edge: '#3d2226' },
 };
 
-const INK = '#ece7dc';
-const MUTED = '#938c9f';
-const GOLD = '#c9a86a';
-const BG = '#07060d';
+const INK = '#e8eaf2';
+const MUTED = '#9aa0b8';
+const GOLD = '#7c3aed';
+const BG = '#0a0e1f';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

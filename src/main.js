@@ -273,12 +273,12 @@ function header() {
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <circle cx="12" cy="12" r="4.2" />
             <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-24 12 12)" />
-            <circle cx="19.6" cy="7.6" r="1.1" fill="#e8d5a8" stroke="none" />
+            <circle cx="19.6" cy="7.6" r="1.1" fill="#a78bfa" stroke="none" />
           </svg>
         </span>
         <span class="brand-text">
-          <span class="brand-name">ASTRAEA</span>
-          <span class="brand-sub">Natal intelligence</span>
+          <span class="brand-name">COSMORYTH</span>
+          <span class="brand-sub">Your Universe. Your Rhythm.</span>
         </span>
       </a>
       <nav class="tabs">
@@ -534,7 +534,7 @@ function scoreRing(score, color) {
     <circle cx="48" cy="48" r="34" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/>
     <circle cx="48" cy="48" r="34" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"
       stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 48 48)"/>
-    <text x="48" y="54" text-anchor="middle" font-size="25" fill="#efe9dd" font-family="Cormorant Garamond, serif">${score}</text>
+    <text x="48" y="54" text-anchor="middle" font-size="25" fill="#e8eaf2" font-family="Inter, sans-serif">${score}</text>
     <text x="48" y="69" text-anchor="middle" font-size="6.5" letter-spacing="1.6" fill="#938ca4" font-family="Inter,sans-serif">${color.toUpperCase()}</text>
   </svg>`;
 }

@@ -339,7 +339,7 @@ async function endAllSessions(env, sub) {
 /* pages                                                              */
 /* ------------------------------------------------------------------ */
 const STYLE = `
-:root{--bg:#07060d;--panel:rgba(255,255,255,.035);--line:rgba(214,190,140,.18);--ink:#efe9dd;--muted:#938ca4;--gold:#c9a86a;--gold2:#e8d5a8}
+:root{--bg:#0a0e1f;--panel:rgba(255,255,255,.035);--line:rgba(124,58,237,.24);--ink:#e8eaf2;--muted:#9aa0b8;--gold:#7c3aed;--gold2:#a78bfa}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:radial-gradient(1100px 600px at 50% -10%,#1a1329 0,var(--bg) 60%);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:28px}
 .wrap{width:100%;max-width:440px}
@@ -354,7 +354,7 @@ button{width:100%;min-height:46px;margin-top:18px;border-radius:10px;border:0;ba
 button:hover{filter:brightness(1.06)}
 .alt{margin:22px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .alt b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
-.note{margin:0 0 16px;padding:11px 13px;border-radius:10px;font-size:14px;border:1px solid var(--line);background:rgba(201,168,106,.07);color:var(--ink)}
+.note{margin:0 0 16px;padding:11px 13px;border-radius:10px;font-size:14px;border:1px solid var(--line);background:rgba(124,58,237,.07);color:var(--ink)}
 .note.err{border-color:rgba(220,90,90,.45);background:rgba(220,90,90,.08)}
 a{color:var(--gold2)}
 .fine{font-size:12px;color:var(--muted);margin:14px 0 0}

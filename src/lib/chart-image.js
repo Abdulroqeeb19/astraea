@@ -37,7 +37,7 @@ export function chartImageSvg(wheel, font = '') {
     : '<style>text{font-variant-emoji:text}</style>';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE * SCALE}" height="${SIZE * SCALE}" viewBox="0 0 ${SIZE} ${SIZE}">
   ${face}
-  <rect width="${SIZE}" height="${SIZE}" fill="#07060d" />
+  <rect width="${SIZE}" height="${SIZE}" fill="#0a0e1f" />
   ${inner}
 </svg>`;
 }

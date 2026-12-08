@@ -161,7 +161,7 @@ function scoreRing(score, color) {
     <circle cx="52" cy="52" r="40" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4"/>
     <circle cx="52" cy="52" r="40" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"
       stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 52 52)"/>
-    <text x="52" y="59" text-anchor="middle" font-size="30" fill="#efe9dd" font-family="Cormorant Garamond, serif">${score}</text>
+    <text x="52" y="59" text-anchor="middle" font-size="30" fill="#e8eaf2" font-family="Cormorant Garamond, serif">${score}</text>
     <text x="52" y="74" text-anchor="middle" font-size="6.5" letter-spacing="1.8" fill="#938ca4" font-family="Inter,sans-serif">${color.toUpperCase()}</text>
   </svg>`;
 }

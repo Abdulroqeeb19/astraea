@@ -10,11 +10,11 @@
 export const SITE = {
   name: 'Cosmoryth',
   shortName: 'Cosmoryth',
-  tagline: 'Natal chart, current sky and cosmic calendar',
+  tagline: 'Your Universe. Your Rhythm.',
   description: 'Cosmoryth casts a tropical natal chart in the browser from a birth date, time and place, then reads it against the live sky with a day-by-day calendar and an optional daily email digest.',
   locale: 'en',
   lang: 'en',
-  themeColor: '#07060d',
+  themeColor: '#0a0e1f',
   /* The only off-site profile that actually exists for this project. */
   sameAs: ['https://github.com/Abdulroqeeb19/astraea'],
   author: 'The Cosmoryth project',
