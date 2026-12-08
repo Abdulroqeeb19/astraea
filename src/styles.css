@@ -11,6 +11,7 @@
 @font-face { font-family: 'Noto Sans Symbols 2'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/noto-sans-symbols-2-400-normal.woff2') format('woff2'); unicode-range: U+2190, U+2192, U+21c4, U+2212, U+2220, U+2297, U+25a1, U+25a4, U+25b3, U+25c8-25c9, U+25cb, U+25cf-25d1, U+2609-260d, U+263d-2640, U+2642-2653, U+26ad, U+26b7-26bc, U+270e, U+2713, U+2727, U+2b22; }
 
 :root {
+  color-scheme: light dark;
   --bg: #0a0e1f;
   --bg-2: #0f1324;
   --bg-3: #141829;
