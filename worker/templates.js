@@ -28,7 +28,7 @@ function shell({ preheader, body, unsubUrl, footer }) {
 <tr><td align="center" style="padding:28px 14px 34px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#0b0912;border:1px solid #241f31;border-radius:14px">
     <tr><td style="padding:26px 28px 0">
-      <div style="font-family:Inter,sans-serif;font-size:13px;letter-spacing:.34em;color:${GOLD}">ASTRAEA</div>
+      <div style="font-family:Inter,sans-serif;font-size:13px;letter-spacing:.34em;color:${GOLD}">COSMORYTH</div>
     </td></tr>
     <tr><td style="padding:18px 28px 28px">${body}</td></tr>
     <tr><td style="padding:0 28px 26px;border-top:1px solid #1c1827">
@@ -82,7 +82,7 @@ export function digestEmail({ day, reason, profile, appUrl, unsubUrl }) {
     </table>`;
 
   const text = [
-    `ASTRAEA: ${shortDate(day.date)}`,
+    `COSMORYTH: ${shortDate(day.date)}`,
     ``,
     `${day.label.toUpperCase()} ${day.score}/100`,
     day.sub || '',
@@ -178,7 +178,7 @@ function page(title, body, appUrl) {
 <meta name="viewport" content="width=device-width,initial-scale=1" /><title>${esc(title)} | Cosmoryth</title></head>
 <body style="margin:0;background:${BG};color:${INK};font-family:Helvetica,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:440px;text-align:center">
-  <div style="font-family:Inter,sans-serif;font-size:12px;letter-spacing:.34em;color:${GOLD};margin-bottom:22px">ASTRAEA</div>
+  <div style="font-family:Inter,sans-serif;font-size:12px;letter-spacing:.34em;color:${GOLD};margin-bottom:22px">COSMORYTH</div>
   <h1 style="font-family:Inter,sans-serif;font-weight:400;font-size:26px;margin:0 0 12px">${esc(title)}</h1>
   <p style="font-size:14px;line-height:1.7;color:${MUTED};margin:0 0 26px">${body}</p>
   <a href="${esc(appUrl)}" style="color:${GOLD};font-size:13px">Open your calendar</a>
@@ -211,7 +211,7 @@ export const unsubscribeConfirmPage = ({ appUrl, token }) => `<!doctype html><ht
 <meta name="viewport" content="width=device-width,initial-scale=1" /><title>Unsubscribe | Cosmoryth</title></head>
 <body style="margin:0;background:${BG};color:${INK};font-family:Helvetica,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:440px;text-align:center">
-  <div style="font-family:Inter,sans-serif;font-size:12px;letter-spacing:.34em;color:${GOLD};margin-bottom:22px">ASTRAEA</div>
+  <div style="font-family:Inter,sans-serif;font-size:12px;letter-spacing:.34em;color:${GOLD};margin-bottom:22px">COSMORYTH</div>
   <h1 style="font-family:Inter,sans-serif;font-weight:400;font-size:26px;margin:0 0 12px">Stop the daily email?</h1>
   <p style="font-size:14px;line-height:1.7;color:${MUTED};margin:0 0 26px">One click and no more messages. Your chart stays in your browser.</p>
   <form method="post" action="/api/unsubscribe" style="margin:0 0 22px">
