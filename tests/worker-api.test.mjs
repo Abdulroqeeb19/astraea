@@ -828,7 +828,7 @@ test('the dry digest renders mail without sending it', async () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.preview.subject.length > 0, true);
-    assert.match(body.preview.text, /ASTRAEA/);
+    assert.match(body.preview.text, /COSMORYTH/);
     assert.equal(h.sent.length, 1);
   } finally { h.restore(); }
 });

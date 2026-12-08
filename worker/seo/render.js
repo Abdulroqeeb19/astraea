@@ -321,7 +321,8 @@ export function layout({
 ${noindex
     ? '<meta name="robots" content="noindex, nofollow" />'
     : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />'}
-<meta name="theme-color" content="${site.themeColor}" />
+<meta name="theme-color" content="#0a0e1f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)" />
 <meta property="og:type" content="${ogType}" />
 <meta property="og:site_name" content="${esc(site.name)}" />
 <meta property="og:title" content="${esc(title)}" />

@@ -441,7 +441,7 @@ function renderChart() {
             <div class="sub">${degOf(natal.asc)}${natal.approx ? ' approximate' : ''} | ruler ${natal.chartRuler}</div>
           </div>
         </div>
-        <p class="small" style="color:#d3ccc0;font-family:var(--serif);font-size:16.5px;line-height:1.55">${chartNarrative(natal)}</p>
+        <p class="small" style="color:var(--body);font-family:var(--serif);font-size:16.5px;line-height:1.55">${chartNarrative(natal)}</p>
       </div>
 
       <div class="card" style="margin-bottom:18px">
@@ -454,7 +454,7 @@ function renderChart() {
           <div>
             <div style="font-family:var(--serif);font-size:24px;line-height:1.15">${phase.name} in ${SIGNS[sky.moonSign].name}</div>
             <div class="small muted" style="margin-top:4px">${degOf(sky.trans.Moon.lon)}${sky.moonHouse ? ` | ${ordinal(sky.moonHouse)} house` : ''} | ${Math.round(sky.mp.illumination * 100)}% illuminated</div>
-            <div class="small" style="margin-top:8px;color:#cfc9bf">${phase.reading}</div>
+            <div class="small" style="margin-top:8px;color:var(--body)">${phase.reading}</div>
             ${state.natal.moonWindow && state.natal.moonWindow.ambiguous ? `<p class="small muted" style="margin-top:8px"><b>Birth time unknown:</b> across the twelve hours either side of noon the Moon moves through ${state.natal.moonWindow.signs.map((i) => SIGNS[i].name).join(' and ')}, so the Moon could be in either sign.</p>` : ''}
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
               ${sky.voc ? `<span class="pill red">Void of course</span>` : `<span class="pill green">Not void of course</span>`}
@@ -880,7 +880,7 @@ function renderPlaybook() {
     <div class="card" style="margin-bottom:22px">
       <div class="card-head"><div class="card-title">Five rules that hold<small>derived from the chart, not the newspaper</small></div></div>
       <ul style="margin:0;padding-left:18px;display:grid;gap:8px">
-        ${rules.map((r) => `<li style="font-size:13px;color:#d3ccc0">${esc(r)}</li>`).join('')}
+        ${rules.map((r) => `<li style="font-size:13px;color:var(--body)">${esc(r)}</li>`).join('')}
       </ul>
     </div>
 
