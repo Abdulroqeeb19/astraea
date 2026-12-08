@@ -45,7 +45,7 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | --- | --- | --- |
 | `AUTH_SECRET` | _(empty)_ | Long random secret (32+ characters) that signs the account session cookie. Without it the site runs signed out and `/auth/signin` says accounts are closed. |
 | `RESEND_API_KEY` | _(empty)_ | [Resend](https://resend.com) key. Without it the subscribe form is hidden, the API says mail is not configured, and one-time sign-in codes cannot be sent. |
-| `MAIL_FROM` | `Cosmoryth <daily@mail.cosmoryth.xyz>` | From address on outgoing mail. |
+| `MAIL_FROM` | `Cosmoryth <daily@mail.cosmoryth.info>` | From address on outgoing mail. |
 | `APP_URL` | request origin | Public origin: every canonical, `og:url`, JSON-LD id, sitemap, robots, feed, `llms.txt`, OpenAPI server, mailed link, and the app shell rewrite. Set it to the domain when the site answers on one, with or without `https://`, apex or www. Without it the request's own host is used, exactly as it arrived. |
 | `DIGEST_HOUR` | `6` | Hour of the subscriber's local day when the digest may go out. |
 | `DIGEST_TOKEN` | _(empty)_ | Bearer secret for `POST /api/digest`. While it is empty that route is closed. The endpoint sends one page per call and answers with `nextCursor`/`done`; `.github/workflows/digest.yml` walks the pages. |
