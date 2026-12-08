@@ -251,7 +251,7 @@ function scriptLd(graph) {
 function header(current) {
   return `<header class="site">
   <div class="wrap bar">
-    <a class="brand" href="/astrology"><b>ASTRAEA</b><span>Natal intelligence</span></a>
+    <a class="brand" href="/astrology"><b>COSMORYTH</b><span>Natal intelligence</span></a>
     <nav class="site" aria-label="Primary">
       ${NAV.flatMap((g) => g.links).map(([href, label]) => {
         const active = href === current || (href !== '/' && current.startsWith(`${href}/`));
