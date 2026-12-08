@@ -9,7 +9,7 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 | Ephemeris runs client-side (astronomy-engine) | Done | Keep; deterministic | - | - |
 | Chart math runs client-side | Done | Keep | - | - |
 | Birth data stored client-side only | Done (browser) | Keep; subscribers.profile in D1 holds a copy for digest | - | - |
-| Digest scheduling | Manual trigger + hourly GH Action added | Hourly GitHub Action is the real scheduler; Sites deploys via manifest so Workers cron is not configured | P1 | S |
+| Digest scheduling | Manual trigger + hourly GH Action added | Hourly GitHub Action; Sites deploys via manifest so Workers cron is not configured | P1 | S |
 | Digest idempotency | lastSent check | Add idempotency key (done: lastSent===iso) | P1 | S |
 | Failed sends | `last_failed_at` / `last_error` per subscriber, retried next run, counted in `/api/metrics` | Done | P1 | S |
 | Dead letter queue | Missing | DEFER (trigger: >1k subscribers or >1% fail rate) | P2 | M |
@@ -62,7 +62,7 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 ### Week 1
 - Caching: bounded LRU for month context and natal charts (done).
 - Timeouts/retries on Resend, Paystack, assistant (done).
-- Digest scheduler: hourly GitHub Action (done), calling `/api/digest` with `DIGEST_TOKEN`. There is no Worker `scheduled()` handler and no `triggers.crons` in `wrangler.jsonc`: Sites deploys via the manifest, so the Action is the only scheduler in production.
+- Digest scheduler: hourly GitHub Action (done), calling `/api/digest` with `DIGEST_TOKEN`. Sites deploys via the manifest, so there is no Worker cron.
 - Migrations: schema_migrations + runner (done).
 - Data deletion/export endpoints (done).
 - Resend bounce webhook (done).

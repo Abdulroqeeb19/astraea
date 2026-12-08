@@ -65,8 +65,7 @@ Free or Pro set. The Worker already rejects oversized JSON after buffering.
 | Account or payment abuse | Worker auth, owner checks, Paystack signatures | Worker logs |
 
 Edge blocks never reach the Worker, so they do **not** appear in the owner
-Security panel. That panel lists application blocks only. Check both places
-after an incident.
+Security panel. Check both places after an incident.
 
 ## Free plan rule set
 

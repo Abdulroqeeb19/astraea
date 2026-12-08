@@ -68,7 +68,7 @@ The "Birth data" button opens a form: name (used only for numerology), birth dat
 
 SHARING AND EXPORTING
 - The Chart page has "Save image", which draws the wheel to a PNG on the device. It prints no name, date or place, and nothing is uploaded. Links are no longer created; an older #chart&c= link still opens, and its address carries the birth details.
-- The Playbook page has "Download PDF", built in the browser. Nothing is uploaded.
+- The Playbook page has "Download PDF", built in the browser.
 
 DAILY EMAIL
 A subscribe box takes an email address and sends one digest a day, in the visitor's own timezone, with the day's colour and the deciding reason. It needs confirmation from the email and can be unsubscribed in one click.

@@ -192,10 +192,8 @@ value that is not an http(s) origin is ignored rather than published.
 
 Nothing in the code names a domain. Point the domain at the deployment, set
 `APP_URL` to the name that should be canonical (apex or www, scheme optional),
-and do nothing else: the canonical, `og:url`, JSON-LD ids, sitemap, robots
-`Sitemap:` line, feed, `llms.txt`, OpenAPI server, mailed links and the app shell
-all follow on the next request, and the IndexNow script submits the new host's
-sitemap.
+and do nothing else: all of those follow on the next request, and the IndexNow
+script submits the new host's sitemap.
 
 Only the other name of that same domain is redirected, so `APP_URL` at
 `https://example.com` sends `https://www.example.com/astrology` 301 to
@@ -444,8 +442,7 @@ Run these against the deployed origin. Each one has a pass condition.
 
 ## What was not done, and why
 
-- **Lighthouse was not run here.** No browser binary in this workspace. The
-  checklist above says exactly where to run it.
+- **Lighthouse was not run here.** The checklist above says where to run it.
 - **Search Console and Bing Webmaster were not set up.** They need the owner's
   account, and the site must be verified from it.
 - **No analytics were added.** Choosing a provider is the owner's call, and

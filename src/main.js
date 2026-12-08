@@ -702,7 +702,7 @@ function renderCalendar() {
       ${DOW.map((d) => `<div class="dow">${d.slice(0, 3)}</div>`).join('')}
       ${cells.join('')}
     </div>
-    <p class="tiny muted" style="margin:12px 4px 0;line-height:1.7;max-width:980px">Each colour ranks the day against the rest of the month and blends the absolute sky weight: transits to your natal chart, lunar phase, sign and house, void-of-course hours, retrogrades, eclipses and your personal-day number. Favorable - attempt, ask, sign. Mixed - thin veil, proceed carefully. Challenging - protect and withhold. The personal day number is the only numerology input, and its share is shown with the other components under the score.</p>
+    <p class="tiny muted" style="margin:12px 4px 0;line-height:1.7;max-width:980px">Each colour ranks the day against the rest of the month and blends the absolute sky weight: transits to your natal chart, lunar phase, sign and house, void-of-course hours, retrogrades, eclipses and your personal-day number. Favorable - attempt, ask, sign. Mixed - thin veil, proceed carefully. Challenging - protect and withhold.</p>
     <p class="cal-zone tiny muted">${esc(dayZoneNote(state.dayZone))}</p>
   </div>
 
@@ -936,7 +936,7 @@ function renderNumerology() {
   return `
     <p class="eyebrow">Numerology | Pythagoras</p>
     <h1 style="margin-bottom:8px">The numbers underneath</h1>
-    <p class="muted" style="max-width:720px;margin-bottom:22px">Calculated from the name and birth date on file, then read alongside the calendar. The personal day number is one weighted component of each daily composite score, and its share is listed with the other components under the score.</p>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Calculated from the name and birth date on file, then read alongside the calendar. The personal day number is one weighted component of each daily score, listed with the others under the score.</p>
 
     <div class="num-grid" style="margin-bottom:26px">
       ${cards.map(([label, n, m]) => `<div class="num-card">

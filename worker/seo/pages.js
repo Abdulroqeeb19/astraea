@@ -128,9 +128,9 @@ ${keyFacts('Key facts', [
 <h2>What is actually computed</h2>
 ${answer('Astraea computes planetary positions from an ephemeris library, places them in signs and houses, measures the angles between them, and scores a day from the transits to the chart you cast. The written readings explain those numbers. The numbers are never generated as text.')}
 <p>Positions come from <a href="/methodology">astronomy-engine</a>, checked against the Swiss Ephemeris by a test that runs on every change: six instants, ten planets, the angles and twelve cusps, disagreeing by under 20 arcseconds for the planets and under 10 for the angles.</p>
-<p>No AI writes a horoscope, no birth chart is stored on a server, and nothing here claims to know what will happen to you.</p>
+<p>No AI writes a horoscope, and nothing here claims to know what will happen to you.</p>
 
-<h2>The three things people come for</h2>
+<h2>What people come for</h2>
 <div class="grid g3">
   <a class="tile" href="/natal-chart"><b>Natal chart</b><span>Cast one from a birth date, time and place, or read the worked example first.</span></a>
   <a class="tile" href="/horoscope"><b>Horoscope</b><span>Twelve sign readings generated from today's positions, not written last year.</span></a>
@@ -221,7 +221,7 @@ function buildNatalChart(site) {
   <a class="btn" href="/">Cast your chart</a>
   <a class="btn ghost" href="/natal-chart/how-to-read-your-birth-chart">How to read it</a>
 </div>
-<p class="small muted">Place search fills the timezone and coordinates. An unknown birth time can be cast for noon, with the angles marked approximate.</p>
+<p class="small muted">Place search fills the timezone and coordinates.</p>
 
 ${keyFacts('Key facts', [
     'A natal chart needs a date, a local time and a place; the place sets the coordinates and the timezone in force that day.',
@@ -382,7 +382,7 @@ function buildHoroscopeIndex() {
     body: `
 <p class="eyebrow">Today</p>
 <h1>Daily horoscope, from computed positions</h1>
-<p class="lede">Positions are computed; the sign readings are written per sign, for today, the week and the month. The twelve differ because one sky falls in a different house for each.</p>
+<p class="lede">Positions are computed; the sign readings are written per sign, for today, the week and the month.</p>
 <p class="small muted">${CACHING_LINE}</p>
 
 ${keyFacts('The sky right now', [
@@ -705,7 +705,6 @@ ${keyFacts('Today', [
       nowRetro.length
         ? `${nowRetro.length === 1 ? 'One planet is' : `${nowRetro.length} planets are`} retrograde: ${nowRetro.join(', ')}.`
         : 'No planet is retrograde today.',
-      'Retrograde motion is an effect of relative orbital speed, not a reversal of the planet.',
       mercuryLine,
       'The app reads it as review and repair rather than a ban on action.',
     ])}
@@ -900,7 +899,7 @@ ${answer('The life path number is the single digit produced by reducing the digi
 <p>Each letter takes its Pythagorean value (A to I are 1 to 9, J to R repeat 1 to 9, S to Z are 1 to 8). Names are folded to the basic Latin alphabet first: accents are removed, ligatures mapped to plain letters, and spaces, hyphens, apostrophes and digits skipped. Y counts as a consonant here; some systems treat it as a vowel, which changes the soul urge of a name such as Lynn. Master numbers are kept at every step, so a total of 38 reduces to 11 and stays there.</p>
 
 <h2>Why master numbers are not reduced</h2>
-<p>Eleven, twenty-two and thirty-three reduce to two, four and six on a second pass, but the readings differ: 11 is heightened sensitivity, 22 a builder's number, 33 teaching. Astraea keeps all three and says so rather than flattening them into a single digit.</p>
+<p>Eleven, twenty-two and thirty-three reduce to two, four and six on a second pass, but the readings differ: 11 is heightened sensitivity, 22 a builder's number, 33 teaching.</p>
 
 <h2>Numerology and the calendar</h2>
 <p>Each day has a personal number, computed from the birth day and month against the current date. The daily score is a composite: the calendar adds that number's tone to the astrological score as one weighted component. It is a small weight, not the deciding factor, and the app lists that component with the others under the score.</p>
@@ -1014,7 +1013,7 @@ function buildDigest() {
 
 ${keyFacts('How it works', [
     'You need a chart first: the digest is read against a birth time and place.',
-    'The address must be confirmed from the email before anything is sent. One step, one click.',
+    'The address must be confirmed from the email before anything is sent.',
     'Every message carries a one-click unsubscribe link that stops all future mail immediately.',
     'The stored profile is the birth date, time, place and coordinates needed to compute the day, plus the address. Nothing else.',
   ])}
@@ -1063,7 +1062,7 @@ function buildAbout() {
     body: `
 <p class="eyebrow">About</p>
 <h1>About Astraea</h1>
-<p class="lede">Astraea is a browser-based astrology app built by one developer: natal charts, day scores and an optional daily email. It employs no astrologers and claims none.</p>
+<p class="lede">Astraea is a browser-based astrology app built by one developer: natal charts, day scores and an optional daily email.</p>
 
 <h2>Who builds it</h2>
 <p>Astraea is designed, written and maintained by Abdulroqeeb, who publishes the source at <a href="https://github.com/Abdulroqeeb19/astraea" rel="noopener">github.com/Abdulroqeeb19/astraea</a>. No astrology credential is claimed for the written readings, and none is implied. The astronomical calculations rest on an open ephemeris library and a published accuracy test rather than on personal authority.</p>
@@ -1081,14 +1080,14 @@ function buildAbout() {
 
 <h2>What it does not do</h2>
 <ul>
-  <li>It does not predict events, and it does not claim accuracy about the future.</li>
+  <li>It does not predict events or claim accuracy about the future.</li>
   <li>It does not give medical, legal, financial or safety advice. A calendar colour is not a diagnosis or an instruction.</li>
   <li>It does not store your birth chart on a server, sell data, or run advertising.</li>
   <li>It does not generate readings with a language model. The assistant answers questions about the site and the chart on screen; it does not write horoscopes.</li>
 </ul>
 
 <h2>How it is paid for</h2>
-<p>The chart, calendar, sky events, playbook, numbers and journal are free. Four deeper views are paid one time each per chart: detailed analysis, money and work, electional search, and the risk calendar. No subscription, no renewal. The live price is shown before a checkout opens, and payment runs through Paystack or a bank transfer confirmed by hand.</p>
+<p>The chart, calendar, sky events, playbook, numbers and journal are free. Four deeper views are paid one time each per chart: detailed analysis, money and work, electional search, and the risk calendar. No subscription. The live price is shown before a checkout opens, and payment runs through Paystack or a bank transfer confirmed by hand.</p>
 
 <p class="small muted">This page was last reviewed on ${UPDATED_LABEL}. If something on it stops being true, that is a bug: <a href="/contact">tell us</a>.</p>
 
@@ -1113,7 +1112,6 @@ ${keyFacts('In short', [
     'Frame: apparent geocentric ecliptic longitudes from astronomy-engine.',
     'Zodiac: tropical, so zero degrees Aries is the March equinox. Houses are Placidus, whole sign by choice, with Porphyry above the polar circle.',
     'Measured disagreement with the Swiss Ephemeris is in the table below, from a test that runs on every change.',
-    'Chiron comes from JPL SBDB elements, Lilith is the mean lunar apogee, and the nodes are mean.',
   ])}
 
 <h2>How are the planetary positions calculated?</h2>
@@ -1190,7 +1188,7 @@ function buildEditorial() {
 
 <h2>Rules the copy follows</h2>
 <ul>
-  <li>No prediction of a specific event, and no claim of accuracy about the future.</li>
+  <li>No prediction of a specific event or claim of accuracy about the future.</li>
   <li>No medical, legal, financial or safety advice, and no implication that a chart replaces professional help.</li>
   <li>No invented authority: no astrologer is named as an author, and no credential is claimed.</li>
   <li>No invented data: every number on a page is traceable to a computation, and the method is published.</li>
@@ -1222,7 +1220,7 @@ function buildPrivacy() {
 
 ${keyFacts('The short version', [
     'A natal chart is calculated on your device and kept in this browser.',
-    'No account is needed to cast a chart, and casting uploads nothing.',
+    'No account is needed to cast a chart.',
     'Only the digest and unlocks keep your chart on a server; mail waits for your confirmation.',
     'No advertising, no third-party analytics and no tracking pixel in the email.',
   ])}
@@ -1268,7 +1266,7 @@ function buildTerms() {
 <p>You are responsible for the birth data you enter: an approximate time gives an approximate chart, and the interface marks what it cannot know. Do not store another person's details without their knowledge.</p>
 
 <h2>One-time unlocks</h2>
-<p>Four views are paid one time each per chart: detailed analysis, money and work, electional search, and the risk calendar. An unlock belongs to the account and the chart it was bought for, so a new chart needs its own. No subscription, nothing renews. Payments run through Paystack or a bank transfer confirmed by hand, with the price shown before a checkout opens.</p>
+<p>Four views are paid one time each per chart: detailed analysis, money and work, electional search, and the risk calendar. An unlock belongs to the account and the chart it was bought for, so a new chart needs its own. No subscription. Payments run through Paystack or a bank transfer confirmed by hand, with the price shown before a checkout opens.</p>
 
 <h2>Availability and changes</h2>
 <p>The site is provided as it is. Features may change and calculations may be corrected; a significant correction is noted on the <a href="/methodology">methodology page</a>. The source is public, so a reader can check for themselves.</p>
@@ -1393,7 +1391,7 @@ ${keyFacts('How the month is built', [
 <p>It is a timing aid, not a forecast of a return. Draws and matches carry the odds they carry, and chance games have a negative expected return over time; no hour changes that. An investment decision also needs the numbers, the terms and your own judgement. Nothing here is financial advice, and the <a href="/terms">terms of use</a> say the same.</p>
 
 <h2>What it costs</h2>
-<p>One-time unlock per chart, separate from Best dates. The live price is shown before a checkout opens, there is no subscription, and the calendar, sky events and playbook in the app stay free.</p>
+<p>One-time unlock per chart, separate from Best dates. The live price is shown before a checkout opens, and the calendar, sky events and playbook in the app stay free.</p>
 
 <div class="cta"><a class="btn" href="/">Open Astraea</a><a class="btn ghost" href="/methodology">Read the method</a></div>
 
