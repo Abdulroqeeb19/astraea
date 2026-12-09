@@ -957,7 +957,7 @@ function buildLifePath(url, site) {
   <label for="date" style="display:block;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Birth date</label>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <input id="date" name="date" type="date" value="${esc(raw)}" required
-      style="flex:1 1 200px;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0c0a15;color:var(--ink);font:inherit" />
+      style="flex:1 1 200px;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit" />
     <button class="btn" type="submit">Calculate</button>
   </div>
   <p class="small muted" style="margin:10px 0 0">The form uses a normal page request, so the number appears in the HTML and can be linked or cited.</p>
