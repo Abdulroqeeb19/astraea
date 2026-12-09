@@ -69,6 +69,7 @@ main{padding:34px 0 10px;min-height:60vh}
 .crumbs ol{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
 .crumbs li+li::before{content:'/';margin-right:8px;color:var(--muted)}
 .crumbs a{border:0;color:var(--muted)}
+.crumbs a:hover,.crumbs a:focus-visible{color:var(--ink);border-bottom:1px solid var(--gold)}
 h1{font-family:var(--serif);font-weight:600;color:var(--ink);font-size:clamp(30px,5vw,46px);line-height:1.12;margin:0 0 14px;letter-spacing:-.01em}
 h2{font-family:var(--serif);font-weight:600;color:var(--ink);font-size:clamp(22px,3vw,30px);line-height:1.2;margin:38px 0 10px}
 h3{font-family:var(--serif);font-weight:600;color:var(--ink);font-size:20px;margin:24px 0 8px}
