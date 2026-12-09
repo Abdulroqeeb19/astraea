@@ -27,7 +27,7 @@ const CSS = `
    when it follows a link into a server-rendered page. */
 @media (prefers-color-scheme: light){:root{--bg:#f6f7fb;--bg2:#eef0f7;--fg-rgb:10,14,31;
 --panel:rgba(10,14,31,.04);--line:rgba(124,58,237,.30);
---ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#6d28d9;--gold2:#7c3aed;
+--ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#6d28d9;--gold2:#6d28d9;
 --violet:#5b4b93;--field:#eef0f7}}
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400 600;font-display:swap;
 src:url('/fonts/cormorant-garamond-400-normal.woff2') format('woff2')}
@@ -61,7 +61,7 @@ h2{font-family:var(--serif);font-weight:600;color:var(--ink);font-size:clamp(22p
 h3{font-family:var(--serif);font-weight:600;color:var(--ink);font-size:20px;margin:24px 0 8px}
 p{margin:0 0 14px;max-width:74ch}
 .lede{font-size:18px;color:var(--ink2);max-width:70ch}
-.eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}
+.eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold2);margin:0 0 10px}
 .muted{color:var(--muted)}
 .small{font-size:13.5px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:22px 0}
@@ -102,7 +102,7 @@ dl.faq dd{margin:6px 0 0;max-width:74ch}
 .notice{border-left:2px solid var(--gold);padding:2px 0 2px 16px;color:var(--ink2);margin:18px 0}
 footer.site{border-top:1px solid var(--line);margin-top:46px;padding:34px 0 40px;font-size:13.5px;color:var(--muted)}
 footer.site .cols{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
-footer.site h4{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 10px;font-weight:500}
+footer.site h4{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold2);margin:0 0 10px;font-weight:500}
 footer.site ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 footer.site a{border:0;color:var(--ink2)}
 footer.site a:hover{color:var(--ink)}
