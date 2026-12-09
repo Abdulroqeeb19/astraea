@@ -134,8 +134,6 @@
     --bg-rgb: 246, 247, 251;
     --focus: #7c3aed;
   }
-  .modal { background: var(--bg-2); }
-  .place-results { background: var(--bg-2); }
 }
 
 /* The header switch writes data-theme, so a stored choice beats the OS. The
@@ -321,7 +319,6 @@ nav.tabs { display: flex; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
 .btn.primary { background: var(--gold); color: #fff; border-color: transparent; font-weight: 600; }
 .btn.primary:hover { filter: brightness(1.06); }
 .btn.ghost { border-color: var(--line-soft); color: var(--muted); }
-.btn.ghost:hover { color: var(--ivory); }
 .btn.sm { min-height: var(--s7); padding: 0 var(--s3); font-size: var(--text-xs); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .btn:disabled:hover, .btn[aria-disabled="true"]:hover { filter: none; }
