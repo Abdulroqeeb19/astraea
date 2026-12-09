@@ -38,7 +38,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink2);font-family:var(--sans);font-size:16px;line-height:1.65}
 a{color:var(--gold2);text-decoration:none;border-bottom:1px solid rgba(124,58,237,.28)}
 a:hover,a:focus-visible{color:var(--ink);border-bottom-color:var(--gold)}
-:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:2px}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:2px}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
 .skip{position:absolute;left:-9999px}
 .skip:focus{left:12px;top:12px;background:var(--ink);color:var(--bg);padding:12px 16px;z-index:9}
@@ -92,6 +92,8 @@ border:1px solid var(--line);font-size:12.5px;color:var(--ink2);margin:0 6px 6px
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;
 background:var(--gold);color:#fff;font-weight:600;border:0;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase}
 .btn:hover{color:#fff;filter:brightness(1.06)}
+.btn:focus-visible{color:#fff;filter:none}
+.btn.ghost:focus-visible{color:var(--ink)}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .btn.ghost:hover{background:var(--hover);border-color:var(--line);color:var(--ink);filter:none}
 .cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:22px 0}
