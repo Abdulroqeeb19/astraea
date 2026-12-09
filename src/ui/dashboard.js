@@ -158,11 +158,11 @@ function scoreRing(score, color) {
   const off = c * (1 - score / 100);
   const col = { green: '#58c993', yellow: '#e2b455', red: '#e06f6f' }[color];
   return `<svg class="db-ring" viewBox="0 0 104 104" width="104" height="104" aria-label="Today\'s score ${score} out of 100">
-    <circle cx="52" cy="52" r="40" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="4"/>
+    <circle class="ring-track" cx="52" cy="52" r="40" fill="none" stroke-width="4"/>
     <circle cx="52" cy="52" r="40" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"
       stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 52 52)"/>
-    <text x="52" y="59" text-anchor="middle" font-size="30" fill="#e8eaf2" font-family="Inter, sans-serif">${score}</text>
-    <text x="52" y="74" text-anchor="middle" font-size="6.5" letter-spacing="1.8" fill="#938ca4" font-family="Inter,sans-serif">${color.toUpperCase()}</text>
+    <text class="ring-n" x="52" y="59" text-anchor="middle" font-size="30" font-family="Inter, sans-serif">${score}</text>
+    <text class="ring-l" x="52" y="74" text-anchor="middle" font-size="6.5" letter-spacing="1.8" font-family="Inter,sans-serif">${color.toUpperCase()}</text>
   </svg>`;
 }
 

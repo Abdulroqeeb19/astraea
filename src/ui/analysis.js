@@ -185,7 +185,7 @@ function housesPanel(natal, sky) {
         </div>
         ${h.rulerAspects.length ? `<div class="an-block">
           <div class="an-fact-h">Ruler\'s aspects</div>
-          <div class="an-list">${h.rulerAspects.map((a) => `<span class="chip"><span style="color:${a.color}">${a.glyph}</span> ${esc(bodyName(a.other))} ${esc(a.name.toLowerCase())} | ${a.orb.toFixed(1)}°</span>`).join('')}</div>
+          <div class="an-list">${h.rulerAspects.map((a) => `<span class="chip"><span class="asp-glyph ${a.tone || 'adjust'}">${a.glyph}</span> ${esc(bodyName(a.other))} ${esc(a.name.toLowerCase())} | ${a.orb.toFixed(1)}°</span>`).join('')}</div>
         </div>` : ''}
         ${h.transits.length ? `<div class="an-block">
           <div class="an-fact-h">Transits now</div>

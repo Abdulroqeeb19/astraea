@@ -43,7 +43,6 @@ let hasSavedProfile = false;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const ELEM_COL = { fire: '#d98a66', earth: '#8fae7a', air: '#7fa8d8', water: '#9a8ad0' };
 
 const DEFAULT_PROFILE = {
   name: 'Alex Rivera',
@@ -412,7 +411,7 @@ function renderChart() {
           ${ascpects.map((a) => {
             const r = aspectReading(a.a, a.b, a);
             return `<div class="aspect-item" title="${esc(r.gift)} / ${esc(r.friction)}">
-              <span class="g" style="color:${a.color}">${a.glyph}</span>
+              <span class="g asp-glyph ${a.tone || 'adjust'}">${a.glyph}</span>
               <span class="t">${esc(bodyName(a.a))} ${esc(a.name.toLowerCase())} ${esc(bodyName(a.b))}</span>
               <span class="o">${a.orb.toFixed(1)}°</span>
             </div>`;
@@ -531,11 +530,11 @@ function scoreRing(score, color) {
   const off = c * (1 - score / 100);
   const col = { green: '#58c993', yellow: '#e2b455', red: '#e06f6f' }[color];
   return `<svg class="score-ring" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
-    <circle cx="48" cy="48" r="34" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/>
+    <circle class="ring-track" cx="48" cy="48" r="34" fill="none" stroke-width="4"/>
     <circle cx="48" cy="48" r="34" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"
       stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 48 48)"/>
-    <text x="48" y="54" text-anchor="middle" font-size="25" fill="#e8eaf2" font-family="Inter, sans-serif">${score}</text>
-    <text x="48" y="69" text-anchor="middle" font-size="6.5" letter-spacing="1.6" fill="#938ca4" font-family="Inter,sans-serif">${color.toUpperCase()}</text>
+    <text class="ring-n" x="48" y="54" text-anchor="middle" font-size="25" font-family="Inter, sans-serif">${score}</text>
+    <text class="ring-l" x="48" y="69" text-anchor="middle" font-size="6.5" letter-spacing="1.6" font-family="Inter,sans-serif">${color.toUpperCase()}</text>
   </svg>`;
 }
 
@@ -545,16 +544,16 @@ function dayCell(day, iso, selected, todayIso, isCurrentMonth) {
   if (iso === selected) cls.push('selected');
   if (iso === todayIso) cls.push('today');
   const badges = [];
-  for (const b of day.badges.filter((x) => !x.label.startsWith('Moon enters')).slice(0, 2)) badges.push(`<span style="color:#dcc08a" title="${esc(b.label)}">${b.glyph}</span>`);
+  for (const b of day.badges.filter((x) => !x.label.startsWith('Moon enters')).slice(0, 2)) badges.push(`<span style="color:var(--amber)" title="${esc(b.label)}">${b.glyph}</span>`);
   if (day.eclipse) badges.push(`<span class="eclipse-mark" title="${esc(day.eclipse.label)}"></span>`);
   const retroShort = day.retro.filter((r) => ['Mercury', 'Venus', 'Mars'].includes(r)).map((r) => r.slice(0, 3));
-  if (retroShort.length) badges.push(`<span title="${retroShort.join(', ')} retrograde" style="color:#b7a9dd">Rx</span>`);
+  if (retroShort.length) badges.push(`<span title="${retroShort.join(', ')} retrograde" style="color:var(--gold)">Rx</span>`);
   const marked = state.journal[iso];
   if (marked) cls.push('journaled');
   return `<button class="${cls.join(' ')}" data-iso="${iso}" ${isCurrentMonth ? '' : 'disabled'} ${marked ? `title="marked in the journal: ${marked.verdict === 'played' ? 'played out' : 'did not play out'}"` : ''}>
     <span class="dhead">
       <span class="num">${day.date.getDate()}</span>
-      <span class="moon" style="color:${ELEM_COL[SIGNS[day.moon.sign].element]}" title="Moon in ${SIGNS[day.moon.sign].name}">${SIGNS[day.moon.sign].glyph}</span>
+      <span class="moon" style="color:var(--el-${SIGNS[day.moon.sign].element})" title="Moon in ${SIGNS[day.moon.sign].name}">${SIGNS[day.moon.sign].glyph}</span>
     </span>
     <span class="dmid">
       <span class="score">${day.score}</span>
@@ -856,7 +855,7 @@ function renderPlaybook() {
 
   const aspectCards = aspects.map((a) => `<div class="pb-card">
         <div class="top">
-          <div class="g" style="color:${a.color}">${a.glyph}</div>
+          <div class="g asp-glyph ${a.tone || 'adjust'}">${a.glyph}</div>
           <div><div class="nm">${esc(a.name)}</div>
           <div class="pos">${a.orb}</div></div>
         </div>
