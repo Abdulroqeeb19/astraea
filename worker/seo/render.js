@@ -26,7 +26,7 @@ const CSS = `
 --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--max:1120px}
 /* Follow the OS scheme, so a phone in light mode keeps the app's light look
    when it follows a link into a server-rendered page. */
-@media (prefers-color-scheme: light){:root{--bg:#f6f7fb;--bg2:#eef0f7;--fg-rgb:10,14,31;
+@media (prefers-color-scheme: light){:root:not([data-theme]){--bg:#f6f7fb;--bg2:#eef0f7;--fg-rgb:10,14,31;
 --panel:rgba(10,14,31,.04);--line:rgba(124,58,237,.30);
 --ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#6d28d9;--gold2:#6d28d9;
 --violet:#5b4b93;--field:#eef0f7}}
