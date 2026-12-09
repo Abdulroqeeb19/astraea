@@ -44,6 +44,44 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+/* ------------------------------------------------------------------ */
+/* theme                                                               */
+/* ------------------------------------------------------------------ */
+/* The OS decides the first paint. A click on the header switch writes an
+   explicit choice that overrides it, and the choice is remembered here. */
+const THEME_KEY = 'cosmoryth.theme.v1';
+const storedTheme = (() => {
+  try {
+    const v = localStorage.getItem(THEME_KEY);
+    return v === 'light' || v === 'dark' ? v : null;
+  } catch (e) { return null; } /* storage blocked */
+})();
+if (storedTheme) document.documentElement.dataset.theme = storedTheme;
+const systemTheme = () => (typeof window !== 'undefined' && window.matchMedia
+  && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+const themeNow = () => document.documentElement.dataset.theme || systemTheme();
+function syncThemeButtons() {
+  const next = themeNow() === 'dark' ? 'light' : 'dark';
+  for (const b of document.querySelectorAll('[data-theme-toggle]')) {
+    const label = `Switch to ${next} mode`;
+    b.setAttribute('aria-label', label);
+    b.setAttribute('title', label);
+  }
+}
+function setTheme(next) {
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* storage blocked */ }
+  const chrome = next === 'dark' ? '#0a0e1f' : '#f6f7fb';
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.setAttribute('content', chrome);
+  syncThemeButtons();
+}
+if (typeof window !== 'undefined' && window.matchMedia) {
+  const mq = window.matchMedia('(prefers-color-scheme: light)');
+  const follow = () => { if (!document.documentElement.dataset.theme) syncThemeButtons(); };
+  if (mq.addEventListener) mq.addEventListener('change', follow);
+  else if (mq.addListener) mq.addListener(follow);
+}
+
 const DEFAULT_PROFILE = {
   name: 'Alex Rivera',
   date: '1990-06-15',
@@ -289,6 +327,15 @@ function header() {
           <span style="width:26px;height:26px;display:block">${phaseGlyph}</span>
           <span>Moon in <b>${SIGNS[sky.moonSign].name}</b> | <b>${Math.round(sky.mp.illumination * 100)}%</b> lit</span>
         </div>` : ''}
+        <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch to ${themeNow() === 'dark' ? 'light' : 'dark'} mode" title="Switch to ${themeNow() === 'dark' ? 'light' : 'dark'} mode">
+          <svg class="icon tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.2" />
+            <path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M5.2 18.8l1.6-1.6M17.2 6.8l1.6-1.6" />
+          </svg>
+          <svg class="icon tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6Z" />
+          </svg>
+        </button>
         ${accountSlot()}
         <button class="btn" data-open-birth>Birth data</button>
       </div>
@@ -1566,6 +1613,13 @@ window.addEventListener('resize', () => {
   if (now === wasPhone) return;
   wasPhone = now;
   if (state.view === 'today') render({ scroll: false });
+});
+
+/* One switch, in the header, so every view can change the theme. */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-theme-toggle]');
+  if (!t) return;
+  setTheme(themeNow() === 'dark' ? 'light' : 'dark');
 });
 
 document.addEventListener('click', (e) => {
