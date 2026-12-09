@@ -44,7 +44,6 @@ export function mountAssistant(getContext) {
       <p class="ai-note">A timing tool, not a verdict. The guide explains the site and this chart; it is not medical, legal or financial advice.</p>
     </section>
     <button type="button" class="ai-fab" data-ai-open aria-expanded="false" aria-controls="ai-panel">
-      <span class="ai-fab-mark" aria-hidden="true">\u2726</span>
       <span class="ai-fab-text">Ask</span>
     </button>`;
   document.body.appendChild(root);

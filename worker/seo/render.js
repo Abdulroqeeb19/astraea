@@ -19,6 +19,7 @@ const CSS = `
 :root{color-scheme:light dark;
 --bg:#0a0e1f;--bg2:#0f1324;--fg-rgb:255,255,255;
 --panel:rgba(255,255,255,.035);--line:rgba(124,58,237,.24);
+--hover:rgba(var(--fg-rgb),.06);--hover-line:rgba(var(--fg-rgb),.24);
 --ink:#e8eaf2;--ink2:#b8bed4;--muted:#9aa0b8;--gold:#7c3aed;--gold2:#a78bfa;
 --violet:#b7a9dd;--field:#0c0a15;
 --serif:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
@@ -34,8 +35,7 @@ src:url('/fonts/cormorant-garamond-400-normal.woff2') format('woff2')}
 @font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;
 src:url('/fonts/inter-400-normal.woff2') format('woff2')}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink2);font-family:var(--sans);font-size:16px;line-height:1.65;
-background-image:radial-gradient(1200px 600px at 50% -10%,rgba(124,58,237,.08),transparent 70%)}
+body{margin:0;background:var(--bg);color:var(--ink2);font-family:var(--sans);font-size:16px;line-height:1.65}
 a{color:var(--gold2);text-decoration:none;border-bottom:1px solid rgba(124,58,237,.28)}
 a:hover,a:focus-visible{color:var(--ink);border-bottom-color:var(--gold)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:2px}
@@ -49,7 +49,7 @@ header.site{border-bottom:1px solid var(--line);background:var(--bg);position:st
 .brand span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
 nav.site{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 nav.site a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:14px;border:0;border-radius:8px;color:var(--ink2)}
-nav.site a:hover{background:var(--panel);color:var(--ink)}
+nav.site a:hover{background:var(--hover);color:var(--ink)}
 nav.site a[aria-current=page]{background:rgba(124,58,237,.12);color:var(--gold2)}
 main{padding:34px 0 10px;min-height:60vh}
 .crumbs{font-size:13px;color:var(--muted);margin:0 0 18px}
@@ -65,7 +65,7 @@ p{margin:0 0 14px;max-width:74ch}
 .muted{color:var(--muted)}
 .small{font-size:13.5px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:22px 0}
-.facts{background:linear-gradient(180deg,rgba(124,58,237,.10),rgba(124,58,237,.03));border:1px solid rgba(124,58,237,.3)}
+.facts{background:var(--bg2);border:1px solid var(--line)}
 .facts h2{margin-top:0;font-size:20px}
 .facts ul{margin:0;padding-left:18px;display:grid;gap:8px}
 .facts li{font-size:15px}
@@ -74,7 +74,7 @@ p{margin:0 0 14px;max-width:74ch}
 .g3{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
 .g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .tile{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--ink2);border-bottom:1px solid var(--line)}
-.tile:hover{border-color:rgba(124,58,237,.5);background:rgba(var(--fg-rgb),.05)}
+.tile:hover{border-color:var(--hover-line);background:var(--hover)}
 .tile b{display:block;font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:4px}
 .tile span{font-size:13px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 4px}
@@ -91,9 +91,9 @@ border:1px solid var(--line);font-size:12.5px;color:var(--ink2);margin:0 6px 6px
 .pill.violet{color:var(--violet);border-color:var(--line)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;
 background:var(--gold);color:#fff;font-weight:600;border:0;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase}
-.btn:hover{color:#fff;filter:brightness(1.08)}
+.btn:hover{color:#fff;filter:brightness(1.06)}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
-.btn.ghost:hover{border-color:var(--gold);color:var(--ink);filter:none}
+.btn.ghost:hover{background:var(--hover);border-color:var(--line);color:var(--ink);filter:none}
 .cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:22px 0}
 dl.faq{margin:0}
 dl.faq dt{font-family:var(--serif);font-size:19px;color:var(--ink);margin-top:18px}
@@ -277,7 +277,7 @@ function footer() {
   <div class="cols">
     <div>
       <h4>Cosmoryth</h4>
-      <p class="small" style="margin:0">A natal chart cast in your browser and read against the living sky.</p>
+      <p class="small" style="margin:0">A natal chart cast in your browser and compared with the current sky.</p>
       <p class="small" style="margin:8px 0 0"><a href="/">Open the app</a></p>
     </div>
     <div><h4>Learn</h4><ul>

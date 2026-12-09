@@ -429,7 +429,7 @@ export function vocationView(state) {
 
   return `
   ${state.natal && state.natal.approx ? '<p class="db-caveat"><b>Birth time unknown:</b> the money houses and career angles are read from a noon chart, so the house placements below are approximate. The significators, signs and aspects are not.</p>' : ''}
-  <p class="eyebrow">Financial | career | business intelligence</p>
+  <p class="eyebrow">Money and work</p>
   <h1 style="margin-bottom:8px">Money, work, and the timing of both</h1>
   <p class="muted" style="max-width:780px;margin-bottom:16px">Not a daily horoscope. Three specialised readings from your own chart: the houses and planets that carry money, the angles and significators that shape a career, and a calendar that scores the actual chart of each business moment.</p>
   <div class="voc-disclaimer">

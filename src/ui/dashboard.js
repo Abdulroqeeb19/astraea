@@ -438,7 +438,7 @@ function eventsSection(d, part = 'all') {
   return `
   <section class="db-block">
     <div class="db-sec-head">
-      <h2>Upcoming cosmic events</h2>
+      <h2>Upcoming sky events</h2>
       ${more}
     </div>
     <div class="db-grid-2">
