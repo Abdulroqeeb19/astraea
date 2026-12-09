@@ -1724,6 +1724,6 @@ body:has(.modal-back) .ai { display: none; }
 .acct-badge {
   display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px;
   border-radius: 999px; background: var(--gold);
-  color: #17120a; font-size: 10px; font-weight: 600; letter-spacing: 0; line-height: 1;
+  color: #fff; font-size: 10px; font-weight: 600; letter-spacing: 0; line-height: 1;
 }
 .acct-transfers b { color: var(--gold-soft); font-weight: 600; }
