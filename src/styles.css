@@ -309,7 +309,7 @@ nav.tabs { display: flex; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
   border: 1px solid var(--gold-dim); background: transparent; color: var(--gold-soft);
   transition: background .2s, color .2s, border-color .2s, opacity .2s;
 }
-.btn:hover { background: var(--hover); }
+.btn:hover { background: var(--hover); color: var(--ivory); }
 .btn:active { background: rgba(124,58,237,.2); }
 .btn.primary { background: var(--gold); color: #17120a; border-color: transparent; font-weight: 600; }
 .btn.primary:hover { filter: brightness(1.06); }
