@@ -147,7 +147,7 @@ export function electionView(state) {
   return `
   <p class="eyebrow">Electional astrology</p>
   <h1 style="margin-bottom:8px">Find the moment</h1>
-  <p class="muted" style="max-width:780px;margin-bottom:22px">Choose the matter, the place and the range. ASTRAEA builds the chart of every candidate moment where it will actually happen - Ascendant, its ruler, the Moon, the planetary hour, the house of the matter and your own transits - then hands back the best window and three alternatives, with the reasoning.</p>
+  <p class="muted" style="max-width:780px;margin-bottom:22px">Choose the matter, the place and the range. COSMORYTH builds the chart of every candidate moment where it will actually happen - Ascendant, its ruler, the Moon, the planetary hour, the house of the matter and your own transits - then hands back the best window and three alternatives, with the reasoning.</p>
 
   <form class="card el-form" id="el-form" novalidate>
     ${e.fromCalendar ? `<div class="notice el-from-calendar">

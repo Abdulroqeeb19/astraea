@@ -79,7 +79,7 @@ export async function buildPlaybookPdf({ profile, born, data, generated }) {
   doc.setFontSize(9);
   doc.setCharSpace(0.9);
   set(GOLD);
-  doc.text('ASTRAEA  |  COSMIC PLAYBOOK', PAGE.m, y);
+  doc.text('COSMORYTH  |  COSMIC PLAYBOOK', PAGE.m, y);
   doc.setCharSpace(0);
   y += 10;
 
@@ -204,7 +204,7 @@ export async function buildPlaybookPdf({ profile, born, data, generated }) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     set(MUTED);
-    doc.text('ASTRAEA | natal intelligence', PAGE.m, PAGE.h - 9);
+    doc.text('COSMORYTH | natal intelligence', PAGE.m, PAGE.h - 9);
     doc.text(`Page ${i} of ${pages}`, RIGHT, PAGE.h - 9, { align: 'right' });
     if (i === pages) {
       doc.setFontSize(7);

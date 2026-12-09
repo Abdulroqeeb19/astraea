@@ -1418,7 +1418,7 @@ function render({ scroll = true } = {}) {
   const y = window.scrollY;
   app.innerHTML = header() + `<main>${body()}</main>
   <footer class="foot">
-    <span>ASTRAEA | natal intelligence</span>
+    <span>COSMORYTH | natal intelligence</span>
     <span>Tropical zodiac | apparent geocentric longitudes | Placidus houses with automatic Porphyry fallback above the polar circle | Chiron from JPL SBDB orbital elements | Lilith as the mean lunar apogee | lunar nodes as the mean node | Part of Fortune by day/night sect | electional windows judged from the event chart at the chosen place, with whole-sign houses from its Ascendant | eclipses and lunations computed, not copied.</span>
     <span>A timing tool, not a verdict. Nothing here overrides your own judgement.</span>
   </footer>`;
