@@ -90,8 +90,8 @@ border:1px solid var(--line);font-size:12.5px;color:var(--ink2);margin:0 6px 6px
 .pill.gold{color:var(--gold2);border-color:rgba(124,58,237,.45)}
 .pill.violet{color:var(--violet);border-color:var(--line)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:10px;
-background:linear-gradient(180deg,#d8bd85,#bfa068);color:#1a1408;font-weight:600;border:0;font-size:15px}
-.btn:hover{color:#120d05;filter:brightness(1.06)}
+background:var(--gold);color:#fff;font-weight:600;border:0;font-size:15px}
+.btn:hover{color:#fff;filter:brightness(1.08)}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .btn.ghost:hover{border-color:var(--gold);color:var(--ink);filter:none}
 .cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:22px 0}
