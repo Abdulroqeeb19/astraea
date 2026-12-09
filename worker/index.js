@@ -22,7 +22,7 @@ import { siteOrigin } from './seo/config.js';
    put its own buttons over them. */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'sha256-rn3GI8c7Z8DDHW3UKrqgPLWLO9kUoQA/J9EIHzmn6Xo='",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",

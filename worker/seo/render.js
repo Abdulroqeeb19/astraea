@@ -30,6 +30,11 @@ const CSS = `
 --panel:rgba(10,14,31,.04);--line:rgba(124,58,237,.30);
 --ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#6d28d9;--gold2:#6d28d9;
 --violet:#5b4b93;--field:#eef0f7}}
+:root[data-theme="light"]{color-scheme:light;--bg:#f6f7fb;--bg2:#eef0f7;--fg-rgb:10,14,31;
+--panel:rgba(10,14,31,.04);--line:rgba(124,58,237,.30);
+--ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#6d28d9;--gold2:#6d28d9;
+--violet:#5b4b93;--field:#eef0f7}
+:root[data-theme="dark"]{color-scheme:dark}
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400 600;font-display:swap;
 src:url('/fonts/cormorant-garamond-400-normal.woff2') format('woff2')}
 @font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;
@@ -51,6 +56,14 @@ nav.site{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 nav.site a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:14px;border:0;border-radius:8px;color:var(--ink2)}
 nav.site a:hover{background:var(--hover);color:var(--ink)}
 nav.site a[aria-current=page]{background:rgba(124,58,237,.12);color:var(--gold2)}
+.theme-toggle{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;display:grid;place-items:center;padding:0;margin-left:6px}
+.theme-toggle:hover{background:var(--hover);color:var(--ink)}
+.theme-toggle .icon{width:18px;height:18px}
+.theme-toggle .tt-sun{display:none}
+:root[data-theme="light"] .theme-toggle .tt-sun{display:block}
+:root[data-theme="light"] .theme-toggle .tt-moon{display:none}
+@media (prefers-color-scheme: light){:root:not([data-theme]) .theme-toggle .tt-sun{display:block}
+:root:not([data-theme]) .theme-toggle .tt-moon{display:none}}
 main{padding:34px 0 10px;min-height:60vh}
 .crumbs{font-size:13px;color:var(--muted);margin:0 0 18px}
 .crumbs ol{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
@@ -269,6 +282,15 @@ function header(current) {
         return `<a href="${href}"${active ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
       }).join('')}
     </nav>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">
+      <svg class="icon tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2" />
+        <path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M5.2 18.8l1.6-1.6M17.2 6.8l1.6-1.6" />
+      </svg>
+      <svg class="icon tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+        <path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6Z" />
+      </svg>
+    </button>
   </div>
 </header>
 <a class="skip" href="#main">Skip to content</a>`;
@@ -353,6 +375,41 @@ ${noindex
 <link rel="preload" href="/fonts/cormorant-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 ${extraHead}
+<script data-seo-theme>
+(function(){
+  var K='cosmoryth.theme.v1';
+  try{var v=localStorage.getItem(K);if(v==='light'||v==='dark')document.documentElement.dataset.theme=v;}catch(e){}
+  function now(){return document.documentElement.dataset.theme||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');}
+  function sync(){
+    var next=now()==='dark'?'light':'dark';
+    document.querySelectorAll('[data-theme-toggle]').forEach(function(b){
+      var L='Switch to '+next+' mode';
+      b.setAttribute('aria-label',L);
+      b.setAttribute('title',L);
+    });
+  }
+  function set(next){
+    document.documentElement.dataset.theme=next;
+    try{localStorage.setItem(K,next);}catch(e){}
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',next==='dark'?'#0a0e1f':'#f6f7fb');});
+    sync();
+  }
+  function ready(){
+    sync();
+    document.addEventListener('click',function(e){
+      var t=e.target&&e.target.closest?e.target.closest('[data-theme-toggle]'):null;
+      if(!t)return;
+      set(now()==='dark'?'light':'dark');
+    });
+    if(window.matchMedia){
+      var mq=window.matchMedia('(prefers-color-scheme: light)');
+      var follow=function(){if(!document.documentElement.dataset.theme)sync();};
+      if(mq.addEventListener)mq.addEventListener('change',follow);else if(mq.addListener)mq.addListener(follow);
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready();
+})();
+</script>
 <style>${CSS}</style>
 ${scriptLd(graph)}
 </head>

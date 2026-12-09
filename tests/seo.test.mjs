@@ -107,7 +107,7 @@ test('no page leaks an unescaped value or an unresolved placeholder', () => {
   for (const path of ALL) {
     const { html } = render(path);
     assert.doesNotMatch(html, /undefined|NaN|\[object Object\]/, path);
-    assert.doesNotMatch(html, /<script(?![^>]*application\/ld\+json)[^>]*>/i, `${path} ships a script`);
+    assert.doesNotMatch(html, /<script(?![^>]*application\/ld\+json)(?![^>]*data-seo-theme)[^>]*>/i, `${path} ships a script`);
   }
 });
 
