@@ -89,8 +89,8 @@ td.num,th.num{font-variant-numeric:tabular-nums}
 border:1px solid var(--line);font-size:12.5px;color:var(--ink2);margin:0 6px 6px 0}
 .pill.gold{color:var(--gold2);border-color:rgba(124,58,237,.45)}
 .pill.violet{color:var(--violet);border-color:var(--line)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:10px;
-background:var(--gold);color:#fff;font-weight:600;border:0;font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;
+background:var(--gold);color:#fff;font-weight:600;border:0;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase}
 .btn:hover{color:#fff;filter:brightness(1.08)}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .btn.ghost:hover{border-color:var(--gold);color:var(--ink);filter:none}
