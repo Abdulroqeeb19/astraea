@@ -96,6 +96,14 @@ export const MIGRATIONS = [
     ],
     down: ['DROP TABLE IF EXISTS owner_actions'],
   },
+  {
+    version: 8,
+    name: 'account_digest_link',
+    /* A digest subscription can belong to an account: one address, one record,
+       and one place to turn it off. Anonymous subscribers keep a null link. */
+    up: ['ALTER TABLE subscribers ADD COLUMN account_sub TEXT'],
+    down: [],
+  },
 ];
 
 const applied = new WeakMap();

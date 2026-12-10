@@ -4,7 +4,7 @@ Date: 10 December 2026
 Scope: everything a visitor touches from the first sign-up form to account settings and deletion.
 Method: read every route and client module on that path; measured a production build. No code was changed by the audit itself.
 
-**Status: the four P0 items are fixed, and P1 items 5, 7, 9, 10 and 11 are fixed too. Section 3 records the fix for each one. P1 items 6 and 8, P2 and P3 are still open.**
+**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. P2 and P3 are still open.**
 
 ## 1. Headline
 
@@ -79,7 +79,7 @@ The header dropdown then becomes: name, link to Settings, Sign out (plus the two
 
 **6. No way to change the email.** `accounts.email` is `UNIQUE` and is the login name; a change needs a code to the new address, a notice to the old one, and a decision about existing unlocks (they are keyed to `sub`, so they survive). Worth one route: `POST /auth/email`.
 
-**Open.** No `/auth/email` route exists yet.
+**Fixed.** `/settings` takes a new address, mails a code to it, and moves the account once that code is typed. Two routes serve it, `POST /api/me/email` and `POST /api/me/email/confirm`, and the old address gets a notice.
 
 **7. No name edit.** The name is used for numerology, the digest greeting and the assistant facts. It can be changed in the birth form but not on the account. One field.
 
@@ -87,7 +87,7 @@ The header dropdown then becomes: name, link to Settings, Sign out (plus the two
 
 **8. The digest is not part of the account.** `subscribers` and `accounts` are separate tables with separate confirm and unsubscribe semantics. A signed-in buyer who wants the daily email must type the address again and confirm again. Consolidating (join on verified email, store `account_sub` on the subscriber row) would also make deletion and export honest in one place.
 
-**Open.** The settings switch sends the code and follows the account address, but the subscription is still a separate `subscribers` row.
+**Fixed.** The subscriber row now carries `account_sub`, so a signed-in subscription is linked to the account that owns it. Turning the daily email on through settings stores that link; deletion and export find the row by the account as well as by address, and the account's address move carries the link with it. Anonymous subscribers keep a null link and still unsubscribe through the email link.
 
 **9. No legal link or consent line on any auth page.** Sign-up collects an email and a password; `/privacy` and `/terms` exist but are not linked from the auth template (`accounts.js` `page()`). One line of text.
 

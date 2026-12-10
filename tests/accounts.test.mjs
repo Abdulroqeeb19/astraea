@@ -854,3 +854,77 @@ test('the sign-in, sign-up and reset pages link the legal pages and say what the
     );
   }
 });
+
+test('a signed-in person can move the account to another address with a code', async () => {
+  const e = env();
+  const { cookie } = await signUp(e, { email: 'old@example.com', password: 'longenough' });
+  const user = await getUser(get('/', cookie), e);
+  const emailNow = () => e.DB.db.prepare('SELECT email FROM accounts WHERE id = ?').get(user.sub).email;
+  /* A confirmed digest row on the old address: it must follow the account. */
+  e.DB.db.prepare('INSERT INTO subscribers (id, email, token, profile, created_at, confirmed_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run('sub-old', 'old@example.com', 'tok-old', '{}', new Date().toISOString(), new Date().toISOString());
+  const box = mailbox();
+  try {
+    const start = await apiAs(e, user, 'POST', '/api/me/email', { email: 'New@Example.com' }, cookie);
+    assert.equal(start.status, 200);
+    assert.deepEqual(await start.json(), { ok: true, sent: true });
+    assert.deepEqual(box.sent.at(-1).to, ['new@example.com']);
+    assert.match(box.sent.at(-1).subject, /email change code/i);
+    assert.equal(emailNow(), 'old@example.com', 'nothing moves before the code');
+
+    const same = await apiAs(e, user, 'POST', '/api/me/email', { email: 'old@example.com' }, cookie);
+    assert.equal(same.status, 400);
+    const bad = await apiAs(e, user, 'POST', '/api/me/email', { email: 'not an address' }, cookie);
+    assert.equal(bad.status, 400);
+
+    const code = box.code();
+    const wrongCode = code === '000000' ? '000001' : '000000';
+    const wrong = await apiAs(e, user, 'POST', '/api/me/email/confirm', { email: 'new@example.com', code: wrongCode }, cookie);
+    assert.equal(wrong.status, 401);
+    assert.equal(emailNow(), 'old@example.com', 'a wrong code moves nothing');
+
+    const done = await apiAs(e, user, 'POST', '/api/me/email/confirm', { email: 'new@example.com', code }, cookie);
+    assert.equal(done.status, 200);
+    assert.equal((await done.json()).user.email, 'new@example.com');
+    assert.equal(emailNow(), 'new@example.com');
+
+    /* The old inbox hears about it; the old address is gone from the record. */
+    assert.deepEqual(box.sent.at(-1).to, ['old@example.com']);
+    assert.match(box.sent.at(-1).subject, /email address was changed/i);
+    assert.match(box.sent.at(-1).text, /from old@example\.com to new@example\.com/);
+
+    /* The session and the account id do not move: neither is keyed on the address. */
+    const after = await getUser(get('/', cookie), e);
+    assert.equal(after.email, 'new@example.com');
+    assert.equal(after.sub, user.sub);
+
+    /* The digest keeps one record, now on the address the account uses. */
+    assert.equal(e.DB.db.prepare('SELECT email FROM subscribers WHERE id = ?').get('sub-old').email, 'new@example.com');
+  } finally {
+    box.restore();
+  }
+});
+
+test('an address another account holds gets the same answer and no code', async () => {
+  const e = env();
+  const { cookie } = await signUp(e, { email: 'mine@example.com' });
+  await signUp(e, { email: 'theirs@example.com' });
+  const user = await getUser(get('/', cookie), e);
+  const box = mailbox();
+  try {
+    const res = await apiAs(e, user, 'POST', '/api/me/email', { email: 'theirs@example.com' }, cookie);
+    assert.equal(res.status, 200, 'the same answer as a free address');
+    assert.deepEqual(await res.json(), { ok: true, sent: true });
+    assert.equal(box.sent.length, 0, 'no code is mailed for an address this account cannot claim');
+    assert.equal(
+      e.DB.db.prepare('SELECT email FROM accounts WHERE id = ?').get(user.sub).email,
+      'mine@example.com',
+    );
+
+    /* A signed-out caller cannot move anything. */
+    const anon = await apiAs(e, null, 'POST', '/api/me/email', { email: 'other@example.com' });
+    assert.equal(anon.status, 401);
+  } finally {
+    box.restore();
+  }
+});

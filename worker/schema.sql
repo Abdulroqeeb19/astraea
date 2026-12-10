@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS subscribers (
   last_sent TEXT,
   last_sent_at TEXT,
   last_failed_at TEXT,
-  last_error TEXT
+  last_error TEXT,
+  account_sub TEXT
 );
 CREATE INDEX IF NOT EXISTS subscribers_confirm ON subscribers (confirm_token);
 
@@ -32,7 +33,8 @@ INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES
   (4, 'digest_failure_state', '2026-01-01T00:00:00.000Z'),
   (5, 'confirm_expiry', '2026-01-01T00:00:00.000Z'),
   (6, 'owner_actions', '2026-01-01T00:00:00.000Z'),
-  (7, 'local_accounts', '2026-01-01T00:00:00.000Z');
+  (7, 'local_accounts', '2026-01-01T00:00:00.000Z'),
+  (8, 'account_digest_link', '2026-01-01T00:00:00.000Z');
 
 -- Accounts owned by this deployment, written only after a mailed code proves
 -- the address. A password hash is null for an account that only ever signs in

@@ -18,7 +18,10 @@ import { sendMail, mailConfigured } from './mail.js';
 import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
 import { validChartKey } from '../src/lib/chart-key.js';
 import { isOwner, openEntitlements } from './entitlements.js';
-import { clearSessionCookie, deleteAccount, sessionKey } from './accounts.js';
+import {
+  accountTakesEmail, clearSessionCookie, deleteAccount, mailEmailChangeCode, mailEmailChanged,
+  moveAccountEmail, sessionKey,
+} from './accounts.js';
 import { backupDump, validBackupToken } from './backup.js';
 import { checkKey, initializePayment, verifyPayment, refundPayment, validWebhook } from './paystack.js';
 import { bankDetails, cleanNote, cleanPayerName, cleanTransferRef, openTransfers } from './transfers.js';
@@ -58,6 +61,8 @@ const ENDPOINT_LIMITS = {
   '/api/paystack/verify': { limit: 30, windowMs: 10 * 60 * 1000 },
   '/api/me/delete': { limit: 3, windowMs: 60 * 60 * 1000 },
   '/api/me/profile': { limit: 20, windowMs: 60 * 60 * 1000 },
+  '/api/me/email': { limit: 10, windowMs: 60 * 60 * 1000 },
+  '/api/me/email/confirm': { limit: 10, windowMs: 60 * 60 * 1000 },
   '/api/me/sessions': { limit: 120, windowMs: 10 * 60 * 1000 },
   '/api/me/sessions/revoke': { limit: 10, windowMs: 60 * 60 * 1000 },
   '/api/me/digest': { limit: 10, windowMs: 60 * 60 * 1000 },
@@ -371,6 +376,13 @@ const priceTable = (env) => Object.fromEntries(FEATURE_KEYS.map((k) => {
   return [k, { amount, label: formatPrice(amount) }];
 }));
 
+/* A signed-in subscription can be found by its address or by the account that
+   owns it, since the address may have moved since it was created. */
+async function subscriberFor(store, user) {
+  if (!user) return null;
+  return (await store.byEmail(user.email || '')) || (await store.byAccount(user.sub));
+}
+
 async function exportMe(request, env, ctx) {
   const user = await ctx.user();
   if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
@@ -379,7 +391,7 @@ async function exportMe(request, env, ctx) {
   }
   if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
   const store = await openStore(env.DB);
-  const row = await store.byEmail(user.email);
+  const row = await subscriberFor(store, user);
   const unlocks = await (await openEntitlements(env.DB)).listFor(user.sub);
   return json(
     { ok: true, user: { sub: user.sub, email: user.email || '', name: user.name || '' }, subscriber: row, unlocks },
@@ -397,7 +409,7 @@ async function deleteMe(request, env, ctx) {
   }
   if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
   const store = await openStore(env.DB);
-  const row = await store.byEmail(user.email);
+  const row = await subscriberFor(store, user);
   if (row) await store.remove(row.id);
   await (await openEntitlements(env.DB)).revokeAll(user.sub);
   /* The account itself is this deployment's data too: remove the sign-in row,
@@ -421,6 +433,92 @@ async function updateProfile(request, env, ctx) {
   if (!name) return json({ ok: false, error: 'Enter a name.' }, 400);
   await env.DB.prepare('UPDATE accounts SET name = ? WHERE id = ?').bind(name, user.sub).run();
   return json({ ok: true, user: { ...userView(user), name } });
+}
+
+/**
+ * Start an email change: mail a code to the new address.
+ *
+ * The answer is the same whether or not another account already holds that
+ * address, so this route cannot be used to test who is registered. A taken
+ * address simply gets no code, and the page says so in a way that fits every
+ * address.
+ */
+async function startEmailChange(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const email = cleanEmail(String(body.email || ''));
+  if (!email) return json({ ok: false, error: 'Enter a valid email address.' }, 400);
+  if (email === String(user.email || '').toLowerCase()) {
+    return json({ ok: false, error: 'That is already your email address.' }, 400);
+  }
+  if (!mailConfigured(env)) {
+    return json({ ok: false, error: 'Email sending is not configured on this deployment.' }, 503);
+  }
+  /* Three codes to one address in ten minutes, counted before the lookup so a
+     probe costs the same as a change someone really wants. */
+  const gate = await rateLimit(env.DB, `email-change|${email}`, { limit: 3, windowMs: 10 * 60 * 1000 });
+  if (!gate.allowed) {
+    return json({ ok: false, error: 'Too many codes sent to that address. Try again in a few minutes.' }, 429, {
+      'Retry-After': String(gate.retryAfter),
+    });
+  }
+  if (!await accountTakesEmail(env, user, email)) return json({ ok: true, sent: true });
+  if (!await mailEmailChangeCode(env, email)) {
+    return json({ ok: false, error: 'The code could not be emailed. Try again in a moment.' }, 502);
+  }
+  return json({ ok: true, sent: true });
+}
+
+/**
+ * Finish an email change with the code from the new address.
+ *
+ * The old address gets a notice afterwards. The digest row moves with the
+ * account when the new address has none, so mail does not keep going to an
+ * address the person has just left.
+ */
+async function finishEmailChange(request, env, ctx, url) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const email = cleanEmail(String(body.email || ''));
+  const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
+  if (!email) return json({ ok: false, error: 'Enter a valid email address.' }, 400);
+  if (code.length !== 6) return json({ ok: false, error: 'Enter the six-digit code from your email.' }, 400);
+
+  const result = await moveAccountEmail(env, user, email, code);
+  if (result !== 'ok') {
+    const message = result === 'taken'
+      ? 'Another account already uses that address.'
+      : result === 'expired'
+        ? 'That code has expired. Ask for a new one.'
+        : result === 'too-many'
+          ? 'Too many wrong codes. Ask for a new one.'
+          : 'That code is not right. Check the digits and try again.';
+    const status = result === 'taken' ? 409 : result === 'expired' ? 410 : 401;
+    return json({ ok: false, error: message }, status);
+  }
+
+  const oldEmail = user.email;
+  try {
+    const store = await openStore(env.DB);
+    const row = await store.byEmail(oldEmail) || await store.byAccount(user.sub);
+    if (row) {
+      await env.DB.prepare(
+        'UPDATE subscribers SET email = ?, account_sub = COALESCE(account_sub, ?) WHERE id = ? AND NOT EXISTS (SELECT 1 FROM subscribers WHERE email = ?)',
+      ).bind(email, user.sub, row.id, email).run();
+    }
+  } catch (err) {
+    console.error('digest row move failed', err.message);
+  }
+  await mailEmailChanged(env, { oldEmail, newEmail: email, url });
+  return json({ ok: true, user: { ...userView(user), email } });
 }
 
 /** The account's open sessions. No ids leave this route, only dates. */
@@ -480,7 +578,15 @@ async function digestToggle(request, env, ctx, url) {
     return json({ ok: true, digest: 'off' });
   }
 
-  if (row && row.confirmedAt && !row.unsubscribedAt) return json({ ok: true, digest: 'active' });
+  if (row && row.confirmedAt && !row.unsubscribedAt) {
+    /* Keep the link to the account even when the row already exists, so an
+       older subscription is still found by the account after a sign-in. */
+    if (!row.accountSub) {
+      await env.DB.prepare('UPDATE subscribers SET account_sub = ? WHERE id = ?')
+        .bind(user.sub, row.id).run();
+    }
+    return json({ ok: true, digest: 'active' });
+  }
   if (!mailConfigured(env)) {
     return json({ ok: false, error: 'Email sending is not configured on this deployment.' }, 503);
   }
@@ -497,6 +603,7 @@ async function digestToggle(request, env, ctx, url) {
     token: row?.token || newToken(),
     confirmToken,
     confirmExpiresAt,
+    accountSub: user.sub,
     /* The chart this browser shows now is the one the digest should use. */
     profile,
   });
@@ -1391,6 +1498,14 @@ async function routeApi(request, env, url, ctx = {}) {
     if (path === '/api/me/profile') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await updateProfile(request, env, context);
+    }
+    if (path === '/api/me/email') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await startEmailChange(request, env, context);
+    }
+    if (path === '/api/me/email/confirm') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await finishEmailChange(request, env, context, url);
     }
     if (path === '/api/me/sessions') {
       if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);

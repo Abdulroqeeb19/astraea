@@ -63,7 +63,31 @@ function profileCard(ent) {
       </div>
     </form>
     <div style="display:grid;gap:8px;margin-top:16px">
-      <div><div class="tiny muted">Email</div><div>${esc(user.email || 'not set')}</div></div>
+      <div>
+        <div class="tiny muted">Email</div>
+        <div data-email-value>${esc(user.email || 'not set')}</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px">
+          <button type="button" class="btn ghost sm" data-email-open>Change email</button>
+          <span class="subscribe-status" data-email-status role="status" aria-live="polite"></span>
+        </div>
+        <div data-email-box style="display:none;margin-top:12px">
+          <form data-email-form novalidate style="display:grid;gap:10px;max-width:420px">
+            <div class="field" data-email-step="address">
+              <label for="set-email">New email address</label>
+              <input id="set-email" name="email" type="email" autocomplete="email" maxlength="254" />
+              <span class="hint">We send a six-digit code to the new address. The old address gets a notice after the change.</span>
+            </div>
+            <div class="field" data-email-step="code" style="display:none">
+              <label for="set-email-code">Code sent to <b data-email-target></b></label>
+              <input id="set-email-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" />
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <button type="submit" class="btn primary sm">Send code</button>
+              <button type="button" class="linkish" data-email-cancel>Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
       <div><div class="tiny muted">Account id</div><div><code class="acct-id">${esc(user.sub || '')}</code></div></div>
     </div>
   </div>`;
@@ -249,6 +273,114 @@ export function wireSettings(root, { setTheme, getProfile, refresh }) {
         say(status, err.message, 'err');
       } finally {
         if (button) button.disabled = false;
+      }
+    });
+  }
+
+  /* Email change: the address moves only after a code sent to it is typed,
+     and the page keeps its place while that happens. */
+  const emailForm = root.querySelector('[data-email-form]');
+  if (emailForm) {
+    const box = root.querySelector('[data-email-box]');
+    const openButton = root.querySelector('[data-email-open]');
+    const status = root.querySelector('[data-email-status]');
+    const value = root.querySelector('[data-email-value]');
+    const submit = emailForm.querySelector('button[type="submit"]');
+    const addressStep = emailForm.querySelector('[data-email-step="address"]');
+    const codeStep = emailForm.querySelector('[data-email-step="code"]');
+    const target = emailForm.querySelector('[data-email-target]');
+    const addressInput = emailForm.elements.email;
+    const codeInput = emailForm.elements.code;
+    let stage = 'address';
+    let pending = '';
+
+    const show = (step) => {
+      stage = step;
+      addressStep.style.display = step === 'address' ? '' : 'none';
+      codeStep.style.display = step === 'code' ? '' : 'none';
+      submit.textContent = step === 'code' ? 'Save new email' : 'Send code';
+    };
+
+    const close = () => {
+      box.style.display = 'none';
+      emailForm.reset();
+      pending = '';
+      show('address');
+      say(status, '');
+      openButton.focus();
+    };
+
+    openButton.addEventListener('click', () => {
+      box.style.display = 'block';
+      show('address');
+      say(status, '');
+      addressInput.focus();
+    });
+    emailForm.querySelector('[data-email-cancel]').addEventListener('click', close);
+
+    emailForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (stage === 'address') {
+        const email = String(addressInput?.value || '').trim();
+        if (!email) {
+          say(status, 'Enter the new email address.', 'err');
+          addressInput?.focus();
+          return;
+        }
+        submit.disabled = true;
+        say(status, 'Sending the code...');
+        try {
+          const res = await fetch('/api/me/email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'The code was not sent.');
+          pending = email;
+          if (target) target.textContent = email;
+          show('code');
+          codeInput?.focus();
+          /* A taken address gets no code and the same answer, so this hint has
+             to fit every address. */
+          say(status, 'We sent a code to the new address. If it does not arrive, that address may already be in use.', 'ok');
+        } catch (err) {
+          say(status, err.message, 'err');
+        } finally {
+          submit.disabled = false;
+        }
+        return;
+      }
+
+      const code = String(codeInput?.value || '').replace(/\D/g, '');
+      if (code.length !== 6) {
+        say(status, 'Enter the six-digit code from your email.', 'err');
+        codeInput?.focus();
+        return;
+      }
+      submit.disabled = true;
+      say(status, 'Saving the new address...');
+      try {
+        const res = await fetch('/api/me/email/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: pending, code }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'The address was not changed.');
+        if (value) value.textContent = pending;
+        pending = '';
+        emailForm.reset();
+        box.style.display = 'none';
+        show('address');
+        /* The snapshot still holds the old address, so refresh it for the rest
+           of the page and the digest card. */
+        await loadEntitlements(true);
+        say(status, 'Email changed. We sent a notice to the old address.', 'ok');
+      } catch (err) {
+        say(status, err.message, 'err');
+      } finally {
+        submit.disabled = false;
       }
     });
   }

@@ -116,7 +116,7 @@ function fakeD1() {
       return unlocks.filter((u) => u.user_sub === args[0] && u.feature === args[1] && u.chart_key === args[2]);
     }
     if (/^INSERT INTO subscribers/.test(sql)) {
-      const [id, email, token, confirmToken, confirmExpiresAt, profile, createdAt] = args;
+      const [id, email, token, confirmToken, confirmExpiresAt, profile, createdAt, accountSub] = args;
       const existing = find('email', email);
       if (existing) {
         Object.assign(existing, {
@@ -124,6 +124,7 @@ function fakeD1() {
           confirm_token: confirmToken,
           confirm_expires_at: confirmExpiresAt,
           profile,
+          account_sub: accountSub ?? existing.account_sub ?? null,
           unsubscribed_at: null,
           last_sent: null,
         });
@@ -131,12 +132,16 @@ function fakeD1() {
         rows.push({
           id, email, token, confirm_token: confirmToken, confirm_expires_at: confirmExpiresAt,
           profile, created_at: createdAt, confirmed_at: null, unsubscribed_at: null, last_sent: null,
+          account_sub: accountSub ?? null,
         });
       }
       return [];
     }
     if (/SELECT \* FROM subscribers WHERE email = \?/.test(sql)) {
       return [find('email', args[0])].filter(Boolean);
+    }
+    if (/SELECT \* FROM subscribers WHERE account_sub = \?/.test(sql)) {
+      return rows.filter((r) => r.account_sub === args[0]);
     }
     if (/SELECT \* FROM subscribers WHERE token = \?/.test(sql)) {
       return [find('token', args[0])].filter(Boolean);

@@ -9,7 +9,7 @@
 import { migrate } from './migrate.js';
 
 const SCHEMA = [
-  'CREATE TABLE IF NOT EXISTS subscribers (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE, confirm_token TEXT, confirm_expires_at TEXT, profile TEXT NOT NULL, created_at TEXT NOT NULL, confirmed_at TEXT, unsubscribed_at TEXT, last_sent TEXT)',
+  'CREATE TABLE IF NOT EXISTS subscribers (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE, confirm_token TEXT, confirm_expires_at TEXT, profile TEXT NOT NULL, created_at TEXT NOT NULL, confirmed_at TEXT, unsubscribed_at TEXT, last_sent TEXT, last_sent_at TEXT, last_failed_at TEXT, last_error TEXT, account_sub TEXT)',
   'CREATE INDEX IF NOT EXISTS subscribers_confirm ON subscribers (confirm_token)',
 ];
 
@@ -26,6 +26,7 @@ const toSub = (row) => (row ? {
   confirmedAt: row.confirmed_at,
   unsubscribedAt: row.unsubscribed_at,
   lastSent: row.last_sent,
+  accountSub: row.account_sub,
 } : null);
 
 function safeJson(text) {
@@ -52,20 +53,22 @@ export async function openStore(db) {
     byEmail: async (email) => toSub(await first('SELECT * FROM subscribers WHERE email = ?', email)),
     byToken: async (token) => toSub(await first('SELECT * FROM subscribers WHERE token = ?', token)),
     byConfirmToken: async (token) => toSub(await first('SELECT * FROM subscribers WHERE confirm_token = ?', token)),
+    byAccount: async (sub) => toSub(await first('SELECT * FROM subscribers WHERE account_sub = ?', sub)),
 
     /* One row per address: signing up again after leaving clears the leave. */
     save: (row) => run(
-      `INSERT INTO subscribers (id, email, token, confirm_token, confirm_expires_at, profile, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO subscribers (id, email, token, confirm_token, confirm_expires_at, profile, created_at, account_sub)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(email) DO UPDATE SET
          token = excluded.token,
          confirm_token = excluded.confirm_token,
          confirm_expires_at = excluded.confirm_expires_at,
          profile = excluded.profile,
+         account_sub = COALESCE(excluded.account_sub, subscribers.account_sub),
          unsubscribed_at = NULL,
          last_sent = NULL`,
       row.id, row.email, row.token, row.confirmToken, row.confirmExpiresAt,
-      JSON.stringify(row.profile), new Date().toISOString(),
+      JSON.stringify(row.profile), new Date().toISOString(), row.accountSub || null,
     ),
 
     /* One confirm, and never a way back on the list: an unsubscribe stands until

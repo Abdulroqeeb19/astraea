@@ -218,6 +218,8 @@ export function clearSessionCookie(env, url) {
 export async function deleteAccount(env, user) {
   if (!authConfigured(env) || !user?.sub) return;
   await ensure(env.DB);
+  await env.DB.prepare('DELETE FROM subscribers WHERE account_sub = ? OR email = ?')
+    .bind(user.sub, user.email || '').run();
   await env.DB.prepare('DELETE FROM auth_sessions WHERE user_sub = ?').bind(user.sub).run();
   await env.DB.prepare('DELETE FROM accounts WHERE id = ?').bind(user.sub).run();
   if (user.email) {
@@ -723,7 +725,8 @@ async function overLimit(env, key, rule) {
 function mailFor(code, kind = 'signin') {
   const what = kind === 'signup'
     ? 'confirmation'
-    : kind === 'reset' ? 'password reset' : 'sign-in';
+    : kind === 'reset' ? 'password reset'
+      : kind === 'email' ? 'email change' : 'sign-in';
   return {
     subject: `Your Cosmoryth ${what} code: ${code}`,
     text: `Your Cosmoryth ${what} code is ${code}.\n\nIt expires in ten minutes. If you did not ask for it, ignore this message.\n`,
@@ -766,6 +769,74 @@ async function mailPasswordChanged(env, { email, oldHash, url, how }) {
   } catch (err) {
     console.error('password change notice failed', err.message);
   }
+}
+
+/**
+ * Sent to an address the account has left. A login name that moves without a
+ * word is how a quiet takeover looks, and the old inbox needs to know that
+ * codes no longer reach it.
+ */
+function emailChangedMail(appUrl, { oldEmail, newEmail }) {
+  const contact = `${appUrl}/contact`;
+  return {
+    subject: 'Your Cosmoryth email address was changed',
+    text: `The email address on your Cosmoryth account was changed from ${oldEmail} to ${newEmail}.\n\n`
+      + 'Codes now go to the new address. Your password still works.\n\n'
+      + `If this was not you, tell the owner: ${contact}\n`,
+    html: `<p>The email address on your Cosmoryth account was changed from ${esc(oldEmail)} to ${esc(newEmail)}.</p>
+<p>Codes now go to the new address. Your password still works.</p>
+<p>If this was not you, <a href="${esc(contact)}">tell the owner</a>.</p>`,
+  };
+}
+
+/**
+ * Mail a code to the address a signed-in person wants to move to. The code is
+ * the proof that they read that inbox, exactly as at sign-up.
+ */
+export async function mailEmailChangeCode(env, email) {
+  return mailCode(env, email, 'email');
+}
+
+/**
+ * Tell the address an account has left. The account is moved before this runs,
+ * so a mail failure is logged and never blocks the change.
+ */
+export async function mailEmailChanged(env, { oldEmail, newEmail, url }) {
+  try {
+    await sendMail(env, {
+      to: oldEmail,
+      ...emailChangedMail(siteOrigin(env, url), { oldEmail, newEmail }),
+      idempotencyKey: `cosmoryth-email-changed-${await sha256Hex(`${oldEmail}:${newEmail}`)}`,
+    });
+  } catch (err) {
+    console.error('email change notice failed', err.message);
+  }
+}
+
+/** Is this address free for this account? Its own address always is. */
+export async function accountTakesEmail(env, user, email) {
+  const row = await env.DB.prepare('SELECT id FROM accounts WHERE email = ?').bind(email).first();
+  return !row || row.id === user.sub;
+}
+
+/**
+ * Move an account to another address once a code sent there has been typed.
+ * The address is the login name, so the row is updated in place: the sub, the
+ * unlocks and the sessions stay, because none of them is keyed on the address.
+ * Returns 'ok' | 'wrong' | 'expired' | 'too-many' | 'taken'.
+ */
+export async function moveAccountEmail(env, user, email, code) {
+  const result = await verifySignInCode(env, email, code);
+  if (result !== 'ok') return result;
+  if (!await accountTakesEmail(env, user, email)) return 'taken';
+  try {
+    await env.DB.prepare('UPDATE accounts SET email = ?, email_verified_at = ? WHERE id = ?')
+      .bind(email, new Date().toISOString(), user.sub).run();
+  } catch (err) {
+    if (/UNIQUE/i.test(err.message || '')) return 'taken';
+    throw err;
+  }
+  return 'ok';
 }
 
 /** Issue a code and mail it. False means the message did not go out. */
