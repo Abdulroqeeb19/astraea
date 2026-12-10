@@ -4,7 +4,7 @@ Date: 10 December 2026
 Scope: everything a visitor touches from the first sign-up form to account settings and deletion.
 Method: read every route and client module on that path; measured a production build. No code was changed by the audit itself.
 
-**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. All P2 items are done. P3: `election` and `risk` views are lazy-loaded and the assistant is gated on a `/api/health` probe; splitting `src/main.js` remains open.**
+**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. All P2 items are done. P3: `election` and `risk` views are lazy-loaded, the assistant is gated on a `/api/health` probe, and `src/main.js` is split into `ui/*` and `lib/*` modules. No P3 items remain open.**
 
 ## 1. Headline
 
