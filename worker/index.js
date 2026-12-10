@@ -10,7 +10,7 @@
  * Every response leaves through harden(): API answers and static assets get
  * the security headers, and HTML also gets a Content-Security-Policy.
  */
-import { handleAuth, getUser, sameOrigin } from './accounts.js';
+import { handleAuth, getUser, sameOriginRequest } from './accounts.js';
 import { handleApi } from './api.js';
 import { serveSeo, rebaseDocument } from './seo/index.js';
 import { siteOrigin } from './seo/config.js';
@@ -73,6 +73,11 @@ async function assets(request, env, url) {
   const rebased = rebaseDocument(await response.text(), origin);
   const headers = new Headers(response.headers);
   headers.delete('content-length');
+  /* The settings view is served by the app shell, so it is kept out of search
+     results with a header rather than a second HTML file. */
+  if (url.pathname.replace(/\/+$/, '') === '/settings') {
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   return new Response(rebased, { status: response.status, statusText: response.statusText, headers });
 }
 
@@ -91,7 +96,7 @@ async function route(request, env) {
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
     return handleApi(request, env, url, {
       user: () => getUser(request, env),
-      sameOrigin: (req) => sameOrigin(req, env.APP_ORIGIN),
+      sameOrigin: (req) => sameOriginRequest(req, env),
     });
   }
   return assets(request, env, url);

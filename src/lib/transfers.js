@@ -7,6 +7,7 @@
  * the owner approves.
  */
 import { FEATURES, formatPrice } from './pricing.js';
+import { openModal, setModalContent, closeModal } from './modal.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -161,17 +162,16 @@ function panel(bank, pending) {
 
 /** Open the owner's pending-transfer queue in the existing modal root. */
 export async function openTransferQueue() {
-  const root = document.getElementById('modal-root');
-  if (!root) return;
-  const close = () => { root.innerHTML = ''; };
-  root.innerHTML = `<div class="modal-back" data-back><div class="modal">
+  openModal(`<div class="modal-back" data-back><div class="modal">
     <p class="eyebrow">Owner</p>
     <h2 style="margin-bottom:14px">Bank transfers</h2>
     <div class="loading" style="padding:30px 0"><span class="spinner"></span><span>Loading claims...</span></div>
-  </div></div>`;
+  </div></div>`, { label: 'Bank transfers' });
 
+  const root = document.getElementById('modal-root');
+  if (!root) return;
   root.querySelector('[data-back]').addEventListener('click', (e) => {
-    if (e.target.matches('[data-back]')) close();
+    if (e.target.matches('[data-back]')) closeModal();
   });
 
   let pending = [];
@@ -183,16 +183,15 @@ export async function openTransferQueue() {
     pending = data.pending || [];
     bank = data.bank || null;
   } catch (err) {
-    const modal = root.querySelector('.modal');
-    if (modal) modal.innerHTML = `<p class="eyebrow">Owner</p><h2>Bank transfers</h2><p class="small" style="color:var(--red);margin-top:12px">${esc(err.message)}</p>
-      <div class="modal-actions"><button type="button" class="btn ghost" data-close>Close</button></div>`;
-    root.querySelector('[data-close]')?.addEventListener('click', close);
+    setModalContent(`<p class="eyebrow">Owner</p><h2>Bank transfers</h2><p class="small" style="color:var(--red);margin-top:12px">${esc(err.message)}</p>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close>Close</button></div>`);
+    root.querySelector('[data-close]')?.addEventListener('click', closeModal);
     return;
   }
 
+  setModalContent(panel(bank, pending));
   const modal = root.querySelector('.modal');
-  modal.innerHTML = panel(bank, pending);
-  modal.querySelector('[data-close]')?.addEventListener('click', close);
+  modal.querySelector('[data-close]')?.addEventListener('click', closeModal);
 
   modal.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-claim-approve], [data-claim-decline]');

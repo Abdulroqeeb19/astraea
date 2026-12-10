@@ -20,16 +20,19 @@ import {
 import { profileFromHash } from './lib/share.js';
 import { chartImageSvg, chartImageBlob, chartImageName, symbolFontDataUrl } from './lib/chart-image.js';
 import { subscribeCard, wireSubscribe, gateSubscribe } from './ui/subscribe.js';
-import { journalCard, wireJournal, entriesFor, journalView, wireJournalView } from './ui/journal.js';
+import { journalCard, wireJournal, entriesFor, journalView, wireJournalView, clearAll } from './ui/journal.js';
 import { buildPlaybook } from './lib/playbook.js';
 import { downloadPlaybookPdf } from './lib/playbook-pdf.js';
 import {
   accountSlot, paywall, settleReturn, loadEntitlements, unlocked, ownershipState, wirePaywall,
+  wireAccountMenu,
   current as entitlementsNow,
 } from './lib/entitlements.js';
 import { chartKey } from './lib/chart-key.js';
 import { openTransferQueue } from './lib/transfers.js';
 import { openSecurityPanel } from './lib/security-panel.js';
+import { openModal, closeModal } from './lib/modal.js';
+import { settingsView, wireSettings } from './ui/settings.js';
 import { FEATURES, formatPrice } from './lib/pricing.js';
 import { mountAssistant } from './lib/assistant.js';
 
@@ -69,12 +72,21 @@ function syncThemeButtons() {
   }
 }
 function setTheme(next) {
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* storage blocked */ }
-  const chrome = next === 'dark' ? '#0a0e1f' : '#f6f7fb';
+  if (next === 'system') {
+    /* No attribute and no saved key is the "follow this device" state. */
+    delete document.documentElement.dataset.theme;
+    try { localStorage.removeItem(THEME_KEY); } catch (e) { /* storage blocked */ }
+  } else {
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* storage blocked */ }
+  }
+  const chrome = themeNow() === 'dark' ? '#0a0e1f' : '#f6f7fb';
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.setAttribute('content', chrome);
   syncThemeButtons();
 }
+
+/** What the settings page should mark as chosen: an explicit theme, or the OS. */
+const themeChoice = () => document.documentElement.dataset.theme || 'system';
 if (typeof window !== 'undefined' && window.matchMedia) {
   const mq = window.matchMedia('(prefers-color-scheme: light)');
   const follow = () => { if (!document.documentElement.dataset.theme) syncThemeButtons(); };
@@ -1208,8 +1220,7 @@ function openBirthModal() {
   const p = state.profile.sample
     ? { ...state.profile, name: '', date: '', time: '', offset: '', lat: '', lon: '', place: '', timezone: '' }
     : state.profile;
-  const root = document.getElementById('modal-root');
-  root.innerHTML = `
+  openModal(`
   <div class="modal-back" data-close-modal>
     <div class="modal">
       <p class="eyebrow">Birth data</p>
@@ -1284,8 +1295,9 @@ function openBirthModal() {
         </div>
       </form>
     </div>
-  </div>`;
+  </div>`, { label: 'Birth data' });
 
+  const root = document.getElementById('modal-root');
   wireBirthPlace(root);
 
   root.querySelector('#birth-form').addEventListener('submit', (e) => {
@@ -1371,8 +1383,16 @@ function castProfile(next) {
   }, 16);
 }
 
-function closeModal() {
-  document.getElementById('modal-root').innerHTML = '';
+/** A short message in the shared modal, with one way out. */
+function inform(title, message) {
+  openModal(`<div class="modal-back" data-close-modal>
+    <div class="modal">
+      <p class="eyebrow">Account</p>
+      <h2 style="margin-bottom:10px">${esc(title)}</h2>
+      <p class="small muted" style="margin-bottom:18px">${esc(message)}</p>
+      <div class="modal-actions"><button type="button" class="btn primary" data-close-modal>Close</button></div>
+    </div>
+  </div>`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1460,6 +1480,7 @@ function render({ scroll = true } = {}) {
     playbook: renderPlaybook,
     numerology: renderNumerology,
     journal: renderJournal,
+    settings: () => settingsView({ theme: themeChoice() }),
   }[state.view];
 
   const y = window.scrollY;
@@ -1481,6 +1502,12 @@ function render({ scroll = true } = {}) {
   if (journalCardEl) wireJournal(journalCardEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
   const journalViewEl = app.querySelector('#journal-view');
   if (journalViewEl) wireJournalView(journalViewEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
+  const settingsEl = app.querySelector('#settings-view');
+  if (settingsEl) wireSettings(settingsEl, {
+    setTheme,
+    getProfile: () => state.profile,
+    refresh: async () => { await loadEntitlements(true); render({ scroll: false }); },
+  });
   const paywallEl = app.querySelector('.paywall');
   if (paywallEl) wirePaywall(paywallEl, key, () => render({ scroll: false }));
   const ownerTransfers = app.querySelector('[data-owner-transfers]');
@@ -1497,7 +1524,12 @@ function render({ scroll = true } = {}) {
      both from the account menu rather than by writing to the owner. */
   const accountDelete = app.querySelector('[data-account-delete]');
   if (accountDelete) accountDelete.addEventListener('click', async () => {
-    if (!window.confirm('Delete your subscriber record, your digest and every unlock on this account? This cannot be undone.')) return;
+    const yes = window.confirm(
+      'Delete your Cosmoryth account?\n\n'
+      + 'This removes the account, every session, your digest subscription and every unlock. '
+      + 'It also clears the chart and journal stored in this browser. This cannot be undone.',
+    );
+    if (!yes) return;
     const status = app.querySelector('[data-account-status]');
     accountDelete.disabled = true;
     if (status) status.textContent = 'Deleting...';
@@ -1509,8 +1541,18 @@ function render({ scroll = true } = {}) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Deletion failed.');
+
+      /* The account is gone on the server, so this device's own copy goes too:
+         the journal for this chart and the saved birth profile. */
+      clearAll(state.profile);
+      try { localStorage.removeItem(STORE); } catch (e) { /* storage blocked */ }
+      state.profile = { ...DEFAULT_PROFILE };
+      state.shared = false;
+      state.journal = {};
       await loadEntitlements(true);
+      compute();
       render({ scroll: false });
+      inform('Your account is deleted', 'You are signed out. This browser shows the sample chart now, and the chart and journal that were saved here are gone.');
     } catch (err) {
       if (status) status.textContent = err.message;
       accountDelete.disabled = false;
@@ -1623,9 +1665,14 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage]');
+  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements]');
   if (!t) return;
 
+  if (t.hasAttribute('data-retry-entitlements')) {
+    e.preventDefault();
+    loadEntitlements(true).then(() => render({ scroll: false }));
+    return;
+  }
   if (t.hasAttribute('data-save-image')) { e.preventDefault(); saveChartImage(t); return; }
   if (t.dataset.dbpage !== undefined) {
     e.preventDefault();
@@ -1734,9 +1781,8 @@ document.addEventListener('click', (e) => {
   }
 });
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeModal();
-});
+/* Escape closes a dialog inside the shared modal module, so it works for the
+   birth form, the account notice and the two owner panels alike. */
 
 /* ------------------------------------------------------------------ */
 /* assistant context                                                   */
@@ -1798,9 +1844,14 @@ if (bootShared) {
 }
 const bootPage = pageFromHash();
 if (!bootShared && bootPage >= 0) state.dbPage = bootPage;
+/* /settings is served by the app shell, so a link and a refresh both land on
+   the settings view instead of the dashboard. */
+if (!bootShared && window.location.pathname.replace(/\/+$/, '') === '/settings') state.view = 'settings';
 /* Paint the chrome and a loader in the first frame, then cast the chart. The
    ephemeris work is heavy enough that waiting for it leaves the page blank. */
 state.booting = true;
+/* One listener for both: Escape and a press outside the account menu. */
+wireAccountMenu();
 render();
 /* A visitor with no saved chart is asked for birth details before the sample
    day reads as their own. A shared link is exempt: it is what was sent. */

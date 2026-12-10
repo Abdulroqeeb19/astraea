@@ -12,6 +12,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 let snapshot = null;
 let inflight = null;
+/* True once a request for the account has failed. The header uses it to offer a
+   retry instead of a skeleton that would never resolve. */
+let failed = false;
 
 /* The server's answer for one feature on one chart, keyed `${feature}|${key}`.
    The snapshot's unlock list is only a fast path: a paid view renders only after
@@ -105,10 +108,11 @@ export async function loadEntitlements(force = false) {
   inflight = fetch('/api/entitlements', { headers: { accept: 'application/json' } })
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
-      if (data && data.ok) snapshot = data;
+      if (data && data.ok) { snapshot = data; failed = false; }
+      else failed = true;
       return snapshot;
     })
-    .catch(() => snapshot)
+    .catch(() => { failed = true; return snapshot; })
     .finally(() => { inflight = null; });
   return inflight;
 }
@@ -121,6 +125,14 @@ export function signInHref() {
 /** The header's account control. */
 export function accountSlot() {
   const s = snapshot;
+  if (!s && failed) {
+    /* The account request failed. Sign in stays reachable and the retry asks
+       again, so one bad answer does not hide the control for the whole visit. */
+    return `<span class="acct-failed" style="display:flex;gap:8px;align-items:center">
+      <a class="btn ghost sm acct-signin" href="${signInHref()}">Sign in</a>
+      <button type="button" class="linkish" data-retry-entitlements>Retry</button>
+    </span>`;
+  }
   if (!s) return '<span class="acct-loading skeleton" aria-hidden="true"></span>';
   if (!s.signedIn) {
     return `<a class="btn ghost sm acct-signin" href="${signInHref()}">Sign in</a>`;
@@ -140,15 +152,45 @@ export function accountSlot() {
       ${s.user?.sub ? `<code class="acct-id" title="Your account id">${esc(s.user.sub)}</code>` : ''}
       ${s.owner ? `<button type="button" class="linkish acct-transfers" data-owner-transfers>Bank transfers${pending ? ` <b>${pending}</b>` : ''}</button>` : ''}
       ${s.owner ? '<button type="button" class="linkish acct-security" data-owner-security>Security</button>' : ''}
-      <a class="linkish acct-password" href="/auth/password">Set or change password</a>
-      <a class="linkish acct-export" href="/api/me/export" download="cosmoryth-account.json">Download my data</a>
-      <button type="button" class="linkish acct-delete" data-account-delete>Delete my data</button>
-      <p class="tiny muted" data-account-status role="status" aria-live="polite"></p>
+      <a class="linkish acct-settings" href="/settings">Settings</a>
       <form method="post" action="/auth/signout">
         <button type="submit" class="linkish">Sign out</button>
       </form>
     </div>
   </details>`;
+}
+
+/**
+ * Shut the account menu from anywhere in the page.
+ *
+ * The menu is a <details> element, so the browser opens it and there is no
+ * close event to hang this on. Two listeners on the document do the job: a
+ * press outside the menu, and Escape. They stay on the document, so they keep
+ * working after the header is repainted.
+ */
+export function wireAccountMenu(doc = document) {
+  const menu = () => doc.querySelector('details.acct');
+
+  const onPress = (event) => {
+    const el = menu();
+    if (!el || !el.hasAttribute('open')) return;
+    /* A press inside the menu is one of its own controls, or the summary that
+       closes it, so leave it alone. */
+    if (event.target?.closest?.('details.acct')) return;
+    el.removeAttribute('open');
+  };
+  doc.addEventListener('pointerdown', onPress, true);
+  doc.addEventListener('click', onPress, true);
+
+  doc.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' && event.key !== 'Esc') return;
+    /* An open dialog owns Escape: it closes itself, not the menu behind it. */
+    if (doc.querySelector('#modal-root .modal')) return;
+    const el = menu();
+    if (!el || !el.hasAttribute('open')) return;
+    el.removeAttribute('open');
+    el.querySelector('summary')?.focus();
+  }, true);
 }
 
 /** The page shown in place of a paid view that this visitor has not bought. */

@@ -11,10 +11,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import {
-  handleAuth, getUser, hashPassword, verifyPassword, sameOrigin,
+  handleAuth, getUser, hashPassword, verifyPassword, sameOrigin, sameOriginRequest,
   issueSignInCode, verifySignInCode,
 } from '../worker/accounts.js';
 import { handleApi } from '../worker/api.js';
+import { rateLimitLeft } from '../worker/security.js';
 
 /** A D1-shaped adapter over Node's in-memory SQLite. */
 function d1() {
@@ -37,7 +38,7 @@ function d1() {
 const env = () => ({
   DB: d1(),
   AUTH_SECRET: 'test-secret-that-is-longer-than-thirty-two-bytes',
-  APP_ORIGIN: 'https://astraea.test',
+  APP_URL: 'https://astraea.test',
   RESEND_API_KEY: 're_test',
   MAIL_FROM: 'Cosmoryth <daily@test>',
 });
@@ -145,10 +146,51 @@ test('signing up emails a code, creates nothing, and only the code completes the
     assert.equal(user.email_verified, true);
     assert.match(user.sub, /^usr_/);
 
+    /* A taken address is answered exactly like a free one: same page, same
+       status. Only the inbox can see which code it received. */
     const duplicate = await handleAuth(post('/auth/signup', {
       email: 'ada@example.com',
     }), e, new URL('https://astraea.test/auth/signup'));
-    assert.equal(duplicate.status, 409);
+    assert.equal(duplicate.status, 200);
+    assert.match(await duplicate.text(), /action="\/auth\/signup\/verify"/);
+    assert.match(box.sent.at(-1).subject, /sign-in code/i);
+    assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM accounts').get().n, 1, 'no second account');
+  } finally {
+    box.restore();
+  }
+});
+
+test('signing up again with a known address applies the password that was typed', async () => {
+  const e = env();
+  const { cookie: first } = await signUp(e, { email: 'again@example.com', password: 'firstpass' });
+  const box = mailbox();
+  try {
+    const asked = await handleAuth(post('/auth/signup', { email: 'again@example.com' }),
+      e, new URL('https://astraea.test/auth/signup'));
+    assert.equal(asked.status, 200, 'the same page as a new address');
+    assert.match(box.sent.at(-1).subject, /sign-in code/i);
+
+    const code = box.code();
+    const done = await handleAuth(post('/auth/signup/verify', {
+      email: 'again@example.com', code, password: 'secondpass', confirm: 'secondpass',
+    }), e, new URL('https://astraea.test/auth/signup/verify'));
+    assert.equal(done.status, 303);
+    assert.ok(await getUser(get('/', cookieOf(done)), e), 'the code signs the existing account in');
+    assert.equal(await getUser(get('/', first), e), null, 'the session from the first sign-up is dead');
+    assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM auth_sessions').get().n, 1, 'only this browser holds a session');
+    assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM accounts').get().n, 1);
+    assert.match(box.sent.at(-1).subject, /password was changed/i, 'the owner is told');
+    assert.deepEqual(box.sent.at(-1).to, ['again@example.com']);
+
+    const old = await handleAuth(post('/auth/signin', {
+      email: 'again@example.com', password: 'firstpass',
+    }), e, new URL('https://astraea.test/auth/signin'));
+    assert.equal(old.status, 401, 'the code and the typed password replaced the old one');
+
+    const typed = await handleAuth(post('/auth/signin', {
+      email: 'again@example.com', password: 'secondpass',
+    }), e, new URL('https://astraea.test/auth/signin'));
+    assert.equal(typed.status, 303, 'the password typed on the sign-up page now signs in');
   } finally {
     box.restore();
   }
@@ -293,6 +335,9 @@ test('a forgotten password is reset with an emailed code and ends older sessions
       email: 'reset@example.com', code, password: 'brandnew1', confirm: 'brandnew1',
     }), e, new URL('https://astraea.test/auth/reset/verify'));
     assert.equal(done.status, 303);
+    assert.match(box.sent.at(-1).subject, /password was changed/i, 'the owner is told about the reset');
+    assert.deepEqual(box.sent.at(-1).to, ['reset@example.com']);
+    assert.match(String(box.sent.at(-1).text), /through a password reset/i, 'the notice names the reset');
     assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM auth_sessions').get().n, 1, 'every older session is gone');
     assert.equal(await getUser(get('/', cookie), e), null);
     assert.ok(await getUser(get('/', cookieOf(done)), e));
@@ -308,14 +353,21 @@ test('a forgotten password is reset with an emailed code and ends older sessions
   }
 });
 
-test('a reset refuses an address with no account and sends no mail', async () => {
+test('a reset answers an unknown address with the same page and sends no mail', async () => {
   const e = env();
   const box = mailbox();
   try {
     const res = await handleAuth(post('/auth/reset', { email: 'nobody@example.com' }),
       e, new URL('https://astraea.test/auth/reset'));
-    assert.equal(res.status, 404);
-    assert.equal(box.sent.length, 0);
+    assert.equal(res.status, 200, 'no 404, so the page cannot be used to probe addresses');
+    assert.match(await res.text(), /action="\/auth\/reset\/verify"/);
+    assert.equal(box.sent.length, 0, 'an unknown address is not mailed');
+
+    await signUp(e, { email: 'somebody@example.com' });
+    const known = await handleAuth(post('/auth/reset', { email: 'somebody@example.com' }),
+      e, new URL('https://astraea.test/auth/reset'));
+    assert.equal(known.status, 200, 'a known address gets the same page');
+    assert.match(box.sent.at(-1).subject, /password reset code/i);
   } finally {
     box.restore();
   }
@@ -325,22 +377,27 @@ test('the limits are counted before the account lookup answers', async () => {
   const e = env();
   /* The sign-up helper already spent one of the three per-address requests. */
   await signUp(e, { email: 'known@example.com' });
-  const allowed1 = await handleAuth(post('/auth/signup', { email: 'known@example.com' }),
-    e, new URL('https://astraea.test/auth/signup'));
-  assert.equal(allowed1.status, 409);
-  const allowed2 = await handleAuth(post('/auth/signup', { email: 'known@example.com' }),
-    e, new URL('https://astraea.test/auth/signup'));
-  assert.equal(allowed2.status, 409);
-  const spent = await handleAuth(post('/auth/signup', { email: 'known@example.com' }),
-    e, new URL('https://astraea.test/auth/signup'));
-  assert.equal(spent.status, 429, 'the lookup stops answering once the limit is spent');
+  const box = mailbox();
+  try {
+    const allowed1 = await handleAuth(post('/auth/signup', { email: 'known@example.com' }),
+      e, new URL('https://astraea.test/auth/signup'));
+    assert.equal(allowed1.status, 200);
+    const allowed2 = await handleAuth(post('/auth/signup', { email: 'known@example.com' }),
+      e, new URL('https://astraea.test/auth/signup'));
+    assert.equal(allowed2.status, 200);
+    const spent = await handleAuth(post('/auth/signup', { email: 'known@example.com' }),
+      e, new URL('https://astraea.test/auth/signup'));
+    assert.equal(spent.status, 429, 'the lookup stops answering once the limit is spent');
+  } finally {
+    box.restore();
+  }
 
   const f = env();
   await signUp(f, { email: 'known2@example.com' });
   for (let i = 0; i < 10; i += 1) {
     const probe = await handleAuth(post('/auth/reset', { email: `probe${i}@example.com` }),
       f, new URL('https://astraea.test/auth/reset'));
-    assert.equal(probe.status, 404);
+    assert.equal(probe.status, 200);
   }
   const registered = await handleAuth(post('/auth/reset', { email: 'known2@example.com' }),
     f, new URL('https://astraea.test/auth/reset'));
@@ -451,6 +508,28 @@ test('the account pages never mention Freebuff and old links go to the new page'
   assert.match(String(old.headers.get('location')), /^\/auth\/signin/);
 });
 
+test('a deployment with no APP_URL still accepts its own form posts and secures the cookie', async () => {
+  /* The bug this guards against: the origin used to come from an undocumented
+     APP_ORIGIN, so a deployment that followed the README refused every sign-in
+     and sign-up post as cross-site. */
+  const e = { ...env(), APP_URL: undefined };
+
+  assert.equal(sameOriginRequest(post('/auth/signin', {}, { origin: 'https://astraea.test' }), e), true);
+  assert.equal(sameOriginRequest(post('/auth/signin', {}, { origin: 'https://evil.test' }), e), false);
+
+  const { done, cookie } = await signUp(e, { email: 'nourl@example.com' });
+  assert.equal(done.status, 303);
+  assert.match(String(done.headers.get('set-cookie')), /Secure/, 'the page was served over https');
+  assert.ok(await getUser(get('/', cookie), e));
+});
+
+test('APP_URL is the origin a form post is trusted from', async () => {
+  const e = { ...env(), APP_URL: 'https://cosmoryth.example' };
+  assert.equal(sameOriginRequest(post('/auth/signin', {}, { origin: 'https://cosmoryth.example' }), e), true);
+  assert.equal(sameOriginRequest(post('/auth/signin', {}, { origin: 'https://astraea.test' }), e), true, 'the host that served it');
+  assert.equal(sameOriginRequest(post('/auth/signin', {}, { origin: 'https://evil.test' }), e), false);
+});
+
 test('a form post from another origin is refused', async () => {
   const e = env();
   const box = mailbox();
@@ -477,10 +556,301 @@ test('a form post from another origin is refused', async () => {
   }), 'https://astraea.test'), false);
 });
 
+/** Call the API as a signed-in reader; the same-origin check is stubbed true. */
+const apiAs = (e, user, method, path, body, cookie = '') => handleApi(
+  new Request(`https://astraea.test${path}`, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      origin: 'https://astraea.test',
+      ...(cookie ? { cookie } : {}),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  }),
+  e,
+  new URL(`https://astraea.test${path}`),
+  { user: async () => user, sameOrigin: () => true },
+);
+
+test('the account name can be changed from settings', async () => {
+  const e = env();
+  const { cookie } = await signUp(e, { email: 'name@example.com' });
+  const user = await getUser(get('/', cookie), e);
+  assert.ok(user);
+
+  const saved = await apiAs(e, user, 'POST', '/api/me/profile', { name: '  Ada   Lovelace ' }, cookie);
+  assert.equal(saved.status, 200);
+  assert.equal((await saved.json()).user.name, 'Ada Lovelace');
+  assert.equal(e.DB.db.prepare('SELECT name FROM accounts WHERE id = ?').get(user.sub).name, 'Ada Lovelace');
+
+  const empty = await apiAs(e, user, 'POST', '/api/me/profile', { name: '   ' }, cookie);
+  assert.equal(empty.status, 400);
+
+  const anon = await apiAs(e, null, 'POST', '/api/me/profile', { name: 'Nobody' });
+  assert.equal(anon.status, 401);
+});
+
+test('the session list marks this device and can end the others', async () => {
+  const e = env();
+  const { cookie } = await signUp(e, { email: 'sessions@example.com' });
+  const user = await getUser(get('/', cookie), e);
+  const later = new Date(Date.now() + 86400000).toISOString();
+  e.DB.db.prepare('INSERT INTO auth_sessions (id_hash, user_sub, created_at, expires_at) VALUES (?, ?, ?, ?)')
+    .run('another-device', user.sub, new Date().toISOString(), later);
+
+  const res = await apiAs(e, user, 'GET', '/api/me/sessions', undefined, cookie);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.sessions.length, 2);
+  assert.equal(data.sessions.filter((s) => s.current).length, 1, 'exactly one session is this device');
+  assert.equal(data.others, 1);
+  assert.ok(!JSON.stringify(data).includes('another-device'), 'no session id leaves the route');
+
+  const gone = await apiAs(e, user, 'POST', '/api/me/sessions/revoke', {}, cookie);
+  assert.equal(gone.status, 200);
+  const left = e.DB.db.prepare('SELECT id_hash FROM auth_sessions WHERE user_sub = ?').all(user.sub)
+    .map((row) => row.id_hash);
+  assert.equal(left.length, 1, 'the session that asked stays');
+  assert.notEqual(left[0], 'another-device');
+});
+
+test('the daily email turns on with a confirmation mail and off without one', async () => {
+  const e = env();
+  const { cookie } = await signUp(e, { email: 'digest@example.com' });
+  const user = await getUser(get('/', cookie), e);
+  const profile = {
+    date: '1990-06-15', time: '14:32', lat: 40.7128, lon: -74.006,
+    offset: -4, place: 'New York, NY', timezone: 'America/New_York', houseSystem: 'placidus',
+  };
+
+  const before = await apiAs(e, user, 'GET', '/api/entitlements', undefined, cookie);
+  assert.equal((await before.json()).digest, 'off', 'a new account has no daily email');
+
+  const box = mailbox();
+  try {
+    const on = await apiAs(e, user, 'POST', '/api/me/digest', { on: true, profile }, cookie);
+    assert.equal(on.status, 200);
+    assert.equal((await on.json()).digest, 'pending');
+    assert.equal(box.sent.length, 1);
+    assert.deepEqual(box.sent.at(-1).to, ['digest@example.com']);
+    assert.match(box.sent.at(-1).text, /\/api\/confirm\?t=/, 'turning it on asks for a click');
+
+    const row = e.DB.db.prepare('SELECT * FROM subscribers WHERE email = ?').get('digest@example.com');
+    assert.ok(row, 'the address is stored unconfirmed');
+    assert.equal(row.confirmed_at, null);
+
+    const snap = await apiAs(e, user, 'GET', '/api/entitlements', undefined, cookie);
+    assert.equal((await snap.json()).digest, 'pending');
+
+    const off = await apiAs(e, user, 'POST', '/api/me/digest', { on: false }, cookie);
+    assert.equal(off.status, 200);
+    assert.equal((await off.json()).digest, 'off');
+    const after = e.DB.db.prepare('SELECT unsubscribed_at FROM subscribers WHERE email = ?').get('digest@example.com');
+    assert.ok(after.unsubscribed_at, 'leaving is recorded');
+
+    const noProfile = await apiAs(e, user, 'POST', '/api/me/digest', { on: true }, cookie);
+    assert.equal(noProfile.status, 400);
+    assert.match((await noProfile.json()).error, /chart/i);
+  } finally {
+    box.restore();
+  }
+});
+
 test('accounts stay closed when AUTH_SECRET is missing', async () => {
   const e = { ...env(), AUTH_SECRET: '' };
   const res = await handleAuth(get('/auth/signin'), e, new URL('https://astraea.test/auth/signin'));
   assert.equal(res.status, 503);
   const user = await getUser(get('/'), e);
   assert.equal(user, null);
+});
+
+test('a code page holds its resend button shut for a minute', async () => {
+  const e = env();
+  const box = mailbox();
+  try {
+    const pages = [
+      ['/auth/signup', { email: 'cooldown-signup@example.com' }],
+      ['/auth/otp', { email: 'cooldown-otp@example.com' }],
+      ['/auth/reset', { email: 'cooldown-reset@example.com' }],
+    ];
+    for (const [path, fields] of pages) {
+      const res = await handleAuth(post(path, fields), e, new URL(`https://astraea.test${path}`));
+      assert.equal(res.status, 200, `${path} answers with its code page`);
+      const html = await res.text();
+      assert.match(html, /data-cooldown="60" disabled>Send another code<\/button>/, `${path} starts shut`);
+      assert.match(html, /<script src="\/auth\/code-timer.js" defer><\/script>/, `${path} loads the timer`);
+    }
+  } finally {
+    box.restore();
+  }
+
+  const file = await handleAuth(get('/auth/code-timer.js'), e, new URL('https://astraea.test/auth/code-timer.js'));
+  assert.equal(file.status, 200);
+  assert.match(String(file.headers.get('content-type')), /text\/javascript/);
+  assert.match(String(file.headers.get('content-type')), /charset=utf-8/);
+  const js = await file.text();
+
+  /* The timer runs without a browser: a stand-in button opens, counts down a
+     second at a time, and comes back when the minute is over. */
+  const button = {
+    disabled: false,
+    textContent: 'Send another code',
+    getAttribute: (name) => (name === 'data-cooldown' ? '60' : null),
+  };
+  let tick = null;
+  let stopped = false;
+  new Function('document', 'setInterval', 'clearInterval', js)(
+    { querySelector: () => button },
+    (fn) => { tick = fn; return 7; },
+    () => { stopped = true; },
+  );
+  assert.equal(button.disabled, true, 'shut as soon as the page opens');
+  assert.equal(button.textContent, 'Send another code (1:00)');
+  for (let i = 0; i < 59; i += 1) tick();
+  assert.equal(button.disabled, true, 'still shut after 59 seconds');
+  assert.equal(button.textContent, 'Send another code (0:01)');
+  tick();
+  assert.equal(button.disabled, false, 'open again after a minute');
+  assert.equal(button.textContent, 'Send another code');
+  assert.equal(stopped, true, 'no timer is left running');
+
+  /* The third code in ten minutes shuts it for the rest of the window. */
+  const long = { disabled: false, textContent: 'Send another code', getAttribute: () => '600' };
+  let longTick = null;
+  new Function('document', 'setInterval', 'clearInterval', js)(
+    { querySelector: () => long },
+    (fn) => { longTick = fn; return 8; },
+    () => {},
+  );
+  assert.equal(long.textContent, 'Send another code (10:00)');
+  for (let i = 0; i < 540; i += 1) longTick();
+  assert.equal(long.disabled, true, 'still shut nine minutes in');
+  assert.equal(long.textContent, 'Send another code (1:00)');
+});
+
+test('the third code in ten minutes keeps the button shut for the rest of the window', async () => {
+  const e = env();
+  const box = mailbox();
+  const cooldownOf = (html) => {
+    const found = html.match(/data-cooldown="(\d+)"/);
+    assert.ok(found, 'the resend button carries its wait');
+    return Number(found[1]);
+  };
+  try {
+    const ask = () => handleAuth(
+      post('/auth/signup', { email: 'window@example.com' }),
+      e,
+      new URL('https://astraea.test/auth/signup'),
+    );
+
+    const first = await ask();
+    assert.equal(first.status, 200);
+    assert.equal(cooldownOf(await first.text()), 60, 'one minute after the first code');
+
+    const second = await ask();
+    assert.equal(second.status, 200);
+    assert.equal(cooldownOf(await second.text()), 60, 'one minute after the second code');
+
+    const third = await ask();
+    assert.equal(third.status, 200);
+    const html = await third.text();
+    const wait = cooldownOf(html);
+    assert.ok(wait >= 590 && wait <= 600, `the rest of the ten-minute window, got ${wait}`);
+    assert.match(html, /That is the third code in ten minutes\. The button below opens again when that time is up\./);
+    assert.equal(box.sent.length, 3);
+
+    /* The page and the server read the same counter, so the button opens when
+       the limit would allow a send, not after a guess. */
+    const rule = { limit: 3, windowMs: 10 * 60 * 1000 };
+    const counted = await rateLimitLeft(e.DB, 'auth|signup|window@example.com', rule);
+    assert.ok(counted >= 590 && counted <= 600, 'the counter reports the same wait');
+    assert.equal(await rateLimitLeft(e.DB, 'auth|signup|window@example.com', { ...rule, limit: 4 }), 0);
+    assert.equal(
+      await rateLimitLeft(e.DB, 'auth|signup|window@example.com', rule, Date.now() + 11 * 60 * 1000),
+      0,
+      'an ended window owes nothing',
+    );
+
+    const fourth = await ask();
+    assert.equal(fourth.status, 429);
+    assert.equal(box.sent.length, 3, 'the refused press sends no mail');
+  } finally {
+    box.restore();
+  }
+});
+
+test('a wrong or expired code page reads the same wait as the send page', async () => {
+  const e = env();
+  const box = mailbox();
+  const cooldownOf = (html) => {
+    const found = html.match(/data-cooldown="(\d+)"/);
+    assert.ok(found, 'the resend button carries its wait');
+    return Number(found[1]);
+  };
+  /* A code that is certainly not the one in the last mail. */
+  const wrongOf = (code) => String((Number(code) + 1) % 1000000).padStart(6, '0');
+  const flows = [
+    {
+      name: 'sign-up',
+      send: '/auth/signup',
+      verify: '/auth/signup/verify',
+      body: (email, code) => ({ email, code, password: 'longenough', confirm: 'longenough' }),
+    },
+    {
+      name: 'sign-in',
+      send: '/auth/otp',
+      verify: '/auth/otp/verify',
+      body: (email, code) => ({ email, code }),
+    },
+    {
+      name: 'reset',
+      send: '/auth/reset',
+      verify: '/auth/reset/verify',
+      body: (email, code) => ({ email, code, password: 'longenough', confirm: 'longenough' }),
+    },
+  ];
+  const at = (path) => new URL(`https://astraea.test${path}`);
+  try {
+    for (const [index, flow] of flows.entries()) {
+      const email = `resend-${index}@example.com`;
+      const send = () => handleAuth(post(flow.send, { email }), e, at(flow.send));
+      const typed = () => handleAuth(post(flow.verify, flow.body(email, wrongOf(box.code()))), e, at(flow.verify));
+
+      const first = await send();
+      assert.equal(first.status, 200);
+      const early = await typed();
+      assert.ok([401, 410].includes(early.status), `${flow.name} refuses the wrong code`);
+      const earlyHtml = await early.text();
+      assert.equal(cooldownOf(earlyHtml), 60, `${flow.name} waits one minute after the first code`);
+      assert.doesNotMatch(earlyHtml, /third code in ten minutes/, `${flow.name} has no long-wait notice yet`);
+
+      /* Two more sends reach the limit. The next wrong-code page must show the
+         rest of the ten-minute window, not another minute. */
+      for (let n = 0; n < 2; n += 1) assert.equal((await send()).status, 200);
+      const late = await typed();
+      assert.ok([401, 410].includes(late.status), `${flow.name} refuses the wrong code again`);
+      const lateHtml = await late.text();
+      const wait = cooldownOf(lateHtml);
+      assert.ok(wait >= 590 && wait <= 600, `${flow.name} shows the rest of the window, got ${wait}`);
+      assert.match(lateHtml, /third code in ten minutes/);
+    }
+  } finally {
+    box.restore();
+  }
+});
+
+test('the sign-in, sign-up and reset pages link the legal pages and say what the email is for', async () => {
+  const e = env();
+  for (const path of ['/auth/signin', '/auth/signup', '/auth/reset']) {
+    const res = await handleAuth(get(path), e, new URL(`https://astraea.test${path}`));
+    assert.equal(res.status, 200, `${path} opens`);
+    const html = await res.text();
+    assert.match(html, /<a href="\/privacy">privacy page<\/a>/, `${path} links the privacy page`);
+    assert.match(html, /<a href="\/terms">terms<\/a>/, `${path} links the terms`);
+    assert.match(
+      html,
+      /We use your email address only to sign you in, to reset your password and, if you ask, to send the daily email\./,
+      `${path} says what the address is for`,
+    );
+  }
 });

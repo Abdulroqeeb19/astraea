@@ -18,7 +18,7 @@ import { sendMail, mailConfigured } from './mail.js';
 import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
 import { validChartKey } from '../src/lib/chart-key.js';
 import { isOwner, openEntitlements } from './entitlements.js';
-import { clearSessionCookie, deleteAccount } from './accounts.js';
+import { clearSessionCookie, deleteAccount, sessionKey } from './accounts.js';
 import { backupDump, validBackupToken } from './backup.js';
 import { checkKey, initializePayment, verifyPayment, refundPayment, validWebhook } from './paystack.js';
 import { bankDetails, cleanNote, cleanPayerName, cleanTransferRef, openTransfers } from './transfers.js';
@@ -57,6 +57,10 @@ const ENDPOINT_LIMITS = {
   '/api/paystack/initialize': { limit: 10, windowMs: 60 * 60 * 1000 },
   '/api/paystack/verify': { limit: 30, windowMs: 10 * 60 * 1000 },
   '/api/me/delete': { limit: 3, windowMs: 60 * 60 * 1000 },
+  '/api/me/profile': { limit: 20, windowMs: 60 * 60 * 1000 },
+  '/api/me/sessions': { limit: 120, windowMs: 10 * 60 * 1000 },
+  '/api/me/sessions/revoke': { limit: 10, windowMs: 60 * 60 * 1000 },
+  '/api/me/digest': { limit: 10, windowMs: 60 * 60 * 1000 },
   '/api/assistant': { limit: 20, windowMs: 60 * 60 * 1000 },
   '/api/sky/today': { limit: 60, windowMs: 10 * 60 * 1000 },
   '/api/geocode': { limit: 120, windowMs: 10 * 60 * 1000 },
@@ -400,7 +404,112 @@ async function deleteMe(request, env, ctx) {
      every session and any unused code, and expire the cookie in this answer. */
   await deleteAccount(env, user);
   if (isOwner(env, user)) await recordOwnerAction(env, ctx, request, 'me.delete', user.sub);
-  return json({ ok: true, deleted: true }, 200, { 'Set-Cookie': clearSessionCookie(env) });
+  return json({ ok: true, deleted: true }, 200, {
+    'Set-Cookie': clearSessionCookie(env, new URL(request.url)),
+  });
+}
+
+/** The account name, which is the one shown on the header and on this page. */
+async function updateProfile(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (!name) return json({ ok: false, error: 'Enter a name.' }, 400);
+  await env.DB.prepare('UPDATE accounts SET name = ? WHERE id = ?').bind(name, user.sub).run();
+  return json({ ok: true, user: { ...userView(user), name } });
+}
+
+/** The account's open sessions. No ids leave this route, only dates. */
+async function sessionList(request, env, ctx) {
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  const mine = await sessionKey(request, env);
+  const { results } = await env.DB.prepare(
+    'SELECT id_hash, created_at, expires_at FROM auth_sessions WHERE user_sub = ? AND expires_at > ? ORDER BY created_at DESC',
+  ).bind(user.sub, new Date().toISOString()).all();
+  const sessions = (results || []).map((row) => ({
+    current: !!mine && row.id_hash === mine,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+  }));
+  return json({ ok: true, sessions, others: sessions.filter((s) => !s.current).length });
+}
+
+/** Sign out every session of this account except the one that asked. */
+async function revokeOtherSessions(request, env, ctx) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  const mine = await sessionKey(request, env);
+  if (!mine) return json({ ok: false, error: 'This browser has no session to keep.' }, 400);
+  await env.DB.prepare('DELETE FROM auth_sessions WHERE user_sub = ? AND id_hash <> ?')
+    .bind(user.sub, mine).run();
+  return json({ ok: true });
+}
+
+/**
+ * Turn the daily email on or off for the account's own address.
+ *
+ * Turning it on follows the same double opt-in as the subscribe form: a new
+ * row gets a confirmation link, because a settings toggle must not put an
+ * address on a mailing list without a click from its inbox. Turning it off is
+ * immediate, and needs no token.
+ */
+async function digestToggle(request, env, ctx, url) {
+  if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!user.email || user.email_verified !== true) {
+    return json({ ok: false, error: 'Verify the email on your account first.' }, 403);
+  }
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+
+  const store = await openStore(env.DB);
+  const row = await store.byEmail(user.email);
+
+  if (body.on !== true) {
+    if (row) await store.setUnsubscribed(row.id);
+    return json({ ok: true, digest: 'off' });
+  }
+
+  if (row && row.confirmedAt && !row.unsubscribedAt) return json({ ok: true, digest: 'active' });
+  if (!mailConfigured(env)) {
+    return json({ ok: false, error: 'Email sending is not configured on this deployment.' }, 503);
+  }
+  const profile = sanitiseProfile(body.profile);
+  if (!profile) {
+    return json({ ok: false, error: 'Cast a chart first: the daily email needs a birth time and place.' }, 400);
+  }
+
+  const confirmToken = newToken();
+  const confirmExpiresAt = new Date(Date.now() + CONFIRM_TTL_MS).toISOString();
+  await store.save({
+    id: row?.id || newToken().slice(0, 12),
+    email: user.email,
+    token: row?.token || newToken(),
+    confirmToken,
+    confirmExpiresAt,
+    /* The chart this browser shows now is the one the digest should use. */
+    profile,
+  });
+
+  const appUrl = siteOrigin(env, url);
+  const mail = confirmEmail({ confirmUrl: `${appUrl}/api/confirm?t=${confirmToken}`, appUrl });
+  try {
+    await sendMail(env, { to: user.email, subject: mail.subject, html: mail.html, text: mail.text });
+  } catch (err) {
+    console.error('digest confirm mail failed', err.message);
+    return json({ ok: false, error: 'The confirmation email could not be sent. Try again in a moment.' }, 502);
+  }
+  return json({ ok: true, digest: 'pending' });
 }
 
 async function entitlementState(request, env, ctx) {
@@ -418,6 +527,13 @@ async function entitlementState(request, env, ctx) {
   const pendingTransfers = user && env.DB && owner
     ? await (await openTransfers(env.DB)).countPending()
     : 0;
+  /* The daily email lives in the subscriber table, keyed by the same address,
+     so the settings page can show whether it is on without a second request. */
+  let digest = 'off';
+  if (user && user.email && env.DB) {
+    const sub = await (await openStore(env.DB)).byEmail(user.email);
+    digest = sub ? (sub.unsubscribedAt ? 'off' : sub.confirmedAt ? 'active' : 'pending') : 'off';
+  }
   return json({
     ok: true,
     signedIn: !!user,
@@ -426,13 +542,14 @@ async function entitlementState(request, env, ctx) {
     unlocks,
     claims,
     pendingTransfers,
+    digest,
     bank: bankDetails(env),
     prices: priceTable(env),
     payments: env.PAYSTACK_SECRET_KEY ? 'paystack' : 'unconfigured',
   });
 }
 
-async function initializeUnlock(request, env, ctx) {
+async function initializeUnlock(request, env, ctx, url) {
   if (!ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
   const user = await ctx.user();
   if (!user) return json({ ok: false, error: 'Sign in to unlock a feature.' }, 401);
@@ -461,6 +578,7 @@ async function initializeUnlock(request, env, ctx) {
       sub: user.sub,
       feature,
       chartKey,
+      origin: siteOrigin(env, url),
     });
     return json({ ok: true, ...payment });
   } catch (err) {
@@ -1270,9 +1388,25 @@ async function routeApi(request, env, url, ctx = {}) {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await deleteMe(request, env, context);
     }
+    if (path === '/api/me/profile') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await updateProfile(request, env, context);
+    }
+    if (path === '/api/me/sessions') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
+      return await sessionList(request, env, context);
+    }
+    if (path === '/api/me/sessions/revoke') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await revokeOtherSessions(request, env, context);
+    }
+    if (path === '/api/me/digest') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await digestToggle(request, env, context, url);
+    }
     if (path === '/api/paystack/initialize') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
-      return await initializeUnlock(request, env, context);
+      return await initializeUnlock(request, env, context, url);
     }
     if (path === '/api/paystack/verify') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);

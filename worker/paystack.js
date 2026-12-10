@@ -73,8 +73,13 @@ function channels(env) {
 }
 
 /** Create a hosted checkout and return its URL and our reference. */
-export async function initializePayment(env, { email, amount, sub, feature, chartKey }) {
+export async function initializePayment(env, { email, amount, sub, feature, chartKey, origin }) {
   const reference = `ASTRAEA-${feature}-${crypto.randomUUID()}`;
+  /* Paystack needs an absolute address to hand the browser back to, so the
+     return URL is the deployment's public origin (APP_URL) and never a relative
+     path. With no origin at all the field is left out and Paystack uses its
+     dashboard default. */
+  const callbackUrl = origin ? `${String(origin).replace(/\/$/, '')}/?paid=1` : '';
   const data = await call(env, '/transaction/initialize', {
     method: 'POST',
     body: JSON.stringify({
@@ -83,7 +88,7 @@ export async function initializePayment(env, { email, amount, sub, feature, char
       currency: 'NGN',
       reference,
       channels: channels(env),
-      callback_url: `${String(env.APP_ORIGIN || '').replace(/\/$/, '')}/?paid=1`,
+      ...(callbackUrl ? { callback_url: callbackUrl } : {}),
       metadata: { sub, feature, chartKey },
     }),
   });

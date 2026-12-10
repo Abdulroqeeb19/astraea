@@ -14,7 +14,7 @@
 import { migrate } from './migrate.js';
 import { sendMail, mailConfigured } from './mail.js';
 import { cleanEmail } from '../src/lib/subscriber.js';
-import { rateLimit } from './security.js';
+import { rateLimit, rateLimitLeft } from './security.js';
 import { siteOrigin } from './seo/config.js';
 
 const COOKIE = 'cosmoryth_session';
@@ -126,8 +126,10 @@ export async function verifyPassword(password, stored) {
 /* ------------------------------------------------------------------ */
 /* sessions                                                           */
 /* ------------------------------------------------------------------ */
-function cookieHeader(env, value, maxAge) {
-  const secure = String(env.APP_ORIGIN || '').startsWith('https://');
+function cookieHeader(env, value, maxAge, url) {
+  /* The scheme that actually served the page decides Secure. APP_URL is the
+     fallback for a caller that has no request URL to hand. */
+  const secure = url ? url.protocol === 'https:' : siteOrigin(env, url).startsWith('https://');
   return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
 }
 
@@ -155,7 +157,7 @@ async function newSession(env, userSub, url) {
   ).run();
   const value = await signedSession(env, id);
   return {
-    cookie: cookieHeader(env, value, Math.floor(SESSION_TTL_MS / 1000)),
+    cookie: cookieHeader(env, value, Math.floor(SESSION_TTL_MS / 1000), url),
     url: url ? siteOrigin(env, url) : '',
   };
 }
@@ -190,9 +192,26 @@ export async function getUser(request, env) {
   };
 }
 
+/**
+ * The hashed id of the session cookie on this request, or '' when the cookie is
+ * missing or badly signed. It lets a handler tell the reader's own session from
+ * the account's other sessions without ever exposing a session id.
+ */
+export async function sessionKey(request, env) {
+  if (!authConfigured(env)) return '';
+  const raw = readCookie(request, COOKIE);
+  const dot = raw.lastIndexOf('.');
+  if (dot <= 0) return '';
+  const id = raw.slice(0, dot);
+  const given = tryFromB64url(raw.slice(dot + 1));
+  if (!given) return '';
+  if (!equalBytes(given, await hmac(authSecret(env), `session:${id}`))) return '';
+  return sha256Hex(id);
+}
+
 /** The cookie header that clears the session on this deployment. */
-export function clearSessionCookie(env) {
-  return cookieHeader(env, '', 0);
+export function clearSessionCookie(env, url) {
+  return cookieHeader(env, '', 0, url);
 }
 
 /** Remove an account and everything that could sign in to it. */
@@ -226,6 +245,18 @@ export function sameOrigin(request, origin) {
   if (site) return site === 'same-origin' || site === 'none';
   /* A form post from a browser we cannot ask (very old client) fails closed. */
   return request.method === 'GET' || request.method === 'HEAD';
+}
+
+/**
+ * The same-origin check for this deployment. Two origins are trusted and no
+ * others: the host that served this request, and the configured public origin
+ * (APP_URL) when the deployment names one. That keeps a form usable on a
+ * preview host and on the real domain, without trusting a foreign site.
+ */
+export function sameOriginRequest(request, env) {
+  const url = new URL(request.url);
+  const allowed = [url.origin, siteOrigin(env, url)].filter(Boolean);
+  return allowed.some((origin) => sameOrigin(request, origin));
 }
 
 /* ------------------------------------------------------------------ */
@@ -339,18 +370,19 @@ async function endAllSessions(env, sub) {
 /* pages                                                              */
 /* ------------------------------------------------------------------ */
 const STYLE = `
-:root{--bg:#0a0e1f;--panel:rgba(255,255,255,.035);--line:rgba(124,58,237,.24);--ink:#e8eaf2;--muted:#9aa0b8;--gold:#7c3aed;--gold2:#a78bfa}
+:root{color-scheme:dark;--bg:#0a0e1f;--panel:rgba(255,255,255,.035);--line:rgba(124,58,237,.24);--ink:#e8eaf2;--muted:#9aa0b8;--gold:#7c3aed;--gold2:#a78bfa;--field:#0c0a15;--grad:radial-gradient(1100px 600px at 50% -10%,#1a1329 0,var(--bg) 60%)}
+@media (prefers-color-scheme: light){:root{color-scheme:light;--bg:#f6f7fb;--panel:rgba(10,14,31,.04);--line:rgba(124,58,237,.30);--ink:#0f1324;--muted:#4a5068;--gold:#6d28d9;--gold2:var(--gold);--field:#eef0f7;--grad:var(--bg)}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(1100px 600px at 50% -10%,#1a1329 0,var(--bg) 60%);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:28px}
+body{margin:0;min-height:100vh;background:var(--grad);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:28px}
 .wrap{width:100%;max-width:440px}
 .brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:22px;color:var(--gold2);text-decoration:none;font-family:Inter,sans-serif;font-size:26px;letter-spacing:.12em;text-transform:uppercase}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px}
-h1{font-family:Inter,sans-serif;font-weight:600;font-size:28px;line-height:1.2;margin:0 0 6px;color:#fff}
+h1{font-family:Inter,sans-serif;font-weight:600;font-size:28px;line-height:1.2;margin:0 0 6px;color:var(--ink)}
 .lede{color:var(--muted);font-size:14px;margin:0 0 20px}
 label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
-input{width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0c0a15;color:var(--ink);font:inherit}
+input{width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit}
 input:focus{outline:2px solid var(--gold);outline-offset:2px}
-button{width:100%;min-height:46px;margin-top:18px;border-radius:10px;border:0;background:var(--gold);color:#17120a;font:600 15px/1 inherit;cursor:pointer}
+button{width:100%;min-height:46px;margin-top:18px;border-radius:10px;border:0;background:var(--gold);color:#fff;font:600 15px/1 inherit;cursor:pointer}
 button:hover{filter:brightness(1.06)}
 .alt{margin:22px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .alt b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
@@ -359,6 +391,53 @@ button:hover{filter:brightness(1.06)}
 a{color:var(--gold2)}
 .fine{font-size:12px;color:var(--muted);margin:14px 0 0}
 `;
+
+/*
+ * The resend button on a code page is held shut for a minute, starting when the
+ * page opens, because the code on that page was just sent. A second press
+ * cannot spend the three sends the address is allowed, so the person never
+ * meets the 429 that would tell them nothing useful.
+ *
+ * This is a same-origin file rather than an inline script: the site CSP allows
+ * scripts from this origin only, and an inline one would need its own hash.
+ */
+const COOLDOWN_JS = `(function () {
+  var button = document.querySelector('[data-cooldown]');
+  if (!button || button.disabled) return;
+  var label = button.textContent.trim();
+  var left = Number(button.getAttribute('data-cooldown')) || 60;
+  var timer;
+  button.disabled = true;
+  function clock(seconds) {
+    var rest = seconds % 60;
+    return Math.floor(seconds / 60) + ':' + (rest < 10 ? '0' + rest : rest);
+  }
+  function tick() {
+    if (left <= 0) {
+      clearInterval(timer);
+      button.disabled = false;
+      button.textContent = label;
+      return;
+    }
+    button.textContent = label + ' (' + clock(left) + ')';
+    left -= 1;
+  }
+  tick();
+  timer = setInterval(tick, 1000);
+})();`;
+
+/** A resend button that knows how long the address must wait, and its timer. */
+function resendButton(cooldown = 60) {
+  const seconds = Math.max(60, Math.round(Number(cooldown) || 0));
+  return `<button type="submit" data-cooldown="${seconds}" disabled>Send another code</button>
+  <script src="/auth/code-timer.js" defer></script>`;
+}
+
+/* The third code in ten minutes leaves a wait longer than a minute, so the page
+   says why the button stays shut. */
+const waitNote = (cooldown) => (Number(cooldown) > 60
+  ? 'That is the third code in ten minutes. The button below opens again when that time is up.'
+  : '');
 
 function page({ title, heading, lede = '', notice = '', error = '', body = '', status = 200, cookie = '' }) {
   return new Response(`<!doctype html>
@@ -374,7 +453,7 @@ ${error ? `<p class="note err" role="alert">${esc(error)}</p>` : ''}
 ${notice ? `<p class="note" role="status">${esc(notice)}</p>` : ''}
 ${body}
 </div>
-<p class="fine">Cosmoryth keeps your birth chart in this browser. An account is only needed for paid features and emails.</p>
+<p class="fine">Cosmoryth keeps your birth chart in this browser. An account is only needed for paid features and emails. We use your email address only to sign you in, to reset your password and, if you ask, to send the daily email. Read the <a href="/privacy">privacy page</a> and the <a href="/terms">terms</a>.</p>
 </main></body></html>`, {
     status,
     headers: {
@@ -446,7 +525,6 @@ function signUpPage({ returnTo, email = '', name = '', error, status = 200 }) {
   return page({
     title: 'Create an account',
     heading: 'Create an account',
-    lede: 'First a six-digit code proves the address is yours, then you choose a password.',
     error,
     status,
     body: `
@@ -457,8 +535,7 @@ function signUpPage({ returnTo, email = '', name = '', error, status = 200 }) {
   <label for="email">Email</label>
   <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}" />
   <button type="submit">Email me a code</button>
-</form>
-<p class="alt">Already have an account? <a href="/auth/signin?returnTo=${encodeURIComponent(returnTo)}">Sign in</a></p>`,
+</form>`,
   });
 }
 
@@ -466,13 +543,14 @@ function signUpPage({ returnTo, email = '', name = '', error, status = 200 }) {
  * The password is typed here, after the code, so the account that is written
  * carries a password chosen by the person holding the inbox at that moment.
  */
-function signUpCodePage({ email, name = '', returnTo, notice = '', error = '', status = 200 }) {
+async function signUpCodePage({ env, email, name = '', returnTo, notice = '', error = '', status = 200 }) {
+  const cooldown = await codeWait(env, 'signup', email);
   const carry = `${hidden('email', email)}${hidden('name', name)}${hidden('returnTo', returnTo)}`;
   return page({
     title: 'Confirm your email',
     heading: 'Confirm your email',
     lede: `We sent a six-digit code to ${email}. It expires in ten minutes.`,
-    notice,
+    notice: notice || waitNote(cooldown),
     error,
     status,
     body: `
@@ -491,18 +569,19 @@ function signUpCodePage({ email, name = '', returnTo, notice = '', error = '', s
   Check spam, then send another.
   <form method="post" action="/auth/signup">
     ${carry}
-    <button type="submit">Send another code</button>
+    ${resendButton(cooldown)}
   </form>
 </div>`,
   });
 }
 
-function codePage({ email, returnTo, notice, error, status = 200 }) {
+async function codePage({ env, email, returnTo, notice = '', error = '', status = 200 }) {
+  const cooldown = await codeWait(env, 'otp', email);
   return page({
     title: 'Enter your code',
     heading: 'Check your email',
     lede: `We sent a six-digit code to ${email}. It expires in ten minutes.`,
-    notice,
+    notice: notice || waitNote(cooldown),
     error,
     status,
     body: `
@@ -519,7 +598,7 @@ function codePage({ email, returnTo, notice, error, status = 200 }) {
   <form method="post" action="/auth/otp">
     ${hidden('email', email)}
     ${hidden('returnTo', returnTo)}
-    <button type="submit">Send another code</button>
+    ${resendButton(cooldown)}
   </form>
 </div>`,
   });
@@ -544,12 +623,13 @@ function resetPage({ email = '', returnTo = '/', notice = '', error = '', status
   });
 }
 
-function resetCodePage({ email, returnTo, notice = '', error = '', status = 200 }) {
+async function resetCodePage({ env, email, returnTo, notice = '', error = '', status = 200 }) {
+  const cooldown = await codeWait(env, 'reset', email);
   return page({
     title: 'Choose a new password',
     heading: 'Choose a new password',
     lede: `We sent a six-digit code to ${email}. It expires in ten minutes.`,
-    notice,
+    notice: notice || waitNote(cooldown),
     error,
     status,
     body: `
@@ -570,7 +650,7 @@ function resetCodePage({ email, returnTo, notice = '', error = '', status = 200 
   <form method="post" action="/auth/reset">
     ${hidden('email', email)}
     ${hidden('returnTo', returnTo)}
-    <button type="submit">Send another code</button>
+    ${resendButton(cooldown)}
   </form>
 </div>`,
   });
@@ -616,6 +696,20 @@ function caller(request) {
   return String(request.headers.get('cf-connecting-ip') || 'unknown');
 }
 
+/* The counter each code page reads its wait from, keyed by the form that posts
+   the resend. The page and the route share it, so both give the same answer. */
+const CODE_KEY = { signup: 'auth|signup', otp: 'auth|otp', reset: 'auth|reset' };
+
+/**
+ * Seconds the resend button stays shut. One minute after any send, and once the
+ * address has used its three codes in ten minutes, the rest of that window. The
+ * page reads this itself, so every render of it gets the same answer: after a
+ * send, after a wrong code, or after an expired one.
+ */
+async function codeWait(env, flow, email) {
+  return Math.max(60, await rateLimitLeft(env.DB, `${CODE_KEY[flow]}|${email}`, EMAIL_CODE_LIMIT));
+}
+
 async function overLimit(env, key, rule) {
   if (!env.DB) return false;
   try {
@@ -637,6 +731,41 @@ function mailFor(code, kind = 'signin') {
 <p style="font:600 32px/1.2 ui-monospace,monospace;letter-spacing:.18em">${code}</p>
 <p>It expires in ten minutes. If you did not ask for it, ignore this message.</p>`,
   };
+}
+
+/**
+ * Sent when a sign-up with a known address sets or replaces its password. A
+ * credential that changes without a word is how a quiet takeover looks, so the
+ * owner is told, and told how to take it back.
+ */
+function passwordChangedMail(appUrl, how = 'a sign-up with this address') {
+  const link = `${appUrl}/auth/reset`;
+  return {
+    subject: 'Your Cosmoryth password was changed',
+    text: `The password on your Cosmoryth account was changed through ${how}.\n\n`
+      + `Every other device was signed out.\n\n`
+      + `If this was not you, take the account back now: ${link}\n`,
+    html: `<p>The password on your Cosmoryth account was changed through ${esc(how)}.</p>
+<p>Every other device was signed out.</p>
+<p>If this was not you, <a href="${esc(link)}">take the account back now</a>.</p>`,
+  };
+}
+
+/**
+ * Tell the account owner that its password changed, and how to take it back.
+ * The password is already written and the sessions are already gone by the time
+ * this runs, so a mail failure is logged and never blocks the flow.
+ */
+async function mailPasswordChanged(env, { email, oldHash, url, how }) {
+  try {
+    await sendMail(env, {
+      to: email,
+      ...passwordChangedMail(siteOrigin(env, url), how),
+      idempotencyKey: `cosmoryth-password-changed-${await sha256Hex(`${email}:${oldHash}`)}`,
+    });
+  } catch (err) {
+    console.error('password change notice failed', err.message);
+  }
 }
 
 /** Issue a code and mail it. False means the message did not go out. */
@@ -670,6 +799,15 @@ export async function handleAuth(request, env, url) {
   }
   if (path === '/auth' || path === '/auth/') return redirect('/auth/signin');
 
+  if (path === '/auth/code-timer.js') {
+    return new Response(COOLDOWN_JS, {
+      headers: {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'public, max-age=86400',
+      },
+    });
+  }
+
   if (!authConfigured(env)) {
     return page({
       title: 'Accounts unavailable',
@@ -687,7 +825,7 @@ export async function handleAuth(request, env, url) {
     if (path === '/auth/signin') {
       if (method === 'GET' || method === 'HEAD') return signInPage({ returnTo });
       if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Use the sign-in form.', status: 405 });
-      if (!sameOrigin(request, env.APP_ORIGIN)) {
+      if (!sameOriginRequest(request, env)) {
         return signInPage({ returnTo, error: 'That request came from another site.', status: 403 });
       }
       const form = await formParams(request);
@@ -722,7 +860,7 @@ export async function handleAuth(request, env, url) {
     if (path === '/auth/signup') {
       if (method === 'GET' || method === 'HEAD') return signUpPage({ returnTo });
       if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Use the sign-up form.', status: 405 });
-      if (!sameOrigin(request, env.APP_ORIGIN)) {
+      if (!sameOriginRequest(request, env)) {
         return signUpPage({ returnTo, error: 'That request came from another site.', status: 403 });
       }
       const form = await formParams(request);
@@ -732,33 +870,34 @@ export async function handleAuth(request, env, url) {
       const back = safeReturn(form.get('returnTo'));
       const again = (error, status) => signUpPage({ returnTo: back, name, email, error, status });
       if (!email) return again('Enter a valid email address.', 400);
-      /* The limits are counted before the lookup: a 409 must cost the caller the
-         same budget as every other answer, or it becomes a free way to learn
-         which addresses already have an account. */
+      /* The limits are counted before the lookup, so an answer about an existing
+         account costs the caller the same budget as any other. */
       if (await overLimit(env, `auth|signup|${caller(request)}`, SIGNIN_LIMIT)) {
         return again('Too many attempts. Try again in a few minutes.', 429);
       }
       if (await overLimit(env, `auth|signup|${email}`, EMAIL_CODE_LIMIT)) {
         return again('Too many codes requested for this address. Try again in a few minutes.', 429);
       }
-      if (await byEmail(env, email)) {
-        return again('An account with that email already exists. Sign in instead.', 409);
-      }
       if (!mailConfigured(env)) {
         return again('Email sending is not configured on this deployment, so a new account cannot be confirmed.', 503);
       }
+      /* The answer is the same whether or not the address has an account. An
+         existing account is mailed a sign-in code instead of a confirmation
+         one, and only its own inbox can see that difference, so this page
+         cannot be used to learn which addresses are registered. */
+      const existing = await byEmail(env, email);
 
       /* Nothing is written yet: the code is the only state, so a sign-up for an
          address its owner does not control leaves no account behind. */
-      if (!await mailCode(env, email, 'signup')) {
+      if (!await mailCode(env, email, existing ? 'signin' : 'signup')) {
         return again('The code could not be emailed. Try again in a moment.', 502);
       }
-      return signUpCodePage({ email, name, returnTo: back });
+      return signUpCodePage({ env, email, name, returnTo: back });
     }
 
     if (path === '/auth/signup/verify') {
       if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Enter the code from your email.', status: 405 });
-      if (!sameOrigin(request, env.APP_ORIGIN)) {
+      if (!sameOriginRequest(request, env)) {
         return page({ title: 'Refused', heading: 'That request came from another site.', status: 403 });
       }
       const form = await formParams(request);
@@ -769,7 +908,7 @@ export async function handleAuth(request, env, url) {
       const password = String(form.get('password') || '');
       const confirm = String(form.get('confirm') || '');
       const back = safeReturn(form.get('returnTo'));
-      const again = (error, status) => signUpCodePage({ email, name, returnTo: back, error, status });
+      const again = (error, status) => signUpCodePage({ env, email, name, returnTo: back, error, status });
 
       if (!email) return again('Enter a valid email address.', 400);
       if (password.length < 8) return again('Use a password of at least 8 characters.', 400);
@@ -790,15 +929,35 @@ export async function handleAuth(request, env, url) {
         return again(message, result === 'expired' ? 410 : 401);
       }
 
+      /* The code proved this inbox. If the address already has an account, that
+         account signs in here instead of dead-ending, and the password typed on
+         the form is applied to it: reading the code and typing a new password is
+         the same authority a reset by emailed code has. */
       const id = await createAccount(env, { email, name, password });
-      if (!id) return again('An account with that email already exists. Sign in instead.', 409);
+      if (!id) {
+        const row = await byEmail(env, email);
+        if (!row) return again('The account could not be created. Try again.', 500);
+        if (!row.email_verified_at) {
+          await env.DB.prepare('UPDATE accounts SET email_verified_at = ? WHERE id = ?')
+            .bind(new Date().toISOString(), row.id).run();
+        }
+        await setPassword(env, row.id, password);
+        /* A replaced password ends every session that came before it, exactly
+           as /auth/password and /auth/reset do; this browser gets a new cookie
+           in the same answer. */
+        await endAllSessions(env, row.id);
+        await touchSignin(env, row.id);
+        await mailPasswordChanged(env, { email, oldHash: row.password_hash, url });
+        const session = await newSession(env, row.id, url);
+        return redirect(back, session.cookie);
+      }
       const session = await newSession(env, id, url);
       return redirect(back, session.cookie);
     }
 
     if (path === '/auth/otp') {
       if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Use the sign-in form.', status: 405 });
-      if (!sameOrigin(request, env.APP_ORIGIN)) {
+      if (!sameOriginRequest(request, env)) {
         return signInPage({ returnTo, error: 'That request came from another site.', status: 403 });
       }
       const form = await formParams(request);
@@ -819,12 +978,12 @@ export async function handleAuth(request, env, url) {
       if (!await mailCode(env, email, 'signin')) {
         return signInPage({ returnTo: back, error: 'The code could not be emailed. Try again in a moment.', status: 502 });
       }
-      return codePage({ email, returnTo: back });
+      return codePage({ env, email, returnTo: back });
     }
 
     if (path === '/auth/otp/verify') {
       if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Enter the code from your email.', status: 405 });
-      if (!sameOrigin(request, env.APP_ORIGIN)) {
+      if (!sameOriginRequest(request, env)) {
         return page({ title: 'Refused', heading: 'That request came from another site.', status: 403 });
       }
       const form = await formParams(request);
@@ -836,7 +995,7 @@ export async function handleAuth(request, env, url) {
         return page({ title: 'Enter your code', heading: 'That code is not complete.', status: 400 });
       }
       if (await overLimit(env, `auth|verify|${caller(request)}`, SIGNIN_LIMIT)) {
-        return codePage({ email, returnTo: back, error: 'Too many attempts. Try again in a few minutes.', status: 429 });
+        return codePage({ env, email, returnTo: back, error: 'Too many attempts. Try again in a few minutes.', status: 429 });
       }
 
       const result = await verifySignInCode(env, email, code);
@@ -846,7 +1005,7 @@ export async function handleAuth(request, env, url) {
           : result === 'expired'
             ? 'That code has expired. Ask for a new one.'
             : 'That code is not right. Check the digits and try again.';
-        return codePage({ email, returnTo: back, error: message, status: result === 'expired' ? 410 : 401 });
+        return codePage({ env, email, returnTo: back, error: message, status: result === 'expired' ? 410 : 401 });
       }
 
       let row = await byEmail(env, email);
@@ -863,7 +1022,7 @@ export async function handleAuth(request, env, url) {
           .bind(now, row.id).run();
         row = { ...row, email_verified_at: now, password_hash: null };
       }
-      if (!row) return codePage({ email, returnTo: back, error: 'The account could not be created. Try again.', status: 500 });
+      if (!row) return codePage({ env, email, returnTo: back, error: 'The account could not be created. Try again.', status: 500 });
       await touchSignin(env, row.id);
       const session = await newSession(env, row.id, url);
       return redirect(back, session.cookie);
@@ -876,7 +1035,7 @@ export async function handleAuth(request, env, url) {
       const hasPassword = !!row?.password_hash;
       if (method === 'GET' || method === 'HEAD') return passwordPage({ hasPassword });
       if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Use the password form.', status: 405 });
-      if (!sameOrigin(request, env.APP_ORIGIN)) {
+      if (!sameOriginRequest(request, env)) {
         return passwordPage({ hasPassword, error: 'That request came from another site.', status: 403 });
       }
       const form = await formParams(request);
@@ -909,7 +1068,7 @@ export async function handleAuth(request, env, url) {
     if (path === '/auth/reset') {
       if (method === 'GET' || method === 'HEAD') return resetPage({ returnTo });
       if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Use the reset form.', status: 405 });
-      if (!sameOrigin(request, env.APP_ORIGIN)) {
+      if (!sameOriginRequest(request, env)) {
         return resetPage({ returnTo, error: 'That request came from another site.', status: 403 });
       }
       const form = await formParams(request);
@@ -917,34 +1076,30 @@ export async function handleAuth(request, env, url) {
       const email = cleanEmail(form.get('email'));
       const back = safeReturn(form.get('returnTo'));
       if (!email) return resetPage({ email, returnTo: back, error: 'Enter a valid email address.', status: 400 });
-      /* Counted before the lookup, so a 404 cannot be used to probe addresses
-         for free: a registered and an unregistered address cost the same. */
+      /* Counted before the lookup, so a probe costs the same whether or not the
+         address has an account. */
       if (await overLimit(env, `auth|reset|${caller(request)}`, OTP_LIMIT)) {
         return resetPage({ email, returnTo: back, error: 'Too many codes requested. Try again in a few minutes.', status: 429 });
       }
       if (await overLimit(env, `auth|reset|${email}`, EMAIL_CODE_LIMIT)) {
         return resetPage({ email, returnTo: back, error: 'Too many codes requested for this address. Try again in a few minutes.', status: 429 });
       }
-      if (!await byEmail(env, email)) {
-        return resetPage({
-          email,
-          returnTo: back,
-          error: 'There is no Cosmoryth account with that email address.',
-          status: 404,
-        });
-      }
       if (!mailConfigured(env)) {
         return resetPage({ email, returnTo: back, error: 'Email sending is not configured on this deployment.', status: 503 });
       }
-      if (!await mailCode(env, email, 'reset')) {
+      /* An address with no account gets the same page and the same status; no
+         mail goes out. A code entered from that page reads as expired, which is
+         exactly what an expired code says. */
+      const row = await byEmail(env, email);
+      if (row && !await mailCode(env, email, 'reset')) {
         return resetPage({ email, returnTo: back, error: 'The code could not be emailed. Try again in a moment.', status: 502 });
       }
-      return resetCodePage({ email, returnTo: back });
+      return resetCodePage({ env, email, returnTo: back });
     }
 
     if (path === '/auth/reset/verify') {
       if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Enter the code from your email.', status: 405 });
-      if (!sameOrigin(request, env.APP_ORIGIN)) {
+      if (!sameOriginRequest(request, env)) {
         return page({ title: 'Refused', heading: 'That request came from another site.', status: 403 });
       }
       const form = await formParams(request);
@@ -954,7 +1109,7 @@ export async function handleAuth(request, env, url) {
       const password = String(form.get('password') || '');
       const confirm = String(form.get('confirm') || '');
       const back = safeReturn(form.get('returnTo'));
-      const again = (error, status) => resetCodePage({ email, returnTo: back, error, status });
+      const again = (error, status) => resetCodePage({ env, email, returnTo: back, error, status });
 
       if (!email) return again('Enter a valid email address.', 400);
       if (password.length < 8) return again('Use a password of at least 8 characters.', 400);
@@ -981,6 +1136,14 @@ export async function handleAuth(request, env, url) {
          browser that completed it is handed a new cookie. */
       await endAllSessions(env, row.id);
       await setPassword(env, row.id, password);
+      /* The same notice a sign-up sends: a password can change through either
+         path, and the owner should hear about both. */
+      await mailPasswordChanged(env, {
+        email,
+        oldHash: row.password_hash,
+        url,
+        how: 'a password reset',
+      });
       await touchSignin(env, row.id);
       const session = await newSession(env, row.id, url);
       return redirect(back, session.cookie);
@@ -988,11 +1151,11 @@ export async function handleAuth(request, env, url) {
 
     if (path === '/auth/signout') {
       if (method !== 'POST') return page({ title: 'Method not allowed', heading: 'Signing out needs the button.', status: 405 });
-      if (!sameOrigin(request, env.APP_ORIGIN)) {
+      if (!sameOriginRequest(request, env)) {
         return page({ title: 'Refused', heading: 'That request came from another site.', status: 403 });
       }
       await endSession(request, env);
-      return redirect(safeReturn(url.searchParams.get('returnTo')), cookieHeader(env, '', 0));
+      return redirect(safeReturn(url.searchParams.get('returnTo')), cookieHeader(env, '', 0, url));
     }
 
     return page({ title: 'Not found', heading: 'No such account page.', status: 404 });

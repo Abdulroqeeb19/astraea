@@ -6,6 +6,8 @@
  * 403 to anyone who is not on the owner allowlist.
  */
 
+import { openModal, setModalContent, closeModal } from './modal.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** How long is left on a block, in words. */
@@ -58,17 +60,16 @@ function panel(blocked, policy) {
 
 /** Open the owner's blocked-address list in the existing modal root. */
 export async function openSecurityPanel() {
-  const root = document.getElementById('modal-root');
-  if (!root) return;
-  const close = () => { root.innerHTML = ''; };
-  root.innerHTML = `<div class="modal-back" data-back><div class="modal">
+  openModal(`<div class="modal-back" data-back><div class="modal">
     <p class="eyebrow">Owner</p>
     <h2 style="margin-bottom:14px">Security</h2>
     <div class="loading" style="padding:30px 0"><span class="spinner"></span><span>Loading blocked addresses...</span></div>
-  </div></div>`;
+  </div></div>`, { label: 'Security' });
 
+  const root = document.getElementById('modal-root');
+  if (!root) return;
   root.querySelector('[data-back]').addEventListener('click', (e) => {
-    if (e.target.matches('[data-back]')) close();
+    if (e.target.matches('[data-back]')) closeModal();
   });
 
   let blocked = [];
@@ -80,16 +81,15 @@ export async function openSecurityPanel() {
     blocked = data.blocked || [];
     policy = data.policy || null;
   } catch (err) {
-    const modal = root.querySelector('.modal');
-    if (modal) modal.innerHTML = `<p class="eyebrow">Owner</p><h2>Security</h2><p class="small" style="color:var(--red);margin-top:12px">${esc(err.message)}</p>
-      <div class="modal-actions"><button type="button" class="btn ghost" data-close>Close</button></div>`;
-    root.querySelector('[data-close]')?.addEventListener('click', close);
+    setModalContent(`<p class="eyebrow">Owner</p><h2>Security</h2><p class="small" style="color:var(--red);margin-top:12px">${esc(err.message)}</p>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close>Close</button></div>`);
+    root.querySelector('[data-close]')?.addEventListener('click', closeModal);
     return;
   }
 
+  setModalContent(panel(blocked, policy));
   const modal = root.querySelector('.modal');
-  modal.innerHTML = panel(blocked, policy);
-  modal.querySelector('[data-close]')?.addEventListener('click', close);
+  modal.querySelector('[data-close]')?.addEventListener('click', closeModal);
 
   const paint = (items) => {
     modal.querySelector('[data-security-list]').innerHTML = list(items);

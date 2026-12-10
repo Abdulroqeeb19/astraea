@@ -10,6 +10,7 @@ const PALETTE = {
 const INK = '#e8eaf2';
 const MUTED = '#9aa0b8';
 const GOLD = '#7c3aed';
+const GOLD2 = '#a78bfa';
 const BG = '#0a0e1f';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,7 +29,7 @@ function shell({ preheader, body, unsubUrl, footer }) {
 <tr><td align="center" style="padding:28px 14px 34px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#0b0912;border:1px solid #241f31;border-radius:14px">
     <tr><td style="padding:26px 28px 0">
-      <div style="font-family:Inter,sans-serif;font-size:13px;letter-spacing:.34em;color:${GOLD}">COSMORYTH</div>
+      <div style="font-family:Inter,sans-serif;font-size:13px;letter-spacing:.34em;color:${GOLD2}">COSMORYTH</div>
     </td></tr>
     <tr><td style="padding:18px 28px 28px">${body}</td></tr>
     <tr><td style="padding:0 28px 26px;border-top:1px solid #1c1827">
@@ -77,7 +78,7 @@ export function digestEmail({ day, reason, profile, appUrl, unsubUrl }) {
 
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px">
       <tr><td style="border-radius:8px;background:${GOLD}">
-        <a href="${esc(appUrl)}" style="display:inline-block;padding:11px 20px;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.06em;color:#17120a;text-decoration:none">Open your calendar</a>
+        <a href="${esc(appUrl)}" style="display:inline-block;padding:11px 20px;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.06em;color:#fff;text-decoration:none">Open your calendar</a>
       </td></tr>
     </table>`;
 
@@ -109,7 +110,7 @@ export function confirmEmail({ confirmUrl, appUrl }) {
       Confirm your address and tomorrow morning you will get the day's colour, the score, and the single strongest reason behind it. One email a day, at 06:00 your local time.
     </p>
     <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:${GOLD}">
-      <a href="${esc(confirmUrl)}" style="display:inline-block;padding:12px 22px;font-family:Helvetica,Arial,sans-serif;font-size:12.5px;letter-spacing:.06em;color:#17120a;text-decoration:none">Confirm my email</a>
+      <a href="${esc(confirmUrl)}" style="display:inline-block;padding:12px 22px;font-family:Helvetica,Arial,sans-serif;font-size:12.5px;letter-spacing:.06em;color:#fff;text-decoration:none">Confirm my email</a>
     </td></tr></table>
     <p style="margin:22px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:11px;line-height:1.7;color:${MUTED}">
       If this was not you, ignore this message and nothing further will be sent.
@@ -148,7 +149,7 @@ export function claimEmail({ payerName, featureLabel, amountLabel, transferRef, 
     </table>
     ${note ? `<p style="margin:18px 0 0;font-family:Inter,sans-serif;font-size:15px;line-height:1.6;color:${INK}">${esc(note)}</p>` : ''}
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr><td style="border-radius:8px;background:${GOLD}">
-      <a href="${esc(appUrl)}" style="display:inline-block;padding:11px 20px;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.06em;color:#17120a;text-decoration:none">Open the owner menu</a>
+      <a href="${esc(appUrl)}" style="display:inline-block;padding:11px 20px;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.06em;color:#fff;text-decoration:none">Open the owner menu</a>
     </td></tr></table>`;
 
   const text = [
@@ -178,10 +179,10 @@ function page(title, body, appUrl) {
 <meta name="viewport" content="width=device-width,initial-scale=1" /><title>${esc(title)} | Cosmoryth</title></head>
 <body style="margin:0;background:${BG};color:${INK};font-family:Helvetica,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:440px;text-align:center">
-  <div style="font-family:Inter,sans-serif;font-size:12px;letter-spacing:.34em;color:${GOLD};margin-bottom:22px">COSMORYTH</div>
+  <div style="font-family:Inter,sans-serif;font-size:12px;letter-spacing:.34em;color:${GOLD2};margin-bottom:22px">COSMORYTH</div>
   <h1 style="font-family:Inter,sans-serif;font-weight:400;font-size:26px;margin:0 0 12px">${esc(title)}</h1>
   <p style="font-size:14px;line-height:1.7;color:${MUTED};margin:0 0 26px">${body}</p>
-  <a href="${esc(appUrl)}" style="color:${GOLD};font-size:13px">Open your calendar</a>
+  <a href="${esc(appUrl)}" style="color:${GOLD2};font-size:13px">Open your calendar</a>
 </div></body></html>`;
 }
 
@@ -211,13 +212,13 @@ export const unsubscribeConfirmPage = ({ appUrl, token }) => `<!doctype html><ht
 <meta name="viewport" content="width=device-width,initial-scale=1" /><title>Unsubscribe | Cosmoryth</title></head>
 <body style="margin:0;background:${BG};color:${INK};font-family:Helvetica,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
 <div style="max-width:440px;text-align:center">
-  <div style="font-family:Inter,sans-serif;font-size:12px;letter-spacing:.34em;color:${GOLD};margin-bottom:22px">COSMORYTH</div>
+  <div style="font-family:Inter,sans-serif;font-size:12px;letter-spacing:.34em;color:${GOLD2};margin-bottom:22px">COSMORYTH</div>
   <h1 style="font-family:Inter,sans-serif;font-weight:400;font-size:26px;margin:0 0 12px">Stop the daily email?</h1>
   <p style="font-size:14px;line-height:1.7;color:${MUTED};margin:0 0 26px">One click and no more messages. Your chart stays in your browser.</p>
   <form method="post" action="/api/unsubscribe" style="margin:0 0 22px">
     <input type="hidden" name="t" value="${esc(token)}" />
-    <button type="submit" style="display:inline-block;padding:12px 22px;border:0;border-radius:8px;background:${GOLD};color:#17120a;font-family:Helvetica,Arial,sans-serif;font-size:12.5px;letter-spacing:.06em;cursor:pointer">Unsubscribe me</button>
+    <button type="submit" style="display:inline-block;padding:12px 22px;border:0;border-radius:8px;background:${GOLD};color:#fff;font-family:Helvetica,Arial,sans-serif;font-size:12.5px;letter-spacing:.06em;cursor:pointer">Unsubscribe me</button>
   </form>
-  <a href="${esc(appUrl)}" style="color:${GOLD};font-size:13px">Keep the email</a>
+  <a href="${esc(appUrl)}" style="color:${GOLD2};font-size:13px">Keep the email</a>
 </div></body></html>`;
 export const invalidPage = (appUrl) => page('That link has expired', 'Ask for a new confirmation from the calendar page and it will arrive shortly.', appUrl);

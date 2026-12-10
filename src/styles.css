@@ -888,12 +888,12 @@ table.placements tr:hover td { background: rgba(var(--fg-rgb),.018); }
 .linkish {
   background: none; border: 0; padding: 0; font: inherit; font-size: 10px;
   letter-spacing: .14em; text-transform: uppercase; color: var(--muted-2);
-  cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+  cursor: pointer; 
 }
-.linkish:hover { text-decoration: underline; text-underline-offset: 3px; }
+.linkish:hover {  }
 .manual { margin: 2px 0 16px; }
 .manual summary { cursor: pointer; font-size: 9.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted-2); }
-.manual summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.manual summary:hover {  }
 .manual .form-grid { margin-top: 14px; }
 
 /* ---------------------------------------------------------------- */
@@ -1503,7 +1503,7 @@ table.placements tr:hover td { background: rgba(var(--fg-rgb),.018); }
 .voc-role-title { font-family: var(--serif); font-size: 17px; line-height: 1.15; }
 .voc-role-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
 .voc-role-day { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 7px 0; border: 0; border-top: 1px solid var(--line-soft); background: none; cursor: pointer; color: inherit; }
-.voc-role-day:hover .voc-role-date { text-decoration: underline; text-underline-offset: 3px; }
+.voc-role-day:hover .voc-role-date {  }
 .voc-role-date { font-size: 11.5px; flex: 1; min-width: 0; }
 .voc-role-time { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .voc-cta-card { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
@@ -1633,7 +1633,7 @@ table.placements tr:hover td { background: rgba(var(--fg-rgb),.018); }
 .bank-pay > summary::-webkit-details-marker { display: none; }
 .bank-pay > summary::before { content: '+'; font-size: 13px; color: var(--muted-2); }
 .bank-pay[open] > summary::before { content: '\2212'; }
-.bank-pay > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.bank-pay > summary:hover {  }
 .bank-body { padding-top: 14px; display: grid; gap: 14px; }
 .bank-dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3) var(--s4); }
 .bank-dl div { border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; background: rgba(var(--fg-rgb),.02); }
@@ -1691,7 +1691,7 @@ body:has(.modal-back) .ai { display: none; }
   background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted-2);
   font: inherit; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase;
 }
-.ai-close:hover { color: var(--ivory); text-decoration: underline; text-underline-offset: 3px; }
+.ai-close:hover { color: var(--ivory);  }
 .ai-log { flex: 1; min-height: 110px; overflow-y: auto; padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
 .ai-msg {
   font-size: 12.5px; line-height: 1.65; padding: 10px 12px; border-radius: 12px;

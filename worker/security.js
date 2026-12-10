@@ -158,6 +158,26 @@ export async function rateLimit(db, key, { limit, windowMs }, now = Date.now()) 
 }
 
 /**
+ * How long a key must wait before its next call, in seconds, without spending
+ * the window. 0 means the key is under its limit, has no window, or storage
+ * could not answer. A page can show the same wait the next call would meet.
+ */
+export async function rateLimitLeft(db, key, { limit, windowMs }, now = Date.now()) {
+  if (!db || !key || !limit || !windowMs) return 0;
+  try {
+    await ready(db);
+    const row = await db.prepare('SELECT count, window_start FROM rate_limits WHERE key = ?')
+      .bind(String(key).slice(0, 140)).first();
+    if (!row || Number(row.count) < limit) return 0;
+    const left = Number(row.window_start) + windowMs - now;
+    return left > 0 ? Math.ceil(left / 1000) : 0;
+  } catch (err) {
+    console.error('rate limit read failed', err.message);
+    return 0;
+  }
+}
+
+/**
  * The same counter for a bearer-token route, failing closed: if the limit
  * cannot be read, a route whose only credential is a static string answers 503
  * instead of becoming unlimited. The token compare still happens afterwards.
