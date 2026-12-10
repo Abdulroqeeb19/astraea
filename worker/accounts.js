@@ -372,28 +372,129 @@ async function endAllSessions(env, sub) {
 /* pages                                                              */
 /* ------------------------------------------------------------------ */
 const STYLE = `
-@import url('/tokens.css');
-:root{color-scheme:dark;--panel:rgba(255,255,255,.035);--field:#0c0a15;--grad:radial-gradient(1100px 600px at 50% -10%,#1a1329 0,var(--bg) 60%)}
-@media (prefers-color-scheme: light){:root{color-scheme:light;--panel:rgba(10,14,31,.04);--field:#eef0f7;--grad:var(--bg)}}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--grad);color:var(--ivory);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:28px}
-.wrap{width:100%;max-width:440px}
-.brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:22px;color:var(--gold-soft);text-decoration:none;font-family:Inter,sans-serif;font-size:26px;letter-spacing:.12em;text-transform:uppercase}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px}
-h1{font-family:Inter,sans-serif;font-weight:600;font-size:28px;line-height:1.2;margin:0 0 6px;color:var(--ivory)}
-.lede{color:var(--muted);font-size:14px;margin:0 0 20px}
-label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
-input{width:100%;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ivory);font:inherit}
-input:focus{outline:2px solid var(--gold);outline-offset:2px}
-button{width:100%;min-height:46px;margin-top:18px;border-radius:10px;border:0;background:var(--gold);color:#fff;font:600 15px/1 inherit;cursor:pointer}
-button:hover{filter:brightness(1.06)}
-.alt{margin:22px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
-.alt b{display:block;color:var(--ivory);font-weight:600;margin-bottom:4px}
-.note{margin:0 0 16px;padding:11px 13px;border-radius:10px;font-size:14px;border:1px solid var(--line);background:rgba(124,58,237,.07);color:var(--ivory)}
-.note.err{border-color:rgba(220,90,90,.45);background:rgba(220,90,90,.08)}
-a{color:var(--gold-soft)}
-.fine{font-size:12px;color:var(--muted);margin:14px 0 0}
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('/fonts/inter-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; padding: 0; }
+body {
+  --bg: #101322;
+  --surface: #171a2e;
+  --surface-2: #1f2340;
+  --accent: #6d28d9;
+  --accent-2: #7c3aed;
+  --tint: rgba(139, 92, 246, 0.18);
+  --tint-2: rgba(139, 92, 246, 0.26);
+  --ink: #e6e8f2;
+  --text: #e6e8f2;
+  --muted: #9aa0b8;
+  --border: rgba(255, 255, 255, 0.10);
+  --success: #58c993;
+  --error: #f0b2b2;
+  --glow: #8b5cf6;
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  transition: background-color .5s ease, color .5s ease;
+  overflow-x: hidden;
+}
+body.lamp-on {
+  --bg: #f6f7fb;
+  --surface: #f0f1f6;
+  --surface-2: #ebecf1;
+  --accent: #6d28d9;
+  --accent-2: #7c3aed;
+  --tint: #eedeff;
+  --tint-2: #e3def5;
+  --ink: #101322;
+  --text: #4a505c;
+  --muted: #5d6069;
+  --border: rgba(16, 19, 34, 0.10);
+  --success: #1a5a42;
+  --error: #a3342b;
+}
+.lamp-scene { min-height: 100vh; display: flex; flex-direction: column; }
+.lamp-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+.brand-mark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); border: 1px solid var(--border); flex: 0 0 auto; }
+.brand-mark svg { width: 24px; height: 24px; }
+.brand-name { font-size: 20px; letter-spacing: .26em; font-weight: 500; text-transform: uppercase; color: var(--ink); }
+.theme-toggle { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.theme-toggle svg { width: 18px; height: 18px; }
+.theme-toggle .tt-sun { display: none; }
+.theme-toggle .tt-moon { display: block; }
+html[data-theme="light"] .theme-toggle .tt-sun { display: block; }
+html[data-theme="light"] .theme-toggle .tt-moon { display: none; }
+.skip-link { position: fixed; left: -9999px; top: 0; padding: 8px 12px; background: var(--accent); color: #fff; z-index: 1000; border-radius: 0 0 8px 0; text-decoration: none; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.skip-link:focus { left: 0; }
+.lamp-stage { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; justify-items: center; padding: 20px 40px 40px; position: relative; }
+.lamp-title { grid-column: 1 / -1; text-align: center; }
+.lamp-title h1 { font-size: clamp(30px, 4.5vw, 48px); font-weight: 400; letter-spacing: .01em; color: var(--ink); margin: 0; }
+.lamp-subtitle { color: var(--muted); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; margin-top: 8px; }
+.lamp-left { position: relative; width: 100%; max-width: 380px; }
+.desk-lamp { width: 100%; height: auto; display: block; }
+#lamp-shade { transform-box: view-box; transform-origin: 150px 120px; transition: transform .4s ease; }
+body.lamp-on #lamp-shade { transform: rotate(-34deg); }
+#lamp-bulb { transition: fill .25s ease, filter .25s ease, stroke .25s ease; }
+body:not(.lamp-on) #lamp-bulb { fill: #272b36; stroke: #4b5563; filter: none; }
+body.lamp-on #lamp-bulb { fill: #eedeff; stroke: var(--accent-2); filter: url(#bulb-glow-filter); }
+.lamp-beam { position: absolute; left: 55%; top: 28%; width: 55%; height: 44%; background: linear-gradient(90deg, rgba(139, 92, 246, 0.40), transparent); clip-path: polygon(0 45%, 100% 5%, 100% 95%, 0 55%); opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+body.lamp-on .lamp-beam { opacity: 1; }
+.cord-handle { position: absolute; left: 62%; top: 68%; width: 38px; height: 38px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; cursor: grab; display: grid; place-items: center; transition: transform .18s ease; padding: 0; }
+.cord-handle.pulling { transform: translateY(14px); }
+.lamp-right { width: 100%; max-width: 440px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 28px; padding: 32px; transition: opacity .3s ease, border-color .3s ease, box-shadow .3s ease; }
+body:not(.lamp-on) .card { opacity: .6; }
+body.lamp-on .card { border-color: rgba(109, 40, 217, 0.28); box-shadow: 0 0 0 1px rgba(109, 40, 217, 0.12), 0 20px 48px -24px rgba(109, 40, 217, 0.35); }
+.card h2 { font-size: 24px; font-weight: 400; color: var(--ink); margin: 0 0 6px; }
+.card .lede { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+.auth-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+.auth-tab { flex: 1 1 0; text-align: center; padding: 10px 12px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); text-decoration: none; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; transition: background .2s, color .2s; }
+.auth-tab:hover { background: var(--surface-2); color: var(--ink); }
+.auth-tab.active { background: var(--tint); color: var(--accent); border-color: transparent; }
+.field { margin: 14px 0; }
+.field label { display: block; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.input-wrap { position: relative; display: flex; align-items: center; }
+.input-icon { position: absolute; left: 12px; color: var(--muted); display: grid; place-items: center; pointer-events: none; }
+.input-wrap input { padding-left: 40px; }
+input, select, textarea { width: 100%; min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); font: inherit; transition: border-color .2s, box-shadow .2s; }
+input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.18); }
+.eye-toggle { position: absolute; right: 8px; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px 6px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.field-error { font-size: 12px; color: var(--error); min-height: 16px; margin: 4px 0 0; }
+.btn-primary { width: 100%; min-height: 46px; margin-top: 18px; border-radius: 999px; border: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font: 600 12px/1 inherit; letter-spacing: .18em; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: filter .2s, opacity .2s; }
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.alt { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--border); font-size: 14px; color: var(--muted); }
+.alt b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+.fine { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
+.fine a { color: var(--accent); text-decoration: none; }
+.fine a:hover { text-decoration: underline; }
+.note { margin: 0 0 16px; padding: 11px 13px; border-radius: 12px; font-size: 14px; border: 1px solid var(--border); background: rgba(109, 40, 217, .07); color: var(--ink); }
+.note.err { border-color: rgba(220, 90, 90, .45); background: rgba(220, 90, 90, .08); color: var(--error); }
+.keep-lit { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 12px; color: var(--muted); }
+.keep-lit input { width: auto; min-height: auto; accent-color: var(--accent); }
+.done-here { text-align: center; margin-top: 18px; }
+.done-here a { color: var(--muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; }
+.done-here a:hover { color: var(--accent); }
+.lamp-footer { text-align: center; padding: 20px 24px 28px; font-size: 12px; color: var(--muted); max-width: 820px; margin: 0 auto; line-height: 1.6; }
+.lamp-footer a { color: var(--accent); text-decoration: none; }
+.lamp-footer a:hover { text-decoration: underline; }
+@media (max-width: 760px) {
+  .lamp-header { padding: 16px 18px; }
+  .brand-name { font-size: 16px; letter-spacing: .2em; }
+  .lamp-stage { grid-template-columns: 1fr; gap: 20px; padding: 12px 18px 28px; }
+  .lamp-left { max-width: 260px; order: -1; }
+  .lamp-right { max-width: 100%; }
+  .card { padding: 24px 20px; border-radius: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
 `;
+
 
 /*
  * The resend button on a code page is held shut for a minute, starting when the
@@ -442,22 +543,81 @@ const waitNote = (cooldown) => (Number(cooldown) > 60
   ? 'That is the third code in ten minutes. The button below opens again when that time is up.'
   : '');
 
-function page({ title, heading, lede = '', notice = '', error = '', body = '', status = 200, cookie = '' }) {
+function page({ title, heading, lede = '', notice = '', error = '', body = '', status = 200, cookie = '', subtitleOn = 'Lamp lit. Sign in to continue.' }) {
+  const rt = '';
+  const svgLogo = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2" />
+    <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-24 12 12)" />
+    <circle cx="19.6" cy="7.6" r="1.1" fill="currentColor" stroke="none" />
+  </svg>`;
+  const sunIcon = `<svg class="icon tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.2" />
+    <path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M5.2 18.8l1.6-1.6M17.2 6.8l1.6-1.6" />
+  </svg>`;
+  const moonIcon = `<svg class="icon tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+    <path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6Z" />
+  </svg>`;
+  const lampSvg = `<svg class="desk-lamp" viewBox="0 0 320 240" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="bulb-glow-filter" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="6" result="blur" />
+        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+    </defs>
+    <ellipse cx="80" cy="210" rx="60" ry="12" fill="none" stroke="var(--muted)" stroke-width="2" />
+    <rect x="70" y="195" width="20" height="15" rx="4" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1" />
+    <line x1="80" y1="195" x2="150" y2="120" stroke="var(--muted)" stroke-width="4" stroke-linecap="round" />
+    <circle cx="80" cy="195" r="6" fill="var(--surface-2)" stroke="var(--muted)" stroke-width="2" />
+    <circle cx="150" cy="120" r="6" fill="var(--surface-2)" stroke="var(--muted)" stroke-width="2" />
+    <line x1="150" y1="120" x2="210" y2="80" stroke="var(--muted)" stroke-width="4" stroke-linecap="round" />
+    <g id="lamp-shade">
+      <path d="M200 70 L260 50 L260 95 L200 85 Z" fill="var(--surface-2)" stroke="var(--border)" stroke-width="2" />
+    </g>
+    <circle id="lamp-bulb" cx="250" cy="72" r="10" />
+    <path d="M230 95 Q235 140 228 175" fill="none" stroke="var(--muted)" stroke-width="2" />
+  </svg>`;
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>${esc(title)} | Cosmoryth</title><meta name="robots" content="noindex" />
 <style>${STYLE}</style></head>
-<body><main class="wrap">
-<a class="brand" href="/">Cosmoryth</a>
-<div class="card">
-<h1>${esc(heading)}</h1>
-${lede ? `<p class="lede">${esc(lede)}</p>` : ''}
-${error ? `<p class="note err" role="alert">${esc(error)}</p>` : ''}
-${notice ? `<p class="note" role="status">${esc(notice)}</p>` : ''}
-${body}
+<body class="lamp-on">
+<a class="skip-link" href="#main-content">Skip to content</a>
+<div class="lamp-scene">
+  <header class="lamp-header">
+    <a class="brand" href="/">
+      <span class="brand-mark">${svgLogo}</span>
+      <span class="brand-name">COSMORYTH</span>
+    </a>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
+      ${sunIcon}${moonIcon}
+    </button>
+  </header>
+  <div class="lamp-stage">
+    <div class="lamp-title">
+      <h1>Cosmoryth</h1>
+      <p class="lamp-subtitle" data-off="Pull the cord to light the portal" data-on="${esc(subtitleOn)}">${esc(subtitleOn)}</p>
+    </div>
+    <div class="lamp-left">
+      ${lampSvg}
+      <div class="lamp-beam" aria-hidden="true"></div>
+      <button class="cord-handle" type="button" aria-pressed="true" aria-label="Turn lamp on/off">Pull</button>
+    </div>
+    <div class="lamp-right">
+      <main class="card" id="main-content" tabindex="-1">
+        <h2>${esc(heading)}</h2>
+        ${lede ? `<p class="lede">${esc(lede)}</p>` : ''}
+        ${error ? `<p class="note err" role="alert">${esc(error)}</p>` : ''}
+        ${notice ? `<p class="note" role="status">${esc(notice)}</p>` : ''}
+        ${body}
+      </main>
+    </div>
+  </div>
+  <footer class="lamp-footer">
+    Cosmoryth keeps your birth chart in this browser. An account is only needed for paid features and emails. We use your email address only to sign you in, to reset your password and, if you ask, to send the daily email. Read the <a href="/privacy">privacy page</a> and the <a href="/terms">terms</a>.
+  </footer>
 </div>
-<p class="fine">Cosmoryth keeps your birth chart in this browser. An account is only needed for paid features and emails. We use your email address only to sign you in, to reset your password and, if you ask, to send the daily email. Read the <a href="/privacy">privacy page</a> and the <a href="/terms">terms</a>.</p>
-</main></body></html>`, {
+<script src="/auth/lamp.js"></script>
+</body></html>`, {
     status,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
@@ -493,52 +653,114 @@ const cleanName = (raw) => String(raw || '').replace(/\s+/g, ' ').trim().slice(0
 
 function signInPage({ returnTo, notice, error, status = 200 }) {
   const rt = hidden('returnTo', returnTo);
+  const tabs = `
+<nav class="auth-tabs" role="tablist" aria-label="Account">
+  <a class="auth-tab active" role="tab" aria-selected="true" href="/auth/signin?returnTo=${encodeURIComponent(returnTo)}">Login</a>
+  <a class="auth-tab" role="tab" aria-selected="false" href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Signup</a>
+</nav>`;
   return page({
     title: 'Sign in',
     heading: 'Sign in',
+    subtitleOn: 'Lamp lit. Sign in to continue.',
     notice,
     error,
     status,
     body: `
-<form method="post" action="/auth/signin">
+${tabs}
+<form method="post" action="/auth/signin" class="auth-form">
   ${rt}
-  <label for="email">Email</label>
-  <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" />
-  <label for="password">Password</label>
-  <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" />
-  <button type="submit">Sign in</button>
+  <div class="field">
+    <label for="email">Email</label>
+    <div class="input-wrap">
+      <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span>
+      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" />
+    </div>
+    <p class="field-error" aria-live="polite" id="email-error"></p>
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="input-wrap">
+      <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" />
+      <button type="button" class="eye-toggle" data-eye aria-label="Show password">show</button>
+    </div>
+  </div>
+  <button type="submit" class="btn-primary" data-submit>
+    <span class="btn-label">Sign in</span>
+    <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+    <span class="spinner" hidden></span>
+  </button>
 </form>
 <p class="fine"><a href="/auth/reset?returnTo=${encodeURIComponent(returnTo)}">Forgot your password?</a></p>
 <div class="alt">
   <b>Or sign in with a one-time code</b>
   We will email you a six-digit code. No password needed.
-  <form method="post" action="/auth/otp">
+  <form method="post" action="/auth/otp" class="auth-form">
     ${rt}
-    <label for="otp-email">Email for the code</label>
-    <input id="otp-email" name="email" type="email" autocomplete="email" required maxlength="254" />
-    <button type="submit">Email me a code</button>
+    <div class="field">
+      <label for="otp-email">Email for the code</label>
+      <div class="input-wrap">
+        <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span>
+        <input id="otp-email" name="email" type="email" autocomplete="email" required maxlength="254" />
+      </div>
+    </div>
+    <button type="submit" class="btn-primary" data-submit>
+      <span class="btn-label">Email me a code</span>
+      <span class="spinner" hidden></span>
+    </button>
   </form>
 </div>
-<p class="fine">New here? <a href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Create an account</a></p>`,
+<p class="fine">New here? <a href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Create an account</a></p>
+<div class="keep-lit">
+  <input type="checkbox" id="keep-lit" data-keep-lit />
+  <label for="keep-lit">Keep lamp lit for 30 days</label>
+</div>
+<p class="done-here"><a href="#" data-turn-off-lamp>Done here? Turn off lamp</a></p>`,
   });
 }
 
 function signUpPage({ returnTo, email = '', name = '', error, status = 200 }) {
   const rt = hidden('returnTo', returnTo);
+  const tabs = `
+<nav class="auth-tabs" role="tablist" aria-label="Account">
+  <a class="auth-tab" role="tab" aria-selected="false" href="/auth/signin?returnTo=${encodeURIComponent(returnTo)}">Login</a>
+  <a class="auth-tab active" role="tab" aria-selected="true" href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Signup</a>
+</nav>`;
   return page({
     title: 'Create an account',
     heading: 'Create an account',
+    subtitleOn: 'Lamp lit. Create your account.',
     error,
     status,
     body: `
-<form method="post" action="/auth/signup">
+${tabs}
+<form method="post" action="/auth/signup" class="auth-form">
   ${rt}
-  <label for="name">Name (optional)</label>
-  <input id="name" name="name" type="text" autocomplete="name" maxlength="80" value="${esc(name)}" />
-  <label for="email">Email</label>
-  <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}" />
-  <button type="submit">Email me a code</button>
-</form>`,
+  <div class="field">
+    <label for="name">Name (optional)</label>
+    <div class="input-wrap">
+      <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+      <input id="name" name="name" type="text" autocomplete="name" maxlength="80" value="${esc(name)}" />
+    </div>
+  </div>
+  <div class="field">
+    <label for="email">Email</label>
+    <div class="input-wrap">
+      <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span>
+      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}" />
+    </div>
+    <p class="field-error" aria-live="polite" id="email-error"></p>
+  </div>
+  <button type="submit" class="btn-primary" data-submit>
+    <span class="btn-label">Email me a code</span>
+    <span class="spinner" hidden></span>
+  </button>
+</form>
+<div class="keep-lit">
+  <input type="checkbox" id="keep-lit" data-keep-lit />
+  <label for="keep-lit">Keep lamp lit for 30 days</label>
+</div>
+<p class="done-here"><a href="#" data-turn-off-lamp>Done here? Turn off lamp</a></p>`,
   });
 }
 
@@ -868,6 +1090,15 @@ export async function handleAuth(request, env, url) {
 
   if (path === '/auth/code-timer.js') {
     return new Response(COOLDOWN_JS, {
+      headers: {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'public, max-age=86400',
+      },
+    });
+  }
+
+  if (path === '/auth/lamp.js') {
+    return new Response(LAMP_JS, {
       headers: {
         'Content-Type': 'text/javascript; charset=utf-8',
         'Cache-Control': 'public, max-age=86400',
@@ -1231,3 +1462,122 @@ export async function handleAuth(request, env, url) {
     return page({ title: 'Account error', heading: 'Something went wrong', lede: 'The account service hit an error. Try again in a moment.', status: 500 });
   }
 }
+const LAMP_JS = `(function () {
+  var THEME_KEY = 'cosmoryth.theme.v1';
+  var LAMP_KEY = 'cosmoryth.lamp.v1';
+  function storedTheme() { try { var v = localStorage.getItem(THEME_KEY); return (v === 'light' || v === 'dark') ? v : null; } catch (e) { return null; } }
+  function lampPref() { try { var raw = localStorage.getItem(LAMP_KEY); if (!raw) return false; var o = JSON.parse(raw); if (o && typeof o.until === 'number' && Date.now() < o.until) return true; localStorage.removeItem(LAMP_KEY); return false; } catch (e) { return false; } }
+  function systemLight() { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); }
+  function isLight() {
+    var st = storedTheme();
+    if (st) return st === 'light';
+    if (lampPref()) return true;
+    return systemLight();
+  }
+  function syncToggle() {
+    var light = document.body.classList.contains('lamp-on');
+    var next = light ? 'dark' : 'light';
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
+      b.setAttribute('aria-label', 'Switch to ' + next + ' mode');
+      b.setAttribute('title', 'Switch to ' + next + ' mode');
+    });
+    var cord = document.querySelector('.cord-handle');
+    if (cord) cord.setAttribute('aria-pressed', light ? 'true' : 'false');
+  }
+  function syncSubtitle() {
+    var el = document.querySelector('.lamp-subtitle');
+    if (!el) return;
+    var light = document.body.classList.contains('lamp-on');
+    el.textContent = light ? (el.getAttribute('data-on') || 'Lamp lit. Sign in to continue.') : (el.getAttribute('data-off') || 'Pull the cord to light the portal');
+  }
+  function syncKeepLit() {
+    var cb = document.querySelector('[data-keep-lit]');
+    if (!cb) return;
+    cb.checked = lampPref();
+  }
+  function setTheme(next) {
+    var light = next === 'light';
+    document.body.classList.toggle('lamp-on', light);
+    if (light) document.documentElement.dataset.theme = 'light';
+    else document.documentElement.dataset.theme = 'dark';
+    try {
+      if (light) localStorage.setItem(THEME_KEY, 'light'); else localStorage.setItem(THEME_KEY, 'dark');
+    } catch (e) {}
+    syncToggle();
+    syncSubtitle();
+  }
+  function toggle() { setTheme(document.body.classList.contains('lamp-on') ? 'dark' : 'light'); }
+  setTheme(isLight() ? 'light' : 'dark');
+  syncKeepLit();
+
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
+    if (t) { e.preventDefault(); toggle(); }
+    var off = e.target && e.target.closest ? e.target.closest('[data-turn-off-lamp]') : null;
+    if (off) { e.preventDefault(); setTheme('dark'); try { localStorage.removeItem(LAMP_KEY); } catch (ex) {} syncKeepLit(); }
+    var eye = e.target && e.target.closest ? e.target.closest('[data-eye]') : null;
+    if (eye) {
+      var wrap = eye.closest('.input-wrap');
+      var input = wrap ? wrap.querySelector('input') : null;
+      if (input) {
+        if (input.type === 'password') { input.type = 'text'; eye.setAttribute('aria-label', 'Hide password'); }
+        else { input.type = 'password'; eye.setAttribute('aria-label', 'Show password'); }
+      }
+    }
+  });
+
+  var cord = document.querySelector('.cord-handle');
+  if (cord) {
+    var startY = null, dragged = false, dragToggled = false;
+    cord.addEventListener('pointerdown', function (e) { startY = e.clientY; dragged = false; dragToggled = false; try { cord.setPointerCapture(e.pointerId); } catch (ex) {} });
+    cord.addEventListener('pointermove', function (e) {
+      if (startY === null) return;
+      var dy = e.clientY - startY;
+      if (dy > 4) { dragged = true; cord.style.transform = 'translateY(' + Math.min(dy, 14) + 'px)'; }
+    });
+    cord.addEventListener('pointerup', function (e) {
+      if (startY === null) return;
+      var dy = e.clientY - startY;
+      cord.style.transform = '';
+      if (dragged && dy > 8) { toggle(); dragToggled = true; }
+      startY = null;
+    });
+    cord.addEventListener('click', function (e) {
+      if (dragToggled) { dragToggled = false; return; }
+      if (dragged) { dragged = false; return; }
+      cord.classList.add('pulling');
+      setTimeout(function () { cord.classList.remove('pulling'); toggle(); }, 140);
+    });
+  }
+
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
+      if (!document.body.classList.contains('lamp-on')) setTheme('light');
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.getAttribute && t.getAttribute('data-keep-lit') !== null) {
+      if (t.checked) {
+        try { localStorage.setItem(LAMP_KEY, JSON.stringify({ until: Date.now() + 30 * 24 * 60 * 60 * 1000 })); } catch (ex) {}
+        setTheme('light');
+      } else {
+        try { localStorage.removeItem(LAMP_KEY); } catch (ex) {}
+      }
+      syncKeepLit();
+    }
+  });
+
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form || !form.querySelector) return;
+    var btn = form.querySelector('[data-submit]');
+    if (!btn) return;
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    var sp = btn.querySelector('.spinner');
+    if (sp) sp.hidden = false;
+  });
+})();`;
