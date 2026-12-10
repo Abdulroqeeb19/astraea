@@ -4,7 +4,7 @@ Date: 10 December 2026
 Scope: everything a visitor touches from the first sign-up form to account settings and deletion.
 Method: read every route and client module on that path; measured a production build. No code was changed by the audit itself.
 
-**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. P2 item 5 (the legacy freebuff redirect) is removed, the owner payments/refund routes are documented as curl-only, the machine routes are listed in one README table, the manual bank transfer limb is kept by decision, and the auth palette is extracted to `public/tokens.css`; the identity records item is still open.**
+**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. P2 item 5 (the legacy freebuff redirect) is removed, the owner payments/refund routes are documented as curl-only, the machine routes are listed in one README table, the manual bank transfer limb is kept by decision, the auth palette is extracted to `public/tokens.css`, and the two identity records are joined through `account_sub` (item 8); all P2 items are now done and only P3 items remain open.**
 
 ## 1. Headline
 
@@ -108,7 +108,7 @@ The header dropdown then becomes: name, link to Settings, Sign out (plus the two
 | `/api/owner/payments`, `/api/paystack/refund` | Documented as curl-only | Both routes are documented in the README as curl-only, and the worker no longer calls them a console. |
 | `/api/owner/reconcile`, `/api/owner/maintenance`, `/api/metrics`, `/api/backup`, `/api/health/full` | Listed in one README table | All five machine routes now sit in one "Machine routes (token or owner, no UI)" table in the README. |
 | Manual bank transfer: `src/lib/transfers.js`, `/api/transfers*`, `bank_transfers` table, claim email | Kept (decision) | The African bank account is used, so the limb stays. The decision is recorded here so it is not reopened. |
-| Two identity records: `subscribers.email` and `accounts.email` | Duplicate, with two unsubscribe paths | Join them (see 8). This is the single biggest simplification on the path |
+| Two identity records: `subscribers.email` and `accounts.email` | Joined in item 8 | The subscriber row now carries `account_sub`, so a signed-in subscription is linked to the account that owns it. Deletion, export and an address move all follow that link; anonymous subscribers keep a null link and still unsubscribe through the email link. The email column is still kept on the subscriber row so anonymous subscribers and mail delivery keep working. |
 | `/auth/freebuff*` redirect | Removed | Old links are gone; the route now returns 404. |
 | Auth palette duplicated in the `STYLE` string (`accounts.js`) and `src/styles.css` | Extracted to `public/tokens.css` | The account-page colour tokens now live in `public/tokens.css`; `accounts.js` imports them and keeps only auth-specific rules (panel, field, gradient). Variable names were aligned with `src/styles.css` (`--ivory`, `--gold-soft`). |
 
