@@ -503,9 +503,8 @@ test('the account pages never mention Freebuff and old links go to the new page'
   assert.doesNotMatch(signupHtml, /freebuff/i);
   assert.doesNotMatch(signupHtml, /name="password"/, 'no password is asked for before the code');
 
-  const old = await handleAuth(get('/auth/freebuff/signin'), e, new URL('https://astraea.test/auth/freebuff/signin'));
-  assert.equal(old.status, 303);
-  assert.match(String(old.headers.get('location')), /^\/auth\/signin/);
+  const gone = await handleAuth(get('/auth/freebuff/signin'), e, new URL('https://astraea.test/auth/freebuff/signin'));
+  assert.equal(gone.status, 404, 'the legacy freebuff redirect is gone');
 });
 
 test('a deployment with no APP_URL still accepts its own form posts and secures the cookie', async () => {

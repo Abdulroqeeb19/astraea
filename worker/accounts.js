@@ -863,11 +863,6 @@ export async function handleAuth(request, env, url) {
   const path = url.pathname;
   if (path !== '/auth' && !path.startsWith('/auth/')) return null;
 
-  /* Old Freebuff links stay useful: send them to the account page instead of a
-     dead end. */
-  if (path.startsWith('/auth/freebuff')) {
-    return redirect(`/auth/signin?returnTo=${encodeURIComponent('/')}`);
-  }
   if (path === '/auth' || path === '/auth/') return redirect('/auth/signin');
 
   if (path === '/auth/code-timer.js') {
