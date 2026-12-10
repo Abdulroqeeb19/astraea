@@ -489,7 +489,7 @@ test('deleting the account removes the sign-in row and every session', async () 
   assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM auth_sessions').get().n, 0);
 });
 
-test('the account pages never mention Freebuff and old links go to the new page', async () => {
+test('the account pages never mention Freebuff and legacy freebuff links are gone', async () => {
   const e = env();
   const page = await handleAuth(get('/auth/signin'), e, new URL('https://astraea.test/auth/signin'));
   assert.equal(page.status, 200);
@@ -504,7 +504,7 @@ test('the account pages never mention Freebuff and old links go to the new page'
   assert.doesNotMatch(signupHtml, /name="password"/, 'no password is asked for before the code');
 
   const gone = await handleAuth(get('/auth/freebuff/signin'), e, new URL('https://astraea.test/auth/freebuff/signin'));
-  assert.equal(gone.status, 404, 'the legacy freebuff redirect is gone');
+  assert.equal(gone.status, 404);
 });
 
 test('a deployment with no APP_URL still accepts its own form posts and secures the cookie', async () => {
