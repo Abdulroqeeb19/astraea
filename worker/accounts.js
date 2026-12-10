@@ -1486,7 +1486,7 @@ const LAMP_JS = `(function () {
     if (st) return st === 'light';
     return lampPref() || systemLight();
   }
-  function syncToggle() {
+  function syncUI() {
     var light = isLit();
     var next = light ? 'dark' : 'light';
     document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
@@ -1495,14 +1495,12 @@ const LAMP_JS = `(function () {
     });
     var cord = document.querySelector('.cord-handle');
     if (cord) cord.setAttribute('aria-pressed', String(light));
-  }
-  function syncSubtitle() {
-    var el = document.querySelector('.lamp-subtitle');
-    if (!el) return;
-    var light = isLit();
-    el.textContent = light
-      ? (el.getAttribute('data-on') || 'Lamp lit. Sign in to continue.')
-      : (el.getAttribute('data-off') || 'Pull the cord to light the portal');
+    var subtitle = document.querySelector('.lamp-subtitle');
+    if (subtitle) {
+      subtitle.textContent = light
+        ? (subtitle.getAttribute('data-on') || 'Lamp lit. Sign in to continue.')
+        : (subtitle.getAttribute('data-off') || 'Pull the cord to light the portal');
+    }
   }
   function syncKeepLit() {
     var cb = document.querySelector('[data-keep-lit]');
@@ -1513,8 +1511,7 @@ const LAMP_JS = `(function () {
     document.body.classList.toggle('lamp-on', light);
     document.documentElement.dataset.theme = light ? 'light' : 'dark';
     writeStorage(THEME_KEY, light ? 'light' : 'dark');
-    syncToggle();
-    syncSubtitle();
+    syncUI();
   }
   function toggle() { setTheme(isLit() ? 'dark' : 'light'); }
   setTheme(isLight() ? 'light' : 'dark');
