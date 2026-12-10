@@ -314,7 +314,7 @@ function renderChart() {
         <div class="card-head">
           <div class="card-title">Placements<small>twelve bodies | nodes | Part of Fortune</small></div>
         </div>
-        <table class="placements">
+        <div class="table-wrap"><table class="placements">
           <thead><tr><th></th><th>Body</th><th>Position</th><th>House${natal.approx ? ' (approx)' : ''}</th><th>Note</th></tr></thead>
           <tbody>
             ${natal.placements.map((p) => {
@@ -328,7 +328,7 @@ function renderChart() {
               </tr>`;
             }).join('')}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       <details class="card chart-facts">
@@ -765,6 +765,32 @@ document.addEventListener('click', (e) => {
     }
     render();
   }
+});
+
+/* Arrow keys move between view tabs with roving focus. */
+document.addEventListener('keydown', (e) => {
+  const tab = e.target && e.target.closest ? e.target.closest('nav.tabs [role="tab"]') : null;
+  if (!tab) return;
+  const tabs = Array.from(document.querySelectorAll('nav.tabs [role="tab"]'));
+  const i = tabs.indexOf(tab);
+  if (i < 0) return;
+  let next = i;
+  if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+  else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = tabs.length - 1;
+  else return;
+  e.preventDefault();
+  const nextKey = tabs[next].dataset.view;
+  state.view = nextKey;
+  const focusNext = () => { const el = document.getElementById('tab-' + nextKey); if (el) el.focus(); };
+  if (nextKey === 'events' && !state.events) {
+    render();
+    setTimeout(() => { getEvents(); render(); setTimeout(focusNext, 0); }, 40);
+    return;
+  }
+  render();
+  setTimeout(focusNext, 0);
 });
 
 /* Escape closes a dialog inside the shared modal module, so it works for the

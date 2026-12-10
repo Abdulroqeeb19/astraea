@@ -48,7 +48,7 @@ export function renderWheel(natal) {
   };
 
   let s = '';
-  s += `<svg viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="Natal chart wheel">
+  s += `<svg viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="Natal chart wheel"><title>Natal chart wheel</title>
     <circle cx="${C}" cy="${C}" r="${R.zodiacOuter}" fill="#0b0913" stroke="rgba(124,58,237,0.28)" stroke-width="0.8" />
     <circle cx="${C}" cy="${C}" r="${R.zodiacInner}" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.8" />
     <circle cx="${C}" cy="${C}" r="${R.houseRing}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.8" />

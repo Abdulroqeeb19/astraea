@@ -286,7 +286,7 @@ export function openBirthModal() {
     const hand = e.target.dataset.manual === '1';
     const place = looked || (hand ? (typed ? `${typed} (by hand)` : 'Coordinates entered by hand') : '');
     if (!place) {
-      root.querySelector('#place-chosen').innerHTML = '<span class="place-err">Pick your birth place from the list, or enter its coordinates by hand - the houses depend on them.</span>';
+      root.querySelector('#place-chosen').innerHTML = '<span class="place-err" role="alert">Pick your birth place from the list, or enter its coordinates by hand - the houses depend on them.</span>';
       root.querySelector('#manual-place').open = true;
       root.querySelector('#f-place-search').focus();
       return;
@@ -312,7 +312,7 @@ export function openBirthModal() {
     if (!Number.isFinite(lon) || Math.abs(lon) > 180) missing.push('a longitude between -180 and 180');
     if (!Number.isFinite(off) || Math.abs(off) > 14) missing.push('a UTC offset between -14 and +14');
     if (missing.length) {
-      root.querySelector('#place-chosen').innerHTML = `<span class="place-err">Check the birth details - we still need ${esc(missing.join(', '))}.</span>`;
+      root.querySelector('#place-chosen').innerHTML = `<span class="place-err" role="alert">Check the birth details - we still need ${esc(missing.join(', '))}.</span>`;
       root.querySelector('#manual-place').open = true;
       return;
     }
