@@ -384,14 +384,11 @@ body {
   --accent: #6d28d9;
   --accent-2: #7c3aed;
   --tint: rgba(139, 92, 246, 0.18);
-  --tint-2: rgba(139, 92, 246, 0.26);
   --ink: #e6e8f2;
   --text: #e6e8f2;
   --muted: #9aa0b8;
   --border: rgba(255, 255, 255, 0.10);
-  --success: #58c993;
   --error: #f0b2b2;
-  --glow: #8b5cf6;
   margin: 0;
   min-height: 100vh;
   background: var(--bg);
@@ -407,12 +404,10 @@ body.lamp-on {
   --accent: #6d28d9;
   --accent-2: #7c3aed;
   --tint: #eedeff;
-  --tint-2: #e3def5;
   --ink: #101322;
   --text: #4a505c;
   --muted: #5d6069;
   --border: rgba(16, 19, 34, 0.10);
-  --success: #1a5a42;
   --error: #a3342b;
 }
 .lamp-scene { min-height: 100vh; display: flex; flex-direction: column; }
@@ -545,7 +540,6 @@ const waitNote = (cooldown) => (Number(cooldown) > 60
   : '');
 
 function page({ title, heading, lede = '', notice = '', error = '', body = '', status = 200, cookie = '', subtitleOn = 'Lamp lit. Sign in to continue.' }) {
-  const rt = '';
   const svgLogo = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
     <circle cx="12" cy="12" r="4.2" />
     <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-24 12 12)" />
