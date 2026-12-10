@@ -1426,7 +1426,7 @@ async function routeApi(request, env, url, ctx = {}) {
   };
   try {
     if (path === '/api/health') {
-      return json({ ok: true, mail: mailConfigured(env) ? 'resend' : 'unconfigured' });
+      return json({ ok: true, mail: mailConfigured(env) ? 'resend' : 'unconfigured', assistant: env.OPENAI_API_KEY ? 'ready' : 'unset' });
     }
     if (path === '/api/health/full') {
       const secret = env.METRICS_TOKEN || '';

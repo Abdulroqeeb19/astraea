@@ -293,8 +293,8 @@ export function openapi(site) {
       '/api/health': {
         get: {
           operationId: 'getHealth',
-          summary: 'Whether the site is up and mail is configured',
-          description: 'The public monitoring answer: `ok` and whether mail is wired up. The rest of the configuration flags are at `/api/health/full`, which needs the owner session or `METRICS_TOKEN`.',
+          summary: 'Whether the site is up, mail and the assistant are configured',
+          description: 'The public monitoring answer: `ok`, whether mail is wired up, and whether the assistant can answer. The rest of the configuration flags are at `/api/health/full`, which needs the owner session or `METRICS_TOKEN`.',
           responses: {
             200: { description: '`ok` and the mail state only. No secrets.', content: { 'application/json': { schema: { type: 'object' } } } },
           },

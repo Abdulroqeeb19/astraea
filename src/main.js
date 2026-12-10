@@ -1872,5 +1872,10 @@ loadEntitlements().then(() => {
 settleReturn().then((paid) => {
   if (paid) render({ scroll: false });
 });
-/* Outside the app shell: a recast or a tab change must not close the chat. */
-mountAssistant(assistantContext);
+/* Outside the app shell: a recast or a tab change must not close the chat. The
+   panel is only mounted when the deployment can actually answer, so a visitor
+   never opens a guide that has nothing behind it. */
+fetch('/api/health', { headers: { accept: 'application/json' } })
+  .then((res) => (res.ok ? res.json() : null))
+  .then((state) => { if (state && state.assistant === 'ready') mountAssistant(assistantContext); })
+  .catch(() => {});

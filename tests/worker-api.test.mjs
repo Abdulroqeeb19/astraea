@@ -319,12 +319,12 @@ const signedIn = (sub = 'user-1') => ({
 let seq = 0;
 const uniqIp = () => `10.1.${Math.floor(seq / 250)}.${(seq += 1) % 250}`;
 
-test('the public health answer names only the mail state', async () => {
+test('the public health answer names mail and assistant state', async () => {
   const h = harness();
   try {
     const res = await call(h.env, '/api/health');
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { ok: true, mail: 'resend' });
+    assert.deepEqual(await res.json(), { ok: true, mail: 'resend', assistant: 'unset' });
   } finally { h.restore(); }
 });
 

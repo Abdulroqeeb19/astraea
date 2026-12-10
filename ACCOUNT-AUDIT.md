@@ -4,7 +4,7 @@ Date: 10 December 2026
 Scope: everything a visitor touches from the first sign-up form to account settings and deletion.
 Method: read every route and client module on that path; measured a production build. No code was changed by the audit itself.
 
-**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. All P2 items are done. P3: `election` and `risk` views are now lazy-loaded; the other P3 items (splitting `src/main.js`, gating the assistant on a health probe) remain open.**
+**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. All P2 items are done. P3: `election` and `risk` views are lazy-loaded and the assistant is gated on a `/api/health` probe; splitting `src/main.js` remains open.**
 
 ## 1. Headline
 
@@ -129,7 +129,7 @@ Good news: `dist/index.html` preloads only the entry JS and the CSS; the PDF sta
 
 - **Only two views are lazy** (`analysis`, `vocation`). `election`, `risk`, `playbook` and `journal` sat in the entry chunk. `election` and `risk` are now behind `lazyView` (new chunks `election-*.js` 10.65 kB and `risk-*.js` 14.93 kB); the entry JS dropped from 314.25 kB to 305.39 kB (gzip 110.33 to 107.31). `playbook` and `journal` stay in the entry chunk.
 - **`src/main.js` is 1824 lines** and holds the header, six views, the birth modal and all click routing. Split into `ui/header.js`, `ui/calendar.js`, `ui/events.js`, `ui/playbook.js`, `ui/numerology.js`, `ui/birth-modal.js`. Same behaviour, twice the reviewability.
-- **The assistant is offered on deployments that cannot answer it.** `mountAssistant()` runs on every page; with no `OPENAI_API_KEY` the panel loads and then says it is off. The subscribe card already solves this with a `/api/health` probe. Copy the pattern.
+- **The assistant is offered on deployments that cannot answer it.** Fixed: `/api/health` now reports `assistant` as `ready` or `unset`, and `main.js` mounts the assistant only when that probe says `ready`. The panel no longer loads on deployments without an OpenAI key.
 - **`src/styles.css` is 1731 lines**, one file, no purge. At 15 kB gzip that is fine. Do not add a framework; do split auth tokens as in P2.
 - **`monthCache` (8 months) and `dashboardPages` (one key)** are correctly bounded; the place lookup debounces at 240 ms and is CDN-cached for a day. No change.
 
