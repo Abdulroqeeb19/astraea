@@ -161,8 +161,8 @@ curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKE
 | `GET /astrology` and the pages under `SEO.md` | Server-rendered public pages: hub, natal chart, horoscopes, ephemeris, forecast, numerology, digest, trust pages. |
 | `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/feed.xml` | Generated from `worker/seo/config.js` and the computed sky. |
 | `GET /api/owner/paystack` | Owner only. Asks Paystack for the newest transaction with the configured secret key, so `{"key":"accepted"}` proves the key works and a 502 means it is revoked or wrong. Read-only; `/api/health` cannot tell you this. |
-| `GET /api/owner/payments` | Owner only. Recent orders with the number of unlocks each still holds. Kept for the owner's own checks; no screen in the app calls it. |
-| `POST /api/paystack/refund` | Owner only. Reverses a charge at Paystack; the webhook is what revokes the unlock. |
+| `GET /api/owner/payments` | Owner only. Recent orders with the number of unlocks each still holds. Curl-only: no screen in the app calls it. |
+| `POST /api/paystack/refund` | Owner only. Reverses a charge at Paystack; the webhook is what revokes the unlock. Curl-only: no screen in the app calls it. |
 | `GET /api/security/ips` | Owner only. Lists unexpired IP blocks and the strike policy. |
 | `POST /api/security/ips` | Owner only. `{"action":"block","ip":"...","minutes":...}` or `{"action":"unblock","ip":"..."}`. |
 

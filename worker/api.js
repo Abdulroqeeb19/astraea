@@ -820,7 +820,7 @@ async function backupRoute(request, env, ctx = {}) {
 }
 
 /* ------------------------------------------------------------------ */
-/* owner payment console                                               */
+/* owner payments (curl-only; no screen in the app)                     */
 /* ------------------------------------------------------------------ */
 /** Every order with the number of unlocks it still holds. Owner only. */
 async function ownerPayments(request, env, ctx) {
@@ -853,7 +853,7 @@ async function refundUnlock(request, env, ctx) {
   const order = await (await openEntitlements(env.DB)).paymentByReference(reference);
   if (!order) return json({ ok: false, error: 'No order has that reference.' }, 404);
   try {
-    const refund = await refundPayment(env, { reference, note: 'Refunded by the owner from the Cosmoryth console.' });
+    const refund = await refundPayment(env, { reference, note: 'Refunded by the owner.' });
     await recordOwnerAction(env, ctx, request, 'paystack.refund', reference);
     return json({ ok: true, refund: { id: refund?.id ?? null, status: refund?.status ?? 'queued' } });
   } catch (err) {
