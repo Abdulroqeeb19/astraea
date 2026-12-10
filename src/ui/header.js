@@ -57,6 +57,7 @@ export function header() {
   /* The chrome paints before the sky is computed, so the moon chip waits. */
   const phaseGlyph = sky ? moonDisc(sky.mp.angle, sky.mp.illumination) : '';
   return `
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="#" data-view="today">
@@ -72,9 +73,9 @@ export function header() {
           <span class="brand-sub">Your Universe. Your Rhythm.</span>
         </span>
       </a>
-      <nav class="tabs">
+      <nav class="tabs" role="tablist" aria-label="Views">
         ${[['today', 'Dashboard'], ['chart', 'Chart'], ['analysis', 'Analysis'], ['vocation', 'Money and work'], ['calendar', 'Calendar'], ['risk', 'Risk'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['journal', 'Journal']]
-          .map(([k, label]) => `<button class="tab ${state.view === k ? 'active' : ''}" data-view="${k}">${label}</button>`).join('')}
+          .map(([k, label]) => `<button class="tab ${state.view === k ? 'active' : ''}" role="tab" id="tab-${k}" aria-selected="${state.view === k}" data-view="${k}">${label}</button>`).join('')}
       </nav>
       <div class="topbar-right">
         ${sky ? `<div class="moon-chip">

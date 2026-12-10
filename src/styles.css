@@ -566,7 +566,7 @@ table.placements tr:hover td { background: rgba(var(--fg-rgb),.018); }
   .risk-day .rn { font-size: 11px; }
   .risk-day .rs { font-size: 15px; }
   .risk-day .rt { display: none; }
-  .risk-place { max-width: none; }
+  .risk-place { max-width: none; min-width: 0; }
   .risk-meta { font-size: 10px; }
 }
 
@@ -801,8 +801,12 @@ table.placements tr:hover td { background: rgba(var(--fg-rgb),.018); }
   .icon-btn { width: var(--tap); height: var(--tap); }
   .linkish { padding: var(--s2) 0; }
   .el-check { min-height: var(--tap); }
+  .field input, .field select, .field textarea,
+  .subscribe-input input, .journal-note, .ai-form input { min-height: var(--tap); }
 }
 .hidden { display: none !important; }
+.skip-link { position: fixed; left: -9999px; top: 0; padding: 8px 12px; background: var(--gold); color: #0a0e1f; z-index: 1000; border-radius: 0 0 8px 0; }
+.skip-link:focus { left: 0; }
 .sec { margin-bottom: var(--s7); }
 .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s3); flex-wrap: wrap; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); align-items: start; }
@@ -1004,7 +1008,9 @@ table.placements tr:hover td { background: rgba(var(--fg-rgb),.018); }
   nav.tabs {
     overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
     -webkit-overflow-scrolling: touch; padding-bottom: 2px;
+    scroll-snap-type: x proximity;
   }
+  .tab { scroll-snap-align: start; }
   nav.tabs::-webkit-scrollbar { display: none; }
   .tab { flex: 0 0 auto; }
 }

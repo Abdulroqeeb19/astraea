@@ -418,7 +418,7 @@ function render({ scroll = true } = {}) {
   const app = document.getElementById('app');
   if (state.casting || state.booting) {
     const who = state.casting?.name ?? state.profile.name;
-    app.innerHTML = header() + `<main>
+    app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">
       <div class="loading" role="status" aria-live="polite">
         <span class="spinner"></span>
         <span>Casting the chart${who ? ` for ${esc(who)}` : ''}...</span>
@@ -434,7 +434,7 @@ function render({ scroll = true } = {}) {
      view nor the paywall. */
   const ownership = gate ? ownershipState(gate, key, () => render({ scroll: false })) : 'owned';
   if (gate && ownership === 'checking') {
-    app.innerHTML = header() + `<main>
+    app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">
       <div class="loading" role="status" aria-live="polite">
         <span class="spinner"></span>
         <span>Checking your account...</span>
@@ -444,7 +444,7 @@ function render({ scroll = true } = {}) {
   }
   const locked = !!gate && ownership !== 'owned';
   if (!locked && !viewReady(state.view)) {
-    app.innerHTML = header() + `<main>
+    app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">
       <div class="loading" role="status" aria-live="polite">
         <span class="spinner"></span>
         <span>Opening ${esc(state.view)}...</span>
@@ -470,7 +470,7 @@ function render({ scroll = true } = {}) {
   }[state.view];
 
   const y = window.scrollY;
-  app.innerHTML = header() + `<main>${body()}</main>
+  app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">${body()}</main>
   <footer class="foot">
     <span>COSMORYTH | natal intelligence</span>
     <span>Tropical zodiac | apparent geocentric longitudes | Placidus houses with automatic Porphyry fallback above the polar circle | Chiron from JPL SBDB orbital elements | Lilith as the mean lunar apogee | lunar nodes as the mean node | Part of Fortune by day/night sect | electional windows judged from the event chart at the chosen place, with whole-sign houses from its Ascendant | eclipses and lunations computed, not copied.</span>
