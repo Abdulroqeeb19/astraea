@@ -4,7 +4,7 @@ Date: 10 December 2026
 Scope: everything a visitor touches from the first sign-up form to account settings and deletion.
 Method: read every route and client module on that path; measured a production build. No code was changed by the audit itself.
 
-**Status: the four P0 items are fixed. Section 3 records the fix for each one. P1, P2 and P3 are open suggestions.**
+**Status: the four P0 items are fixed, and P1 items 5, 7, 9, 10 and 11 are fixed too. Section 3 records the fix for each one. P1 items 6 and 8, P2 and P3 are still open.**
 
 ## 1. Headline
 
@@ -64,7 +64,7 @@ The confirm text mentioned the subscriber record, digest and unlocks. The route 
 
 **Fixed.** `loadEntitlements()` records the failure, and `accountSlot()` then shows a Sign in link plus a Retry button. The retry calls `loadEntitlements(true)` and re-renders.
 
-### P1: the settings surface that is missing
+### P1: the settings surface
 
 **5. Build `/settings` (signed in only).** Proposed sections, each one small:
 - **Profile**: name (currently write-once at sign-up), email shown read-only with a Change button.
@@ -75,17 +75,31 @@ The confirm text mentioned the subscriber record, digest and unlocks. The route 
 
 The header dropdown then becomes: name, link to Settings, Sign out (plus the two owner items).
 
+**Fixed.** `/settings` has the profile name, sign-in with the session list, the daily email switch, data export and delete, and appearance. Four `/api/me` routes serve it, and the header menu links to it.
+
 **6. No way to change the email.** `accounts.email` is `UNIQUE` and is the login name; a change needs a code to the new address, a notice to the old one, and a decision about existing unlocks (they are keyed to `sub`, so they survive). Worth one route: `POST /auth/email`.
+
+**Open.** No `/auth/email` route exists yet.
 
 **7. No name edit.** The name is used for numerology, the digest greeting and the assistant facts. It can be changed in the birth form but not on the account. One field.
 
+**Fixed.** The name is edited on `/settings` and saved through `POST /api/me/profile`, which changes the account name only.
+
 **8. The digest is not part of the account.** `subscribers` and `accounts` are separate tables with separate confirm and unsubscribe semantics. A signed-in buyer who wants the daily email must type the address again and confirm again. Consolidating (join on verified email, store `account_sub` on the subscriber row) would also make deletion and export honest in one place.
+
+**Open.** The settings switch sends the code and follows the account address, but the subscription is still a separate `subscribers` row.
 
 **9. No legal link or consent line on any auth page.** Sign-up collects an email and a password; `/privacy` and `/terms` exist but are not linked from the auth template (`accounts.js` `page()`). One line of text.
 
+**Fixed.** The shared footer of every account page says what the address is used for and links `/privacy` and `/terms`.
+
 **10. Resend has no cooldown.** "Send another code" can be pressed until the 3-per-10-minute limit answers 429 (`EMAIL_CODE_LIMIT`). A 60-second disabled state avoids the error and the support mail.
 
+**Fixed.** Every code page reads its wait from `rateLimitLeft` and counts it down on the button. One minute after a send, and after the third code in ten minutes the rest of that window.
+
 **11. The account menu does not close on outside click or Escape.** Only the two owner buttons close it. One document listener.
+
+**Fixed.** `wireAccountMenu()` listens on the document. A press outside the menu closes it, Escape closes it and puts focus back on the summary, and an open dialog keeps Escape for itself.
 
 ### P2: interfaces to remove or consolidate
 
