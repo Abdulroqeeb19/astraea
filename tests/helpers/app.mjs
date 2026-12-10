@@ -77,6 +77,7 @@ export function resetDom(url = 'http://localhost/') {
   global.FormData = w.FormData;
   global.HTMLElement = w.HTMLElement;
   global.Node = w.Node;
+  global.Element = w.Element;
   global.Event = w.Event;
   global.MouseEvent = w.MouseEvent;
   global.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 0);
