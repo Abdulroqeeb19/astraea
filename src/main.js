@@ -10,8 +10,7 @@ import {
 } from './data/content.js';
 import { dignityReport } from './astro/dignity.js';
 import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
-import { electionView, wireElection, defaultElection } from './ui/election.js';
-import { riskView, wireRisk } from './ui/risk.js';
+import { defaultElection } from './lib/election-default.js';
 import { renderWheel, moonDisc } from './ui/wheel.js';
 import { searchPlaces, placeMeta } from './ui/place-search.js';
 import {
@@ -1403,6 +1402,8 @@ function inform(title, message) {
 const lazyView = {
   analysis: () => import('./ui/analysis.js'),
   vocation: () => import('./ui/vocation.js'),
+  election: () => import('./ui/election.js'),
+  risk: () => import('./ui/risk.js'),
 };
 const lazyState = new Map(); // view -> module, or 'loading'
 
@@ -1475,8 +1476,8 @@ function render({ scroll = true } = {}) {
     vocation: () => lazyState.get('vocation').vocationView(state),
     calendar: renderCalendar,
     events: renderEvents,
-    election: () => electionView(state),
-    risk: () => riskView(state),
+    election: () => lazyState.get('election').electionView(state),
+    risk: () => lazyState.get('risk').riskView(state),
     playbook: renderPlaybook,
     numerology: renderNumerology,
     journal: renderJournal,
@@ -1491,9 +1492,9 @@ function render({ scroll = true } = {}) {
     <span>A timing tool, not a verdict. Nothing here overrides your own judgement.</span>
   </footer>`;
   const electionForm = app.querySelector('#el-form');
-  if (electionForm) wireElection(app, { state, onChange: () => render({ scroll: false }) });
+  if (electionForm && lazyState.get('election')) lazyState.get('election').wireElection(app, { state, onChange: () => render({ scroll: false }) });
   const riskRoot = app.querySelector('#risk-view');
-  if (riskRoot) wireRisk(riskRoot, { state, onChange: () => render({ scroll: false }) });
+  if (riskRoot && lazyState.get('risk')) lazyState.get('risk').wireRisk(riskRoot, { state, onChange: () => render({ scroll: false }) });
   const subCard = app.querySelector('#subscribe');
   if (subCard) gateSubscribe(subCard);
   const subForm = app.querySelector('#subscribe-form');

@@ -4,7 +4,7 @@ Date: 10 December 2026
 Scope: everything a visitor touches from the first sign-up form to account settings and deletion.
 Method: read every route and client module on that path; measured a production build. No code was changed by the audit itself.
 
-**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. P2 item 5 (the legacy freebuff redirect) is removed, the owner payments/refund routes are documented as curl-only, the machine routes are listed in one README table, the manual bank transfer limb is kept by decision, the auth palette is extracted to `public/tokens.css`, and the two identity records are joined through `account_sub` (item 8); all P2 items are now done and only P3 items remain open.**
+**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. All P2 items are done. P3: `election` and `risk` views are now lazy-loaded; the other P3 items (splitting `src/main.js`, gating the assistant on a health probe) remain open.**
 
 ## 1. Headline
 
@@ -118,7 +118,7 @@ Production build (`npm run build`, Vite 6.4.6, 288 modules):
 
 | Asset | Raw | Gzip |
 | --- | --- | --- |
-| `index-*.js` (entry) | 314.25 kB | 110.33 kB |
+| `index-*.js` (entry) | 305.39 kB | 107.31 kB |
 | `index-*.css` | 78.23 kB | 14.81 kB |
 | `jspdf.es.min-*.js` (on click only) | 390.82 kB | 128.84 kB |
 | `html2canvas.esm-*.js` (on click only) | 202.38 kB | 48.04 kB |
@@ -127,7 +127,7 @@ Production build (`npm run build`, Vite 6.4.6, 288 modules):
 
 Good news: `dist/index.html` preloads only the entry JS and the CSS; the PDF stack is imported at `src/lib/playbook-pdf.js:35` and never ships on first paint.
 
-- **Only two views are lazy** (`analysis`, `vocation`). `election`, `risk`, `playbook` and `journal` sit in the entry chunk. Moving `risk` and `election` behind `lazyView` is the cheapest win: first paint stops paying for two engines most visitors never open. Measure before and after; no number is claimed here.
+- **Only two views are lazy** (`analysis`, `vocation`). `election`, `risk`, `playbook` and `journal` sat in the entry chunk. `election` and `risk` are now behind `lazyView` (new chunks `election-*.js` 10.65 kB and `risk-*.js` 14.93 kB); the entry JS dropped from 314.25 kB to 305.39 kB (gzip 110.33 to 107.31). `playbook` and `journal` stay in the entry chunk.
 - **`src/main.js` is 1824 lines** and holds the header, six views, the birth modal and all click routing. Split into `ui/header.js`, `ui/calendar.js`, `ui/events.js`, `ui/playbook.js`, `ui/numerology.js`, `ui/birth-modal.js`. Same behaviour, twice the reviewability.
 - **The assistant is offered on deployments that cannot answer it.** `mountAssistant()` runs on every page; with no `OPENAI_API_KEY` the panel loads and then says it is off. The subscribe card already solves this with a `/api/health` probe. Copy the pattern.
 - **`src/styles.css` is 1731 lines**, one file, no purge. At 15 kB gzip that is fine. Do not add a framework; do split auth tokens as in P2.
