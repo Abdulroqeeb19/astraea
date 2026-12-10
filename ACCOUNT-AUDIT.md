@@ -4,7 +4,7 @@ Date: 10 December 2026
 Scope: everything a visitor touches from the first sign-up form to account settings and deletion.
 Method: read every route and client module on that path; measured a production build. No code was changed by the audit itself.
 
-**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. P2 item 5 (the legacy freebuff redirect) is removed and the owner payments/refund routes are documented as curl-only; the other P2 and P3 items are still open.**
+**Status: all P0 and P1 items are fixed. Section 3 records the fix for each one. P2 item 5 (the legacy freebuff redirect) is removed, the owner payments/refund routes are documented as curl-only, and the machine routes are listed in one README table; the other P2 and P3 items are still open.**
 
 ## 1. Headline
 
@@ -106,7 +106,7 @@ The header dropdown then becomes: name, link to Settings, Sign out (plus the two
 | Interface | State | Suggestion |
 | --- | --- | --- |
 | `/api/owner/payments`, `/api/paystack/refund` | Documented as curl-only | Both routes are documented in the README as curl-only, and the worker no longer calls them a console. |
-| `/api/owner/reconcile`, `/api/owner/maintenance`, `/api/metrics`, `/api/backup`, `/api/health/full` | Token-only machine routes | Keep; they are correct, but list them in one README table so they are not mistaken for missing UI |
+| `/api/owner/reconcile`, `/api/owner/maintenance`, `/api/metrics`, `/api/backup`, `/api/health/full` | Listed in one README table | All five machine routes now sit in one "Machine routes (token or owner, no UI)" table in the README. |
 | Manual bank transfer: `src/lib/transfers.js`, `/api/transfers*`, `bank_transfers` table, claim email | Fully built, needs a human to approve each claim and trusts a typed reference | Keep only if the African bank account is really used. Otherwise remove the whole limb (about 400 lines across client, worker, template and schema) and leave Paystack |
 | Two identity records: `subscribers.email` and `accounts.email` | Duplicate, with two unsubscribe paths | Join them (see 8). This is the single biggest simplification on the path |
 | `/auth/freebuff*` redirect | Removed | Old links are gone; the route now returns 404. |

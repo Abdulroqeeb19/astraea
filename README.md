@@ -166,4 +166,14 @@ curl -X POST https://your-site/api/digest -H "Authorization: Bearer $DIGEST_TOKE
 | `GET /api/security/ips` | Owner only. Lists unexpired IP blocks and the strike policy. |
 | `POST /api/security/ips` | Owner only. `{"action":"block","ip":"...","minutes":...}` or `{"action":"unblock","ip":"..."}`. |
 
+### Machine routes (token or owner, no UI)
+
+| Route | Auth | Does |
+| --- | --- | --- |
+| `POST /api/owner/reconcile` | Owner or `RECONCILE_TOKEN` | Compares the ledger with the orders; reports only unless `?apply=1`. |
+| `POST /api/owner/maintenance` | Owner or `MAINTENANCE_TOKEN` | Purges unconfirmed signups older than `PURGE_UNCONFIRMED_DAYS`. |
+| `GET /api/metrics` | Owner or `METRICS_TOKEN` | Counts the watchdog reads. |
+| `GET /api/backup` | Owner or `BACKUP_TOKEN` | Daily D1 export. Closed while `BACKUP_TOKEN` is empty. |
+| `GET /api/health/full` | Owner or `METRICS_TOKEN` | All configuration flags. |
+
 Journal entries, the saved profile and the chart itself never leave the browser. `data/`, `dist/`, `freebuff-sites-build/`, `.env` and `node_modules/` are ignored by Git.
