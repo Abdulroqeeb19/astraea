@@ -445,7 +445,7 @@ body.lamp-on .lamp-beam { opacity: 1; }
 .cord-handle.pulling { transform: translateY(14px); }
 .lamp-right { width: 100%; max-width: 440px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 28px; padding: 32px; transition: opacity .3s ease, border-color .3s ease, box-shadow .3s ease; }
-body:not(.lamp-on) .card { opacity: .6; }
+body:not(.lamp-on) .card { opacity: .7; }
 body.lamp-on .card { border-color: rgba(109, 40, 217, 0.28); box-shadow: 0 0 0 1px rgba(109, 40, 217, 0.12), 0 20px 48px -24px rgba(109, 40, 217, 0.35); }
 .card h2 { font-size: 24px; font-weight: 400; color: var(--ink); margin: 0 0 6px; }
 .card .lede { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
@@ -1542,9 +1542,11 @@ const LAMP_JS = `(function () {
       if (dragged && dy > 8) { toggle(); dragToggled = true; }
       startY = null;
     });
+    function reducedMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
     cord.addEventListener('click', function (e) {
       if (dragToggled) { dragToggled = false; return; }
       if (dragged) { dragged = false; return; }
+      if (reducedMotion()) { toggle(); return; }
       cord.classList.add('pulling');
       setTimeout(function () { cord.classList.remove('pulling'); toggle(); }, 140);
     });
