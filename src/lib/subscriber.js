@@ -8,10 +8,32 @@
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+/**
+ * A normalised address. Throws "Invalid email address" when the input is not
+ * a usable address: non-strings, null/undefined, empty/whitespace-only text,
+ * and anything without a single "@", a non-empty local part and a domain that
+ * contains a dot are all rejected. Trim and lowercase happen first.
+ */
+export function normalizeEmail(raw) {
+  if (typeof raw !== 'string') throw new Error('Invalid email address');
+  const email = raw.trim().toLowerCase();
+  if (!email || /\s/.test(email)) throw new Error('Invalid email address');
+  const at = email.indexOf('@');
+  if (at <= 0 || at !== email.lastIndexOf('@')) throw new Error('Invalid email address');
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  if (!local || !domain.includes('.')) throw new Error('Invalid email address');
+  if (email.length > 254) throw new Error('Invalid email address');
+  return email;
+}
+
 /** A normalised address, or '' when it is not one. */
 export function cleanEmail(raw) {
-  const email = String(raw ?? '').trim().toLowerCase();
-  return EMAIL_RE.test(email) && email.length <= 254 ? email : '';
+  try {
+    return normalizeEmail(raw);
+  } catch {
+    return '';
+  }
 }
 
 /** The birth profile a subscriber's digest is built from, or null when it is unusable. */

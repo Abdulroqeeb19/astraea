@@ -13,7 +13,7 @@
  */
 import { migrate } from './migrate.js';
 import { sendMail, mailConfigured } from './mail.js';
-import { cleanEmail } from '../src/lib/subscriber.js';
+import { cleanEmail, normalizeEmail } from '../src/lib/subscriber.js';
 import { rateLimit, rateLimitLeft } from './security.js';
 import { siteOrigin } from './seo/config.js';
 
@@ -218,12 +218,13 @@ export function clearSessionCookie(env, url) {
 export async function deleteAccount(env, user) {
   if (!authConfigured(env) || !user?.sub) return;
   await ensure(env.DB);
+  const address = cleanEmail(user?.email);
   await env.DB.prepare('DELETE FROM subscribers WHERE account_sub = ? OR email = ?')
-    .bind(user.sub, user.email || '').run();
+    .bind(user.sub, address).run();
   await env.DB.prepare('DELETE FROM auth_sessions WHERE user_sub = ?').bind(user.sub).run();
   await env.DB.prepare('DELETE FROM accounts WHERE id = ?').bind(user.sub).run();
-  if (user.email) {
-    await env.DB.prepare('DELETE FROM auth_codes WHERE email = ?').bind(user.email).run();
+  if (address) {
+    await env.DB.prepare('DELETE FROM auth_codes WHERE email = ?').bind(address).run();
   }
 }
 
@@ -265,13 +266,14 @@ export function sameOriginRequest(request, env) {
 /* email codes                                                        */
 /* ------------------------------------------------------------------ */
 async function hashCode(env, email, code) {
-  return toB64url(await hmac(authSecret(env), `code:${email}:${code}`));
+  const address = normalizeEmail(email);
+  return toB64url(await hmac(authSecret(env), `code:${address}:${code}`));
 }
 
 /** Store a fresh code for an address and return it (the mailer sends it). */
 export async function issueSignInCode(env, email) {
   await ensure(env.DB);
-  const address = cleanEmail(email);
+  const address = normalizeEmail(email);
   const code = String(Number.parseInt(randomHex(4).slice(0, 8), 16) % 1000000).padStart(6, '0');
   const now = Date.now();
   await env.DB.prepare(
@@ -285,7 +287,7 @@ export async function issueSignInCode(env, email) {
 }
 
 export async function dropSignInCode(env, email) {
-  const address = cleanEmail(email);
+  const address = normalizeEmail(email);
   await env.DB.prepare('DELETE FROM auth_codes WHERE email = ?').bind(address).run();
 }
 
@@ -295,7 +297,7 @@ export async function dropSignInCode(env, email) {
  */
 export async function verifySignInCode(env, email, code) {
   await ensure(env.DB);
-  const address = cleanEmail(email);
+  const address = normalizeEmail(email);
   const row = await env.DB.prepare(
     'SELECT code_hash, expires_at, attempts FROM auth_codes WHERE email = ?',
   ).bind(address).first();
@@ -322,7 +324,7 @@ export async function verifySignInCode(env, email, code) {
 /* account records                                                    */
 /* ------------------------------------------------------------------ */
 async function byEmail(env, email) {
-  return env.DB.prepare('SELECT * FROM accounts WHERE email = ?').bind(email).first();
+  return env.DB.prepare('SELECT * FROM accounts WHERE email = ?').bind(normalizeEmail(email)).first();
 }
 
 /**
@@ -333,12 +335,13 @@ async function byEmail(env, email) {
 async function createAccount(env, { email, name = '', password = null }) {
   const id = `usr_${randomHex(12)}`;
   const now = new Date().toISOString();
+  const address = normalizeEmail(email);
   try {
     await env.DB.prepare(
       `INSERT INTO accounts (id, email, name, password_hash, created_at, email_verified_at, last_signin_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
-      id, email, name.slice(0, 80),
+      id, address, name.slice(0, 80),
       password ? await hashPassword(password) : null,
       now, now, now,
     ).run();
@@ -674,7 +677,7 @@ function resetPage({ email = '', returnTo = '/', notice = '', error = '', status
   ${hidden('returnTo', returnTo)}
   <label for="email">Email</label>
   <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}" />
-  <button type="submit">Email me a code</button>
+  <button type="submit" class="btn-primary">Email me a code</button>
 </form>
 <p class="alt">Remembered it? <a href="/auth/signin?returnTo=${encodeURIComponent(returnTo)}">Sign in</a></p>`,
   });
@@ -700,7 +703,7 @@ async function resetCodePage({ env, email, returnTo, notice = '', error = '', st
   <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
   <label for="confirm">Confirm new password</label>
   <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
-  <button type="submit">Save new password</button>
+  <button type="submit" class="btn-primary">Save new password</button>
 </form>
 <div class="alt">
   <b>Nothing arrived?</b>
@@ -769,7 +772,8 @@ const AUTH_ASSETS = new Set(['/auth/accounts.css', '/auth/lamp.js']);
  * send, after a wrong code, or after an expired one.
  */
 async function codeWait(env, flow, email) {
-  return Math.max(60, await rateLimitLeft(env.DB, `${CODE_KEY[flow]}|${email}`, EMAIL_CODE_LIMIT));
+  const address = normalizeEmail(email);
+  return Math.max(60, await rateLimitLeft(env.DB, `${CODE_KEY[flow]}|${address}`, EMAIL_CODE_LIMIT));
 }
 
 async function overLimit(env, key, rule) {
@@ -875,7 +879,8 @@ export async function mailEmailChanged(env, { oldEmail, newEmail, url }) {
 
 /** Is this address free for this account? Its own address always is. */
 export async function accountTakesEmail(env, user, email) {
-  const row = await env.DB.prepare('SELECT id FROM accounts WHERE email = ?').bind(email).first();
+  const address = normalizeEmail(email);
+  const row = await env.DB.prepare('SELECT id FROM accounts WHERE email = ?').bind(address).first();
   return !row || row.id === user.sub;
 }
 
@@ -886,12 +891,13 @@ export async function accountTakesEmail(env, user, email) {
  * Returns 'ok' | 'wrong' | 'expired' | 'too-many' | 'taken'.
  */
 export async function moveAccountEmail(env, user, email, code) {
-  const result = await verifySignInCode(env, email, code);
+  const address = normalizeEmail(email);
+  const result = await verifySignInCode(env, address, code);
   if (result !== 'ok') return result;
-  if (!await accountTakesEmail(env, user, email)) return 'taken';
+  if (!await accountTakesEmail(env, user, address)) return 'taken';
   try {
     await env.DB.prepare('UPDATE accounts SET email = ?, email_verified_at = ? WHERE id = ?')
-      .bind(email, new Date().toISOString(), user.sub).run();
+      .bind(address, new Date().toISOString(), user.sub).run();
   } catch (err) {
     if (/UNIQUE/i.test(err.message || '')) return 'taken';
     throw err;
@@ -901,16 +907,17 @@ export async function moveAccountEmail(env, user, email, code) {
 
 /** Issue a code and mail it. False means the message did not go out. */
 async function mailCode(env, email, kind) {
-  const code = await issueSignInCode(env, email);
+  const address = normalizeEmail(email);
+  const code = await issueSignInCode(env, address);
   try {
     await sendMail(env, {
-      to: email,
+      to: address,
       ...mailFor(code, kind),
-      idempotencyKey: `cosmoryth-code-${await sha256Hex(`${email}:${code}`)}`,
+      idempotencyKey: `cosmoryth-code-${await sha256Hex(`${address}:${code}`)}`,
     });
     return true;
   } catch (err) {
-    await dropSignInCode(env, email).catch(() => {});
+    await dropSignInCode(env, address).catch(() => {});
     console.error('sign-in code mail failed', err.message);
     return false;
   }

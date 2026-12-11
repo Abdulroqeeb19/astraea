@@ -16,6 +16,7 @@ import {
 } from '../worker/accounts.js';
 import { handleApi } from '../worker/api.js';
 import { rateLimitLeft } from '../worker/security.js';
+import { normalizeEmail } from '../src/lib/subscriber.js';
 
 /** A D1-shaped adapter over Node's in-memory SQLite. */
 function d1() {
@@ -477,6 +478,54 @@ test('a code is accepted once and then expires', async () => {
   assert.equal(await verifySignInCode(e, 'dee@example.com', code), 'expired', 'a used code cannot be replayed');
 });
 
+test('a code issued for a mixed-case address verifies under its normal form', async () => {
+  const e = env();
+  const code = await issueSignInCode(e, 'Mixed@Example.com');
+  // Issuing under one casing and checking under another must not look expired.
+  assert.equal(await verifySignInCode(e, 'mixed@example.com', code), 'ok');
+});
+
+test('a sign-in code stays valid up to its millisecond deadline and expires just after', async () => {
+  const e = env();
+  const code = await issueSignInCode(e, 'boundary@example.com');
+  const row = e.DB.db.prepare('SELECT expires_at FROM auth_codes WHERE email = ?').get('boundary@example.com');
+  const deadline = Number(row.expires_at);
+  // The deadline is about ten minutes ahead, stored in milliseconds.
+  assert.ok(deadline > Date.now() + 9 * 60 * 1000, 'the deadline is close to ten minutes ahead');
+  assert.ok(deadline <= Date.now() + 10 * 60 * 1000, 'the deadline is no more than ten minutes ahead');
+
+  // One millisecond before the deadline (near the ten-minute mark) the code is still valid.
+  const realNow = Date.now;
+  Date.now = () => deadline - 1;
+  try {
+    assert.equal(await verifySignInCode(e, 'boundary@example.com', code), 'ok');
+  } finally {
+    Date.now = realNow;
+  }
+
+  // A fresh code expires exactly at its millisecond deadline.
+  const e2 = env();
+  const code2 = await issueSignInCode(e2, 'boundary2@example.com');
+  const deadline2 = Number(e2.DB.db.prepare('SELECT expires_at FROM auth_codes WHERE email = ?').get('boundary2@example.com').expires_at);
+  Date.now = () => deadline2;
+  try {
+    assert.equal(await verifySignInCode(e2, 'boundary2@example.com', code2), 'expired');
+  } finally {
+    Date.now = realNow;
+  }
+
+  // And one millisecond after the deadline it is also expired.
+  const e3 = env();
+  const code3 = await issueSignInCode(e3, 'boundary3@example.com');
+  const deadline3 = Number(e3.DB.db.prepare('SELECT expires_at FROM auth_codes WHERE email = ?').get('boundary3@example.com').expires_at);
+  Date.now = () => deadline3 + 1;
+  try {
+    assert.equal(await verifySignInCode(e3, 'boundary3@example.com', code3), 'expired');
+  } finally {
+    Date.now = realNow;
+  }
+});
+
 test('deleting the account removes the sign-in row and every session', async () => {
   const e = env();
   const { cookie } = await signUp(e, { email: 'del@example.com' });
@@ -928,5 +977,14 @@ test('an address another account holds gets the same answer and no code', async 
     assert.equal(anon.status, 401);
   } finally {
     box.restore();
+  }
+});
+
+test('normalizeEmail trims, lowercases and validates addresses', () => {
+  assert.equal(normalizeEmail('USER@Example.com'), 'user@example.com');
+  assert.equal(normalizeEmail('  Ada@Example.com  '), 'ada@example.com');
+
+  for (const bad of ['', '   ', null, 'noatsign', 'missing@domain', 'user@', 'a b@example.com']) {
+    assert.throws(() => normalizeEmail(bad), /Invalid email address/, `rejected: ${String(bad)}`);
   }
 });
