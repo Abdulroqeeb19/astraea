@@ -271,6 +271,7 @@ async function hashCode(env, email, code) {
 /** Store a fresh code for an address and return it (the mailer sends it). */
 export async function issueSignInCode(env, email) {
   await ensure(env.DB);
+  const address = cleanEmail(email) || String(email ?? '').trim().toLowerCase();
   const code = String(Number.parseInt(randomHex(4).slice(0, 8), 16) % 1000000).padStart(6, '0');
   const now = Date.now();
   await env.DB.prepare(
@@ -279,12 +280,13 @@ export async function issueSignInCode(env, email) {
      ON CONFLICT(email) DO UPDATE SET
        code_hash = excluded.code_hash, expires_at = excluded.expires_at,
        attempts = 0, created_at = excluded.created_at`,
-  ).bind(email, await hashCode(env, email, code), now + CODE_TTL_MS, now).run();
+  ).bind(address, await hashCode(env, address, code), now + CODE_TTL_MS, now).run();
   return code;
 }
 
 export async function dropSignInCode(env, email) {
-  await env.DB.prepare('DELETE FROM auth_codes WHERE email = ?').bind(email).run();
+  const address = cleanEmail(email) || String(email ?? '').trim().toLowerCase();
+  await env.DB.prepare('DELETE FROM auth_codes WHERE email = ?').bind(address).run();
 }
 
 /**
@@ -293,25 +295,26 @@ export async function dropSignInCode(env, email) {
  */
 export async function verifySignInCode(env, email, code) {
   await ensure(env.DB);
+  const address = cleanEmail(email) || String(email ?? '').trim().toLowerCase();
   const row = await env.DB.prepare(
     'SELECT code_hash, expires_at, attempts FROM auth_codes WHERE email = ?',
-  ).bind(email).first();
+  ).bind(address).first();
   if (!row) return 'expired';
   if (Number(row.expires_at) <= Date.now()) {
-    await dropSignInCode(env, email);
+    await dropSignInCode(env, address);
     return 'expired';
   }
   if (Number(row.attempts) >= CODE_MAX_ATTEMPTS) return 'too-many';
 
   const expected = fromB64url(row.code_hash);
-  const given = fromB64url(await hashCode(env, email, code));
+  const given = fromB64url(await hashCode(env, address, code));
   if (!equalBytes(given, expected)) {
     await env.DB.prepare(
       'UPDATE auth_codes SET attempts = attempts + 1 WHERE email = ?',
-    ).bind(email).run();
+    ).bind(address).run();
     return 'wrong';
   }
-  await dropSignInCode(env, email);
+  await dropSignInCode(env, address);
   return 'ok';
 }
 
@@ -408,7 +411,7 @@ const COOLDOWN_JS = `(function () {
 /** A resend button that knows how long the address must wait, and its timer. */
 function resendButton(cooldown = 60) {
   const seconds = Math.max(60, Math.round(Number(cooldown) || 0));
-  return `<button type="submit" data-cooldown="${seconds}" disabled>Send another code</button>
+  return `<button type="submit" class="btn-primary" data-cooldown="${seconds}" disabled>Send another code</button>
   <script src="/auth/code-timer.js" defer></script>`;
 }
 
@@ -644,7 +647,7 @@ async function signUpCodePage({ env, email, name = '', returnTo, notice = '', er
   <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
   <label for="confirm">Confirm password</label>
   <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
-  <button type="submit">Create account</button>
+  <button type="submit" class="btn-primary">Create account</button>
 </form>
 <div class="alt">
   <b>Nothing arrived?</b>
