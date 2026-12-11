@@ -13,7 +13,7 @@
  */
 import { migrate } from './migrate.js';
 import { sendMail, mailConfigured } from './mail.js';
-import { cleanEmail, normalizeEmail } from '../src/lib/subscriber.js';
+import { normalizeEmail } from '../src/lib/subscriber.js';
 import { rateLimit, rateLimitLeft } from './security.js';
 import { siteOrigin } from './seo/config.js';
 
@@ -218,7 +218,8 @@ export function clearSessionCookie(env, url) {
 export async function deleteAccount(env, user) {
   if (!authConfigured(env) || !user?.sub) return;
   await ensure(env.DB);
-  const address = cleanEmail(user?.email);
+  let address = '';
+  try { address = normalizeEmail(user?.email); } catch { address = ''; }
   await env.DB.prepare('DELETE FROM subscribers WHERE account_sub = ? OR email = ?')
     .bind(user.sub, address).run();
   await env.DB.prepare('DELETE FROM auth_sessions WHERE user_sub = ?').bind(user.sub).run();
@@ -272,8 +273,8 @@ async function hashCode(env, email, code) {
 
 /** Store a fresh code for an address and return it (the mailer sends it). */
 export async function issueSignInCode(env, email) {
-  await ensure(env.DB);
   const address = normalizeEmail(email);
+  await ensure(env.DB);
   const code = String(Number.parseInt(randomHex(4).slice(0, 8), 16) % 1000000).padStart(6, '0');
   const now = Date.now();
   await env.DB.prepare(
@@ -296,8 +297,8 @@ export async function dropSignInCode(env, email) {
  * correct one deletes the row so it cannot be replayed.
  */
 export async function verifySignInCode(env, email, code) {
-  await ensure(env.DB);
   const address = normalizeEmail(email);
+  await ensure(env.DB);
   const row = await env.DB.prepare(
     'SELECT code_hash, expires_at, attempts FROM auth_codes WHERE email = ?',
   ).bind(address).first();
@@ -324,7 +325,8 @@ export async function verifySignInCode(env, email, code) {
 /* account records                                                    */
 /* ------------------------------------------------------------------ */
 async function byEmail(env, email) {
-  return env.DB.prepare('SELECT * FROM accounts WHERE email = ?').bind(normalizeEmail(email)).first();
+  const address = normalizeEmail(email);
+  return env.DB.prepare('SELECT * FROM accounts WHERE email = ?').bind(address).first();
 }
 
 /**
@@ -973,7 +975,12 @@ export async function handleAuth(request, env, url) {
       }
       const form = await formParams(request);
       if (!form) return signInPage({ returnTo, error: 'That form was too large.', status: 413 });
-      const email = cleanEmail(form.get('email'));
+      let email = '';
+      try {
+        email = normalizeEmail(form.get('email'));
+      } catch {
+        email = '';
+      }
       const password = String(form.get('password') || '');
       const back = safeReturn(form.get('returnTo'));
       if (!email || !password) return signInPage({ returnTo: back, error: 'Enter your email and password.', status: 400 });
@@ -1009,7 +1016,12 @@ export async function handleAuth(request, env, url) {
       const form = await formParams(request);
       if (!form) return signUpPage({ returnTo, error: 'That form was too large.', status: 413 });
       const name = cleanName(form.get('name'));
-      const email = cleanEmail(form.get('email'));
+      let email = '';
+      try {
+        email = normalizeEmail(form.get('email'));
+      } catch {
+        email = '';
+      }
       const back = safeReturn(form.get('returnTo'));
       const again = (error, status) => signUpPage({ returnTo: back, name, email, error, status });
       if (!email) return again('Enter a valid email address.', 400);
@@ -1045,7 +1057,12 @@ export async function handleAuth(request, env, url) {
       }
       const form = await formParams(request);
       if (!form) return page({ title: 'Too large', heading: 'That form was too large.', status: 413 });
-      const email = cleanEmail(form.get('email'));
+      let email = '';
+      try {
+        email = normalizeEmail(form.get('email'));
+      } catch {
+        email = '';
+      }
       const name = cleanName(form.get('name'));
       const code = String(form.get('code') || '').replace(/\D/g, '').slice(0, 6);
       const password = String(form.get('password') || '');
@@ -1143,7 +1160,12 @@ export async function handleAuth(request, env, url) {
       }
       const form = await formParams(request);
       if (!form) return resetPage({ returnTo, error: 'That form was too large.', status: 413 });
-      const email = cleanEmail(form.get('email'));
+      let email = '';
+      try {
+        email = normalizeEmail(form.get('email'));
+      } catch {
+        email = '';
+      }
       const back = safeReturn(form.get('returnTo'));
       if (!email) return resetPage({ email, returnTo: back, error: 'Enter a valid email address.', status: 400 });
       /* Counted before the lookup, so a probe costs the same whether or not the
@@ -1174,7 +1196,12 @@ export async function handleAuth(request, env, url) {
       }
       const form = await formParams(request);
       if (!form) return page({ title: 'Too large', heading: 'That form was too large.', status: 413 });
-      const email = cleanEmail(form.get('email'));
+      let email = '';
+      try {
+        email = normalizeEmail(form.get('email'));
+      } catch {
+        email = '';
+      }
       const code = String(form.get('code') || '').replace(/\D/g, '').slice(0, 6);
       const password = String(form.get('password') || '');
       const confirm = String(form.get('confirm') || '');

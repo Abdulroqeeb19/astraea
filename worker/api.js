@@ -7,7 +7,7 @@
  * /api/digest with the deployment's DIGEST_TOKEN (Workers have no built-in cron
  * here, and the app must not need a second host just to send one email a day).
  */
-import { cleanEmail, sanitiseProfile } from '../src/lib/subscriber.js';
+import { normalizeEmail, sanitiseProfile } from '../src/lib/subscriber.js';
 import {
   claimEmail, confirmEmail, alreadySubscribedEmail, confirmPage, unsubscribePage, unsubscribeConfirmPage,
   invalidPage, digestEmail,
@@ -175,7 +175,8 @@ async function subscribe(request, env, url, ctx = {}) {
     return json({ ok: false, error: 'Malformed request.' }, 400);
   }
 
-  const email = cleanEmail(body.email);
+  let email = '';
+  try { email = normalizeEmail(typeof body.email === 'string' ? body.email : ''); } catch { email = ''; }
   if (!email) return json({ ok: false, error: 'That email address does not look right.' }, 400);
 
   const profile = sanitiseProfile(body.profile);
@@ -350,7 +351,12 @@ async function resendWebhook(request, env) {
   try { event = JSON.parse(raw || '{}'); } catch { return json({ ok: false, error: 'Malformed event.' }, 400); }
   const type = String(event?.type || event?.event || '').toLowerCase();
   const data = event?.data || event;
-  const email = String(Array.isArray(data?.to) ? data.to[0] : data?.email || data?.to || '').trim().toLowerCase();
+  let email = '';
+  try {
+    email = normalizeEmail(String(Array.isArray(data?.to) ? data.to[0] : data?.email || data?.to || ''));
+  } catch {
+    email = '';
+  }
   const bounceType = String(data?.bounce?.type || '').toLowerCase();
   const hard = type.includes('complain') || type.includes('unsubscrib')
     || (type.includes('bounced') && !bounceType.includes('transient') && !bounceType.includes('soft'));
@@ -450,7 +456,8 @@ async function startEmailChange(request, env, ctx) {
   if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
   let body;
   try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
-  const email = cleanEmail(String(body.email || ''));
+  let email = '';
+  try { email = normalizeEmail(String(body.email || '')); } catch { email = ''; }
   if (!email) return json({ ok: false, error: 'Enter a valid email address.' }, 400);
   if (email === String(user.email || '').toLowerCase()) {
     return json({ ok: false, error: 'That is already your email address.' }, 400);
@@ -487,7 +494,8 @@ async function finishEmailChange(request, env, ctx, url) {
   if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
   let body;
   try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
-  const email = cleanEmail(String(body.email || ''));
+  let email = '';
+  try { email = normalizeEmail(String(body.email || '')); } catch { email = ''; }
   const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
   if (!email) return json({ ok: false, error: 'Enter a valid email address.' }, 400);
   if (code.length !== 6) return json({ ok: false, error: 'Enter the six-digit code from your email.' }, 400);
@@ -921,7 +929,7 @@ async function submitTransfer(request, env, ctx) {
 async function notifyOwner(env, claim, appUrl) {
   const recipients = String(env.OWNER_EMAIL || '')
     .split(',')
-    .map((address) => cleanEmail(address))
+    .map((address) => { try { return normalizeEmail(address); } catch { return ''; } })
     .filter(Boolean);
   if (!env.RESEND_API_KEY || !recipients.length) return false;
 
