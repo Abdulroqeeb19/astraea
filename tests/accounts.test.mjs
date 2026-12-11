@@ -215,15 +215,17 @@ test("a sign-up for someone else's address leaves no account and no password beh
     assert.equal(guessed.status, 401);
     assert.equal(guessed.headers.get('set-cookie'), null);
 
-    /* The victim signs in the only way they can: a code to their own inbox. */
-    const code = await issueSignInCode(e, 'victim@example.com');
-    const res = await handleAuth(post('/auth/otp/verify', { email: 'victim@example.com', code }),
-      e, new URL('https://astraea.test/auth/otp/verify'));
+    /* The victim completes the sign-up from their own inbox. */
+    const code = box.code();
+    const res = await handleAuth(post('/auth/signup/verify', {
+      email: 'victim@example.com', name: 'Victim', code,
+      password: 'victims-password', confirm: 'victims-password',
+    }), e, new URL('https://astraea.test/auth/signup/verify'));
     assert.equal(res.status, 303);
     assert.equal((await getUser(get('/', cookieOf(res)), e)).email, 'victim@example.com');
 
     const row = e.DB.db.prepare('SELECT password_hash, email_verified_at FROM accounts').get();
-    assert.equal(row.password_hash, null, 'no password was attached by the other person');
+    assert.ok(await verifyPassword('victims-password', row.password_hash), 'the owner chose the password');
     assert.ok(row.email_verified_at);
 
     const attacker = await handleAuth(post('/auth/signin', {
@@ -255,13 +257,10 @@ test('sign in rejects a bad password and accepts the right one', async () => {
   assert.ok(await getUser(get('/', cookieOf(ok)), e));
 });
 
-test('an account made with a code can set a password from its session', async () => {
+test('an account with no password can set one from its session', async () => {
   const e = env();
-  const code = await issueSignInCode(e, 'code@example.com');
-  const signedIn = await handleAuth(post('/auth/otp/verify', { email: 'code@example.com', code }),
-    e, new URL('https://astraea.test/auth/otp/verify'));
-  assert.equal(signedIn.status, 303);
-  const cookie = cookieOf(signedIn);
+  const { cookie } = await signUp(e, { email: 'code@example.com' });
+  e.DB.db.prepare('UPDATE accounts SET password_hash = NULL WHERE email = ?').run('code@example.com');
 
   const form = await handleAuth(get('/auth/password', cookie), e, new URL('https://astraea.test/auth/password'));
   assert.equal(form.status, 200);
@@ -440,7 +439,7 @@ test('signing out deletes the session row, not just the cookie', async () => {
   assert.equal(await getUser(get('/', cookie), e), null, 'the old cookie is dead');
 });
 
-test('a code signs in an existing account once and then expires', async () => {
+test('a code is accepted once and then expires', async () => {
   const e = env();
   await signUp(e, { email: 'dee@example.com' });
 
@@ -449,23 +448,6 @@ test('a code signs in an existing account once and then expires', async () => {
   assert.equal(await verifySignInCode(e, 'dee@example.com', '000000'), code === '000000' ? 'ok' : 'wrong');
   assert.equal(await verifySignInCode(e, 'dee@example.com', code), 'ok');
   assert.equal(await verifySignInCode(e, 'dee@example.com', code), 'expired', 'a used code cannot be replayed');
-});
-
-test('a code creates an account for a new email and the route signs it in', async () => {
-  const e = env();
-  const code = await issueSignInCode(e, 'new@example.com');
-  const res = await handleAuth(post('/auth/otp/verify', {
-    email: 'new@example.com', code,
-  }), e, new URL('https://astraea.test/auth/otp/verify'));
-  assert.equal(res.status, 303);
-  const user = await getUser(get('/', cookieOf(res)), e);
-  assert.equal(user.email, 'new@example.com');
-
-  /* An OTP-created account has no password, so no guessed password signs it in. */
-  const wrong = await handleAuth(post('/auth/signin', {
-    email: 'new@example.com', password: 'anything',
-  }), e, new URL('https://astraea.test/auth/signin'));
-  assert.equal(wrong.status, 401);
 });
 
 test('deleting the account removes the sign-in row and every session', async () => {
@@ -495,6 +477,7 @@ test('the account pages never mention Freebuff and legacy freebuff links are gon
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.doesNotMatch(html, /freebuff/i);
+  assert.doesNotMatch(html, /one-time code|\/auth\/otp/);
   assert.match(html, /href="\/auth\/signup/);
 
   const signup = await handleAuth(get('/auth/signup'), e, new URL('https://astraea.test/auth/signup'));
@@ -669,7 +652,6 @@ test('a code page holds its resend button shut for a minute', async () => {
   try {
     const pages = [
       ['/auth/signup', { email: 'cooldown-signup@example.com' }],
-      ['/auth/otp', { email: 'cooldown-otp@example.com' }],
       ['/auth/reset', { email: 'cooldown-reset@example.com' }],
     ];
     for (const [path, fields] of pages) {
@@ -794,12 +776,6 @@ test('a wrong or expired code page reads the same wait as the send page', async 
       send: '/auth/signup',
       verify: '/auth/signup/verify',
       body: (email, code) => ({ email, code, password: 'longenough', confirm: 'longenough' }),
-    },
-    {
-      name: 'sign-in',
-      send: '/auth/otp',
-      verify: '/auth/otp/verify',
-      body: (email, code) => ({ email, code }),
     },
     {
       name: 'reset',

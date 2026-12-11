@@ -10,7 +10,7 @@ Method: read every route and client module on that path; measured a production b
 
 **There is no settings page.** The account dropdown is the only place where a signed-in person can do anything to their account, and it holds six links in one menu. Name, email, digest status, session list, theme and consent are not reachable there.
 
-Everything else on the path is in good shape: local accounts, PBKDF2 passwords, server-side sessions, one-time codes, rate limits, per-chart one-time unlocks, and a clean owner path for bank transfers and blocked addresses.
+Everything else on the path is in good shape: local accounts, PBKDF2 passwords, server-side sessions, emailed sign-up and reset codes, rate limits, per-chart one-time unlocks, and a clean owner path for bank transfers and blocked addresses.
 
 ## 2. Route inventory on this path
 
@@ -18,10 +18,9 @@ Everything else on the path is in good shape: local accounts, PBKDF2 passwords, 
 | --- | --- | --- |
 | `/` | App shell, birth data modal on a first visit | Everyone |
 | `/auth` | Redirect to `/auth/signin` | Everyone |
-| `/auth/signin` | Email + password, plus a one-time-code block | Everyone |
+| `/auth/signin` | Email + password | Everyone |
 | `/auth/signup` | Name (optional) + email, then a code page with password | Everyone |
 | `/auth/signup/verify` | Six-digit code + password + confirm | Everyone |
-| `/auth/otp`, `/auth/otp/verify` | Code sign-in for an existing account | Everyone |
 | `/auth/reset`, `/auth/reset/verify` | Code, then a new password | Everyone |
 | `/auth/password` | Set or change a password; ends other sessions | Signed in |
 | `/auth/signout` | POST only | Signed in |
@@ -138,7 +137,7 @@ Good news: `dist/index.html` preloads only the entry JS and the CSS; the PDF sta
 - Passwords: PBKDF2-SHA256, 100k iterations, per-user salt, constant-time compare.
 - Session cookie: random id, HMAC-signed, HttpOnly, SameSite=Lax, matched to a D1 row so sign-out is immediate.
 - Codes: HMAC-stored, 10-minute life, five attempts, single use.
-- Rate limits per IP and per address on signin, signup, otp, reset, verify.
+- Rate limits per IP and per address on signin, signup, reset, verify.
 - `Cache-Control: no-store` and `noindex` on every auth page.
 - CSP, HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy` on every response.
 - Owner identity by `sub`, never by email; unlocks keyed to `sub` + chart key.

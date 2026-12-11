@@ -23,9 +23,10 @@
   function systemLight() { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); }
   function isLit() { return document.body.classList.contains('lamp-on'); }
   function isLight() {
+    if (lampPref()) return true;
     var st = storedTheme();
     if (st) return st === 'light';
-    return lampPref() || systemLight();
+    return systemLight();
   }
   function syncUI() {
     var light = isLit();
@@ -47,24 +48,30 @@
     var cb = document.querySelector('[data-keep-lit]');
     if (cb) cb.checked = lampPref();
   }
-  function setTheme(next) {
+  function setTheme(next, persist) {
     var light = next === 'light';
     document.body.classList.toggle('lamp-on', light);
     document.documentElement.dataset.theme = light ? 'light' : 'dark';
-    writeStorage(THEME_KEY, light ? 'light' : 'dark');
+    if (persist !== false) writeStorage(THEME_KEY, light ? 'light' : 'dark');
     syncUI();
   }
-  function toggle() { setTheme(isLit() ? 'dark' : 'light'); }
-  setTheme(isLight() ? 'light' : 'dark');
+  function turnOff() {
+    setTheme('dark');
+    removeStorage(LAMP_KEY);
+    syncKeepLit();
+  }
+  function toggle() {
+    if (isLit()) turnOff();
+    else setTheme('light');
+  }
+  setTheme(isLight() ? 'light' : 'dark', false);
   syncKeepLit();
 
   document.addEventListener('click', function (e) {
     if (closest(e, '[data-theme-toggle]')) { e.preventDefault(); toggle(); return; }
     if (closest(e, '[data-turn-off-lamp]')) {
       e.preventDefault();
-      setTheme('dark');
-      removeStorage(LAMP_KEY);
-      syncKeepLit();
+      turnOff();
       return;
     }
     var eye = closest(e, '[data-eye]');
@@ -109,9 +116,9 @@
 
   document.addEventListener('focusin', function (e) {
     var t = e.target;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
-      if (!isLit()) setTheme('light');
-    }
+    if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA' && t.tagName !== 'SELECT')) return;
+    if (t.tagName === 'INPUT' && (t.type === 'checkbox' || t.type === 'radio')) return;
+    if (!isLit()) setTheme('light');
   });
 
   document.addEventListener('change', function (e) {
@@ -119,7 +126,7 @@
     if (t && t.getAttribute && t.getAttribute('data-keep-lit') !== null) {
       if (t.checked) {
         writeStorage(LAMP_KEY, JSON.stringify({ until: Date.now() + THIRTY_DAYS_MS }));
-        setTheme('light');
+        setTheme('light', false);
       } else {
         removeStorage(LAMP_KEY);
       }

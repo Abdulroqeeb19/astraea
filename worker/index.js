@@ -3,9 +3,9 @@
  * the built app.
  *
  * Accounts are owned by this deployment (see accounts.js): email and password,
- * or a one-time code by email. Nothing redirects to another site to sign in. A
- * deployment without AUTH_SECRET still runs: reads work signed out, and the
- * account pages say that signing in is closed.
+ * with a mailed code to confirm the address. Nothing redirects to another site
+ * to sign in. A deployment without AUTH_SECRET still runs: reads work signed
+ * out, and the account pages say that signing in is closed.
  *
  * Every response leaves through harden(): API answers and static assets get
  * the security headers, and HTML also gets a Content-Security-Policy.

@@ -38,7 +38,7 @@ Audit date: 2026-12-03. Solo maintainer, Cloudflare Sites (Workers + D1), browse
 | XSS | text content, CSP | Done | - | - |
 | SQL injection | Parameterized | Done | - | - |
 | SSRF | No URL fetching except Resend/Paystack/assistant (fixed hosts) | Done | - | - |
-| Auth | Local email + password and emailed one-time codes; signed HttpOnly session | Done | - | - |
+| Auth | Local email + password, with emailed codes for sign-up and reset; signed HttpOnly session | Done | - | - |
 | Privacy policy + deletion/export | Added /api/me/export + /api/me/delete | Add public page | P2 | M |
 | CI/CD | GitHub Actions (test+build, backup, digest) | Done | - | - |
 | Docker | Not present | NOT NEEDED (Workers) | - | - |
