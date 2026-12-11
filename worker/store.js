@@ -7,6 +7,7 @@
  */
 /* One statement per line: D1's exec treats each line as its own statement. */
 import { migrate } from './migrate.js';
+import { normalizeEmail } from '../src/lib/subscriber.js';
 
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS subscribers (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE, confirm_token TEXT, confirm_expires_at TEXT, profile TEXT NOT NULL, created_at TEXT NOT NULL, confirmed_at TEXT, unsubscribed_at TEXT, last_sent TEXT, last_sent_at TEXT, last_failed_at TEXT, last_error TEXT, account_sub TEXT)',
@@ -50,26 +51,35 @@ export async function openStore(db) {
   const run = (sql, ...args) => db.prepare(sql).bind(...args).run();
 
   return {
-    byEmail: async (email) => toSub(await first('SELECT * FROM subscribers WHERE email = ?', email)),
+    byEmail: async (email) => {
+      let address = '';
+      try { address = normalizeEmail(email); } catch { address = ''; }
+      if (!address) return null;
+      return toSub(await first('SELECT * FROM subscribers WHERE email = ?', address));
+    },
     byToken: async (token) => toSub(await first('SELECT * FROM subscribers WHERE token = ?', token)),
     byConfirmToken: async (token) => toSub(await first('SELECT * FROM subscribers WHERE confirm_token = ?', token)),
     byAccount: async (sub) => toSub(await first('SELECT * FROM subscribers WHERE account_sub = ?', sub)),
 
     /* One row per address: signing up again after leaving clears the leave. */
-    save: (row) => run(
-      `INSERT INTO subscribers (id, email, token, confirm_token, confirm_expires_at, profile, created_at, account_sub)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(email) DO UPDATE SET
-         token = excluded.token,
-         confirm_token = excluded.confirm_token,
-         confirm_expires_at = excluded.confirm_expires_at,
-         profile = excluded.profile,
-         account_sub = COALESCE(excluded.account_sub, subscribers.account_sub),
-         unsubscribed_at = NULL,
-         last_sent = NULL`,
-      row.id, row.email, row.token, row.confirmToken, row.confirmExpiresAt,
-      JSON.stringify(row.profile), new Date().toISOString(), row.accountSub || null,
-    ),
+    save: (row) => {
+      let email = row.email;
+      try { email = normalizeEmail(row.email); } catch { email = String(row.email || ''); }
+      return run(
+        `INSERT INTO subscribers (id, email, token, confirm_token, confirm_expires_at, profile, created_at, account_sub)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(email) DO UPDATE SET
+           token = excluded.token,
+           confirm_token = excluded.confirm_token,
+           confirm_expires_at = excluded.confirm_expires_at,
+           profile = excluded.profile,
+           account_sub = COALESCE(excluded.account_sub, subscribers.account_sub),
+           unsubscribed_at = NULL,
+           last_sent = NULL`,
+        row.id, email, row.token, row.confirmToken, row.confirmExpiresAt,
+        JSON.stringify(row.profile), new Date().toISOString(), row.accountSub || null,
+      );
+    },
 
     /* One confirm, and never a way back on the list: an unsubscribe stands until
        a fresh signup, so this leaves `unsubscribed_at` alone and drops the token
