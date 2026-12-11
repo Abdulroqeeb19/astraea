@@ -4,9 +4,9 @@
   --bg: #0a0e1f;
   --ivory: #e8eaf2;
   --muted: #9aa0b8;
-  --gold: #7c3aed;
-  --gold-soft: #a78bfa;
-  --line: rgba(124, 58, 237, 0.24);
+  --gold: #1F6F6B;
+  --gold-soft: #5FB3AC;
+  --line: rgba(31, 111, 107, 0.24);
 }
 @media (prefers-color-scheme: light) {
   :root {
@@ -14,8 +14,8 @@
     --bg: #f6f7fb;
     --ivory: #0f1324;
     --muted: #4a5068;
-    --gold: #6d28d9;
+    --gold: #1F6F6B;
     --gold-soft: var(--gold);
-    --line: rgba(124, 58, 237, 0.30);
+    --line: rgba(31, 111, 107, 0.30);
   }
 }

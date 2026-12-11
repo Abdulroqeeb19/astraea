@@ -18,22 +18,22 @@ const CSS = `
 *,*::before,*::after{box-sizing:border-box}
 :root{color-scheme:light dark;
 --bg:#0a0e1f;--bg2:#0f1324;--fg-rgb:255,255,255;
---panel:rgba(255,255,255,.035);--line:rgba(124,58,237,.24);
+--panel:rgba(255,255,255,.035);--line:rgba(31,111,107,.24);
 --hover:rgba(var(--fg-rgb),.06);--hover-line:rgba(var(--fg-rgb),.24);
---ink:#e8eaf2;--ink2:#b8bed4;--muted:#9aa0b8;--gold:#7c3aed;--gold2:#a78bfa;
---violet:#b7a9dd;--field:#0c0a15;
+--ink:#e8eaf2;--ink2:#b8bed4;--muted:#9aa0b8;--gold:#1F6F6B;--gold2:#5FB3AC;
+--violet:#8A6420;--field:#0c0a15;
 --serif:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--max:1120px}
 /* Follow the OS scheme, so a phone in light mode keeps the app's light look
    when it follows a link into a server-rendered page. */
 @media (prefers-color-scheme: light){:root:not([data-theme]){--bg:#f6f7fb;--bg2:#eef0f7;--fg-rgb:10,14,31;
---panel:rgba(10,14,31,.04);--line:rgba(124,58,237,.30);
---ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#6d28d9;--gold2:#6d28d9;
---violet:#5b4b93;--field:#eef0f7}}
+--panel:rgba(10,14,31,.04);--line:rgba(31,111,107,.30);
+--ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#1F6F6B;--gold2:#1F6F6B;
+--violet:#8A6420;--field:#eef0f7}}
 :root[data-theme="light"]{color-scheme:light;--bg:#f6f7fb;--bg2:#eef0f7;--fg-rgb:10,14,31;
---panel:rgba(10,14,31,.04);--line:rgba(124,58,237,.30);
---ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#6d28d9;--gold2:#6d28d9;
---violet:#5b4b93;--field:#eef0f7}
+--panel:rgba(10,14,31,.04);--line:rgba(31,111,107,.30);
+--ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#1F6F6B;--gold2:#1F6F6B;
+--violet:#8A6420;--field:#eef0f7}
 :root[data-theme="dark"]{color-scheme:dark}
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400 600;font-display:swap;
 src:url('/fonts/cormorant-garamond-400-normal.woff2') format('woff2')}
@@ -41,7 +41,7 @@ src:url('/fonts/cormorant-garamond-400-normal.woff2') format('woff2')}
 src:url('/fonts/inter-400-normal.woff2') format('woff2')}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink2);font-family:var(--sans);font-size:16px;line-height:1.65}
-a{color:var(--gold2);text-decoration:none;border-bottom:1px solid rgba(124,58,237,.28)}
+a{color:var(--gold2);text-decoration:none;border-bottom:1px solid rgba(31,111,107,.28)}
 a:hover,a:focus-visible{color:var(--ink);border-bottom-color:var(--gold)}
 :focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:2px}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
@@ -55,7 +55,7 @@ header.site{border-bottom:1px solid var(--line);background:var(--bg);position:st
 nav.site{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 nav.site a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:14px;border:0;border-radius:8px;color:var(--ink2)}
 nav.site a:hover{background:var(--hover);color:var(--ink)}
-nav.site a[aria-current=page]{background:rgba(124,58,237,.12);color:var(--gold2)}
+nav.site a[aria-current=page]{background:rgba(31,111,107,.12);color:var(--gold2)}
 .theme-toggle{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;display:grid;place-items:center;padding:0;margin-left:6px}
 .theme-toggle:hover{background:var(--hover);color:var(--ink)}
 .theme-toggle .icon{width:18px;height:18px}
@@ -93,15 +93,15 @@ p{margin:0 0 14px;max-width:74ch}
 .tile span{font-size:13px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 4px}
 caption{caption-side:top;text-align:left;font-size:13px;color:var(--muted);padding-bottom:8px}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(124,58,237,.1)}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(31,111,107,.1)}
 th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500}
 td.num,th.num{font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.glyph{color:var(--gold2);font-family:'Noto Sans Symbols 2',var(--sans)}
+.glyph{color:var(--gold2);font-family:'Noto Sans Symbols 2',var(--sans);font-variant-emoji:text}
 .rx{color:var(--violet);font-size:11px;letter-spacing:.08em;margin-left:6px;text-transform:uppercase}
 .pill{display:inline-flex;align-items:center;min-height:32px;padding:4px 11px;border-radius:999px;
 border:1px solid var(--line);font-size:12.5px;color:var(--ink2);margin:0 6px 6px 0}
-.pill.gold{color:var(--gold2);border-color:rgba(124,58,237,.45)}
+.pill.gold{color:var(--gold2);border-color:rgba(31,111,107,.45)}
 .pill.violet{color:var(--violet);border-color:var(--line)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;
 background:var(--gold);color:#fff;font-weight:600;border:0;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase}
@@ -276,7 +276,7 @@ function scriptLd(graph) {
 function header(current) {
   return `<header class="site">
   <div class="wrap bar">
-    <a class="brand" href="/astrology"><b>COSMORYTH</b><span>Natal intelligence</span></a>
+    <a class="brand" href="/"><b>COSMORYTH</b><span>Natal chart, current sky</span></a>
     <nav class="site" aria-label="Primary">
       ${NAV.flatMap((g) => g.links).map(([href, label]) => {
         const active = href === current || (href !== '/' && current.startsWith(`${href}/`));
@@ -305,19 +305,15 @@ function footer() {
       <p class="small" style="margin:0">A natal chart cast in your browser and compared with the current sky.</p>
       <p class="small" style="margin:8px 0 0"><a href="/">Open the app</a></p>
     </div>
-    <div><h4>Learn</h4><ul>
-      <li><a href="/astrology">What astrology computes</a></li>
-      <li><a href="/natal-chart">Natal chart calculator</a></li>
-      <li><a href="/natal-chart/how-to-read-your-birth-chart">How to read a chart</a></li>
-      <li><a href="/horoscope">Daily horoscope</a></li>
-    </ul></div>
-    <div><h4>Reference</h4><ul>
-      <li><a href="/ephemeris">Planetary positions</a></li>
+    <div><h4>Pages</h4><ul>
+      <li><a href="/astrology">Astrology</a></li>
+      <li><a href="/natal-chart">Natal chart</a></li>
+      <li><a href="/horoscope">Horoscope</a></li>
+      <li><a href="/ephemeris">Ephemeris</a></li>
       <li><a href="/ephemeris/retrogrades">Retrogrades</a></li>
-      <li><a href="/forecast">Current sky</a></li>
+      <li><a href="/forecast">Forecast</a></li>
       <li><a href="/numerology">Numerology</a></li>
-    </ul></div>
-    <div><h4>Site</h4><ul>
+      <li><a href="/daily-digest">Daily email</a></li>
       <li><a href="/about">About</a></li>
       <li><a href="/methodology">Methodology</a></li>
       <li><a href="/editorial-policy">Editorial policy</a></li>
@@ -326,8 +322,7 @@ function footer() {
       <li><a href="/contact">Contact</a></li>
     </ul></div>
   </div>
-  <p class="legal">Astrology is offered here for entertainment and reflection. Cosmoryth does not predict events and does not give medical, legal, financial or safety advice. A chart describes a moment; it does not decide what you do with it.
-  <span class="muted">Computed with astronomy-engine. Natal charts are calculated on your device.</span></p>
+  <p class="legal">Astrology is offered for entertainment and reflection; it is not medical, legal, financial or safety advice.</p>
 </div></footer>`;
 }
 
@@ -355,8 +350,8 @@ export function layout({
 ${noindex
     ? '<meta name="robots" content="noindex, nofollow" />'
     : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />'}
-<meta name="theme-color" content="#0a0e1f" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0E1A20" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)" />
 <meta property="og:type" content="${ogType}" />
 <meta property="og:site_name" content="${esc(site.name)}" />
 <meta property="og:title" content="${esc(title)}" />
@@ -392,7 +387,7 @@ ${extraHead}
   function set(next){
     document.documentElement.dataset.theme=next;
     try{localStorage.setItem(K,next);}catch(e){}
-    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',next==='dark'?'#0a0e1f':'#f6f7fb');});
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',next==='dark'?'#0E1A20':'#F4EFE6');});
     sync();
   }
   function ready(){

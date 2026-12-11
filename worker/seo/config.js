@@ -14,7 +14,7 @@ export const SITE = {
   description: 'Cosmoryth casts a tropical natal chart in the browser from a birth date, time and place, then reads it against the live sky with a day-by-day calendar and an optional daily email digest.',
   locale: 'en',
   lang: 'en',
-  themeColor: '#0a0e1f',
+  themeColor: '#F4EFE6',
   /* The only off-site profile that actually exists for this project. */
   sameAs: ['https://github.com/Abdulroqeeb19/astraea'],
   author: 'The Cosmoryth project',
@@ -161,11 +161,6 @@ export const ROUTES = [
     description: 'Enter a birth date to get the life path number, the arithmetic behind it and the reading for that number. No sign-up, nothing stored.',
   },
   {
-    path: '/risk-calendar', group: 'tools', priority: '0.75', changefreq: 'monthly',
-    title: 'Risk Calendar for Investment and Betting | Cosmoryth',
-    description: 'A month of days and hours ranked for investment, lottery, casino and sports bets, computed from the event chart at your place.',
-  },
-  {
     path: '/daily-digest', group: 'tools', priority: '0.6', changefreq: 'monthly',
     title: 'Daily Astrology Email Digest | Cosmoryth',
     description: 'One email a day with your chart against the sky: the day colour, the deciding reason and the Moon. Double opt-in, one-click unsubscribe.',
@@ -207,6 +202,9 @@ export const ROUTES = [
   },
 ];
 
+export const REPO_URL = 'https://github.com/Abdulroqeeb19/astraea';
+export const CONTACT_EMAIL = 'CONTACT_EMAIL';
+
 export const SIGN_KEYS = [
   'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
   'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
@@ -215,7 +213,7 @@ export const SIGN_KEYS = [
 export const NAV = [
   { label: 'Age of the sky', links: [['/astrology', 'Astrology'], ['/natal-chart', 'Natal chart'], ['/horoscope', 'Horoscopes'], ['/ephemeris', 'Ephemeris']] },
   { label: 'The sky now', links: [['/forecast', 'Forecast'], ['/ephemeris/retrogrades', 'Retrogrades'], ['/numerology', 'Numerology']] },
-  { label: 'The app', links: [['/', 'Open Cosmoryth'], ['/risk-calendar', 'Risk calendar'], ['/daily-digest', 'Daily email']] },
+  { label: 'The app', links: [['/', 'Open Cosmoryth'], ['/daily-digest', 'Daily email']] },
 ];
 
 export const signPath = (key) => `/horoscope/${key}`;

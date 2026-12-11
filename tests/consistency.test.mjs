@@ -62,7 +62,7 @@ test('the 15 degree claim is qualified as an average', () => {
 });
 
 test('the caching statement is identical on the three pages that make it', () => {
-  const pages = ['/editorial-policy', '/ephemeris', '/horoscope', '/horoscope/aries']
+  const pages = ['/ephemeris', '/horoscope', '/horoscope/aries']
     .map((p) => pageFor(p, new URL(`https://astraea.test${p}`)));
   const lines = pages.map((page) => (page.body.match(/Caching: [^<]+/) || [])[0]);
   assert.ok(lines.every(Boolean), 'every page carries the caching note');

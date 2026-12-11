@@ -111,6 +111,8 @@ export async function serveSeo(request, env, url) {
   if (path === '/' || path === '/index.html') return null;
   if (looksLikeFile(path)) return null;
 
+  if (path === '/risk-calendar') return redirect(url, '/');
+
   const page = pageFor(path, url, site);
   if (page) return html(layout(page));
 

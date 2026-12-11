@@ -9,7 +9,7 @@
  * which is the convention a sign horoscope needs. The app itself uses Placidus
  * houses for an actual chart, and the pages say so where it matters.
  */
-import { SIGN_KEYS, signPath, siteAt } from './config.js';
+import { SIGN_KEYS, signPath, siteAt, REPO_URL, CONTACT_EMAIL } from './config.js';
 import {
   layout, esc, keyFacts, answer, faqBlock, appSchema, faqSchema, articleSchema, datasetSchema,
 } from './render.js';
@@ -49,7 +49,7 @@ const clockUtc = (d) => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.
 /** The Moon's sign at both ends of the UTC day, and any ingress in between. */
 function moonDayPath(sky) {
   const start = SIGNS[sky.moonSignStart].name;
-  if (!sky.dayIngresses.length) return `The Moon is in ${start} at both ends of the UTC day.`;
+  if (!sky.dayIngresses.length) return `The Moon is in ${start} at both ends of the UTC day`
   const moves = sky.dayIngresses
     .map((i) => `enters ${SIGNS[i.sign].name} at ${clockUtc(i.at)}`)
     .join(' and ');
@@ -127,7 +127,7 @@ ${keyFacts('Key facts', [
 
 <h2>What is actually computed</h2>
 ${answer('Cosmoryth computes planetary positions from an ephemeris library, places them in signs and houses, measures the angles between them, and scores a day from the transits to the chart you cast. The written readings explain those numbers. The numbers are never generated as text.')}
-<p>Positions come from <a href="/methodology">astronomy-engine</a>, checked against the Swiss Ephemeris by a test that runs on every change: six instants, ten planets, the angles and twelve cusps, disagreeing by under 20 arcseconds for the planets and under 10 for the angles.</p>
+<p>Positions come from <a href="/methodology">astronomy-engine</a>, checked against the Swiss Ephemeris by a test that runs on every change: ${ACCURACY.instants} instants, ten planets, the angles and twelve cusps. The Moon is the worst case at ${ACCURACY.bodies.find((b) => b.body === 'Moon').maxArcsec} arcseconds; the angles reach ${ACCURACY.angles.maxArcsec}; every other planet stays under 19.</p>
 <p>No AI writes a horoscope, and nothing here claims to know what will happen to you.</p>
 
 <h2>What people come for</h2>
@@ -158,11 +158,11 @@ ${faqBlock(FAQ_HUB)}
 const FAQ_HUB = [
     {
       q: 'Is Cosmoryth free?',
-      a: 'The chart, calendar, sky events, playbook, numbers and journal are free and need no account. Four views are paid one time each per chart.',
+      a: 'The chart, calendar, sky events, playbook, numbers and journal are free and need no account. Three views are paid one time each per chart.',
     },
     {
       q: 'Where do the planetary positions come from?',
-      a: 'From astronomy-engine in your browser, compared against the Swiss Ephemeris in the test suite: under 20 arcseconds for the planets.',
+      a: "From astronomy-engine in your browser, compared against the Swiss Ephemeris in the test suite: the Moon up to " + ACCURACY.bodies[1].maxArcsec + " arcseconds, the angles up to " + ACCURACY.angles.maxArcsec + ", the other planets tighter.",
     },
     {
       q: 'Does astrology here predict the future?',
@@ -266,7 +266,7 @@ ${natal ? `
 </div>
 
 <h2>Accuracy, stated plainly</h2>
-<p>Positions are apparent geocentric longitudes in the tropical zodiac, within 20 arcseconds of the Swiss Ephemeris for the planets and 10 for the angles. The reference values, tolerances and test are in the repository; <a href="/methodology">the methodology page</a> has the detail.</p>
+<p>Positions are apparent geocentric longitudes in the tropical zodiac. The measured disagreement is ${ACCURACY.bodies.find((b) => b.body === 'Moon').maxArcsec} arcseconds at worst for the Moon, ${ACCURACY.angles.maxArcsec} for the angles, and under 19 for the other planets. The reference values, tolerances and test are in the repository; <a href="/methodology">the methodology page</a> has the detail.</p>
 
 ${faqBlock(FAQ_NATAL, 'Natal chart questions')}
 `,
@@ -284,7 +284,7 @@ const FAQ_NATAL = [
   },
   {
     q: 'Is the calculator free?',
-    a: 'Yes. The chart, the calendar, the sky events, the playbook, the numbers and the journal are free and need no account. Four deeper views are paid one time each per chart.',
+    a: 'Yes. The chart, the calendar, the sky events, the playbook, the numbers and the journal are free and need no account. Three deeper views are paid one time each per chart.',
   },
   {
     q: 'Does the birth data leave my browser?',
@@ -441,7 +441,19 @@ export function buildSignAt(key, index, site, at = new Date()) {
   const title = `${sign.name} Horoscope for Today, Week and Month | Cosmoryth`;
   const description = `Today's sky for ${sign.name}: the Moon in your ${ordinal(moonHouse)} house, the Sun in your ${ordinal(sunHouse)}, and the week ahead. Astronomy computed; interpretation written per sign.`;
 
-  const weekMoonPath = wk.map((d) => `${signOf(d.pos.Moon.lon).name} (${d.weekday.slice(0, 3)})`).join(', ');
+  const moonRuns = [];
+  for (const d of wk) {
+    const sign = signOf(d.pos.Moon.lon).name;
+    const day = d.weekday.slice(0, 3);
+    const last = moonRuns[moonRuns.length - 1];
+    if (last && last.sign === sign) last.days.push(day);
+    else moonRuns.push({ sign, days: [day] });
+  }
+  const weekMoonPath = moonRuns
+    .map((r) => (r.days.length > 1
+      ? `${r.sign} (${r.days[0]}-${r.days[r.days.length - 1]})`
+      : `${r.sign} (${r.days[0]})`))
+    .join(', ');
   const weekHouses = wk.map((d) => solarHouse(d.pos.Moon.lon, index));
 
   /* The monthly section is read relative to today: what has happened is in the
@@ -510,7 +522,7 @@ ${keyFacts(`Today for ${sign.name}`, [
     `${retroSentence(sky)}.`,
   ])}
 
-<h2>What is today's ${sign.name} horoscope?</h2>
+<h2>${sign.name}, in general</h2>
 ${answer(`The Moon is in ${moonSign.name} today, which is the ${ordinal(moonHouse)} house counted from ${sign.name}: ${HOUSE_THEME[moonHouse - 1]}. With the Sun in ${sunSign.name} in your ${ordinal(sunHouse)}, the day's attention sits there while the Moon adds a passing mood. ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length > 1 ? 'are' : 'is'} retrograde, which many astrologers read as a time for revision.` : 'No planet is retrograde, so nothing in the sky is emphasising revision.'}`)}
 
 <p>${copy.stance}</p>
@@ -552,11 +564,8 @@ ${answer(`The Moon is in ${moonSign.name} today, which is the ${ordinal(moonHous
 ${stationLines.length ? `<p>Upcoming stations: ${stationLines.join('; ')}.</p>` : ''}
 ${month.days.some((d) => d.retro.includes('Mercury'))
     ? `<p>Mercury is retrograde for part of this month; it is now in your ${ordinal(mercuryHouse)} house for ${sign.name}: ${HOUSE_THEME[mercuryHouse - 1]}. Read it as revision, not as a ban on speaking.</p>`
-    : `<p>Mercury stays direct all month, so ${sign.name} can send the message and expect an answer.</p>`}
+    : `<p>Mercury stays direct all month.</p>`}
 <p class="small muted">A monthly reading for your own chart, with the transits to your natal positions, is on the Calendar tab in the app.</p>
-
-<h2>${sign.name} in one line</h2>
-<p>${esc(sign.essence.charAt(0).toUpperCase() + sign.essence.slice(1))}. Instruction: ${esc(sign.do[0].toLowerCase())}. The trap is the opposite: ${esc(sign.dont[0].toLowerCase())}.</p>
 
 ${faqBlock(faq, `${sign.name} questions`)}
 
@@ -666,11 +675,12 @@ function buildRetrogrades(site) {
   const durations = retrogradeDurations(sky.at);
   const nowRetro = sky.retro;
   /* Mercury's rhythm, measured rather than remembered. */
+  const mercuryWindowStart = new Date(Date.UTC(sky.at.getUTCFullYear() - 2, 0, 1));
   const mercurySpans = retrogradeHistory(
     'Mercury',
-    new Date(Date.UTC(sky.at.getUTCFullYear() - 2, 0, 1)),
+    mercuryWindowStart,
     24,
-  ).filter((s) => s.end < sky.at);
+  ).filter((s) => s.start >= mercuryWindowStart && s.end < sky.at);
   const mercuryMean = mercurySpans.length
     ? Math.round(mercurySpans.reduce((a, s) => a + s.days, 0) / mercurySpans.length)
     : null;
@@ -698,8 +708,8 @@ function buildRetrogrades(site) {
     body: `
 <p class="eyebrow">Reference</p>
 <h1>Retrograde planets right now</h1>
-<p class="lede">A retrograde planet is not moving backwards; it is being overtaken by the Earth, and the geometry makes it look that way.</p>
-<p class="small muted">Computed for ${instantStamp(sky.at)}. ${moonDayPath(sky)}.</p>
+<p class="lede">A retrograde planet is not moving backwards. For Mars and the outer planets the Earth overtakes it on the inside; for Mercury and Venus the planet passes the Earth on the inner track.</p>
+<p class="small muted">Computed for ${instantStamp(sky.at)}.</p>
 
 ${keyFacts('Today', [
       nowRetro.length
@@ -711,7 +721,7 @@ ${keyFacts('Today', [
 
 <h2>Which planets are retrograde today?</h2>
 ${answer(nowRetro.length
-      ? `On ${dayLabel(sky.at)} the retrograde planets are ${nowRetro.join(', ')}. They are marked Rx on every ephemeris table on the site. ${nowRetro.includes('Mercury') ? 'Mercury retrograde is the one most people notice, because it covers messages, contracts and travel.' : 'Mercury is direct, so messages and scheduling are not being delayed by its motion.'}`
+      ? `On ${dayLabel(sky.at)} the retrograde planets are ${nowRetro.join(', ')}. They are marked Rx on every ephemeris table on the site. ${nowRetro.includes('Mercury') ? 'Mercury retrograde is the one most people notice, because it covers messages, contracts and travel.' : 'Mercury is direct.'}`
       : `On ${dayLabel(sky.at)} every planet is direct. The Sun and Moon are never retrograde, and on this date none of the other eight is either.`)}
 
 <div class="card scroll">
@@ -761,7 +771,7 @@ ${list.length ? `<div class="card scroll">
 </div>
 
 <h2>What a retrograde is not</h2>
-<p>The planet does not stop or go backwards. The Earth and the planet both orbit the Sun at different speeds, and while the Earth passes on the inside, the planet's direction against the fixed stars appears to reverse. Mercury, fast and close, does this most often; the outer planets turn less often but stay retrograde for months, as the table above measures.</p>
+<p>The planet does not stop or go backwards. Mars and the outer planets look retrograde when the Earth overtakes them on the inside of the orbit. Mercury and Venus look retrograde when they pass the Earth on the inner track. The outer planets turn less often but stay retrograde for months, as the table above measures.</p>
 <p>The flag depends on vantage point: a chart cast on Mars would not see Mercury retrograde at the same moment.</p>
 <p><a href="/ephemeris">Back to the full ephemeris</a> | <a href="/forecast">What the sky is doing</a></p>
 
@@ -771,7 +781,7 @@ ${faqBlock(FAQ_RETRO, 'Retrograde questions')}
 }
 
 const FAQ_RETRO = [
-  { q: 'What does retrograde mean?', a: 'A planet appears to move backwards through the zodiac from Earth because the Earth is overtaking it on the inside of the orbit. It is a perspective effect. Astrologically it is read as a change of emphasis, usually toward revision rather than initiation.' },
+  { q: 'What does retrograde mean?', a: 'A planet appears to move backwards through the zodiac from Earth: Mars and the outer planets when the Earth overtakes them, Mercury and Venus when they pass the Earth on the inner track. It is a perspective effect. Astrologically it is read as a change of emphasis, usually toward revision rather than initiation.' },
   { q: 'How long does Mercury retrograde last?', a: 'The span changes each cycle, so this page measures it instead of quoting a rule of thumb. The station list and the measured durations above are computed from the ephemeris for the current period, and they are the authority for it.' },
   { q: 'Should I avoid signing anything during a retrograde?', a: 'That is a popular rule and it is not a rule here. The app treats retrograde as a prompt to re-read, back up and confirm, which is useful advice whether or not the planet is involved.' },
 ];
@@ -807,7 +817,7 @@ ${keyFacts('Now', [
   ])}
 
 <h2>What is the sky doing today?</h2>
-${answer(`The Moon is ${sky.phaseName.toLowerCase()} in ${signOf(sky.pos.Moon.lon).name}, and ${aspects.length ? `${aspects.length} major aspects are within three degrees, the tightest being ${bodyName(aspects[0].a)} ${aspects[0].asp.name} ${bodyName(aspects[0].b)}` : 'no major aspect is within three degrees'}. ${sky.retro.length ? `${listOf(sky.retro)} retrograde ${sky.retro.length > 1 ? 'mean' : 'means'} review is the better use of the day than launch.` : 'All planets are direct, so forward motion is supported.'}`)}
+${answer(`The Moon is ${sky.phaseName.toLowerCase()} in ${signOf(sky.pos.Moon.lon).name}, and ${aspects.length ? `${aspects.length} major aspects are within three degrees, the tightest being ${bodyName(aspects[0].a)} ${aspects[0].asp.name} ${bodyName(aspects[0].b)}` : 'no major aspect is within three degrees'}. ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length > 1 ? 'are' : 'is'} retrograde.` : 'All planets are direct.'}`)}
 
 <h2>Major aspects in force</h2>
 ${aspects.length ? `
@@ -869,13 +879,13 @@ function buildNumerology() {
     body: `
 <p class="eyebrow">Numbers</p>
 <h1>Numerology from your own name and date</h1>
-<p class="lede">Cosmoryth reduces the letters of your name and the digits of your birth date with the Pythagorean table, keeping master numbers unreduced. The personal day number also feeds each daily score.</p>
+<p class="lede">Cosmoryth reduces the letters of your name and the digits of your birth date with the Pythagorean table, keeping master numbers unreduced. Numerology is computed separately; the personal day number is added as one small, listed component of the daily score.</p>
 
 ${keyFacts('What is computed', [
     'Life path: birth day, month and year reduced together, with 11, 22 and 33 kept whole.',
     'Expression: every letter of the name. Soul urge: the vowels. Personality: the consonants.',
     'Personal year, month and day: birth day and month with the current date, which is why the number changes.',
-    'Numerology is separate from astrology. Cosmoryth shows both and never mixes their arithmetic.',
+    'Numerology is computed separately from astrology. The personal day number is added as one small, listed component of the daily score.',
   ])}
 
 <h2>What is a life path number?</h2>
@@ -1024,12 +1034,22 @@ ${answer('One short email: the day colour and score for your chart, the single r
 <div class="card">
   <p class="eyebrow">Example digest</p>
   <p style="font-family:var(--serif);font-size:22px;color:var(--ink);margin:0 0 6px">${Math.round(sky.illumination * 100)}% Moon | ${esc(sky.phaseName)}</p>
-  <p class="small" style="margin:0">Moon in ${esc(signOf(sky.pos.Moon.lon).name)}, ${esc(sky.phaseName.toLowerCase())}. ${sky.retro.length ? `${esc(listOf(sky.retro))} retrogrades in the sky right now.` : 'Direct motion across the board.'} The colour and the deciding reason are computed from your own chart, which this page does not have.</p>
+  <p class="small" style="margin:0">Moon in ${esc(signOf(sky.pos.Moon.lon).name)}, ${esc(sky.phaseName.toLowerCase())}. ${sky.retro.length ? `${esc(listOf(sky.retro))} ${sky.retro.length > 1 ? 'are' : 'is'} retrograde.` : 'Direct motion across the board.'} The colour and the deciding reason are computed from your own chart, which this page does not have.</p>
   <p class="small muted" style="margin:10px 0 0">This example uses today's real sky. The label is one of Favorable, Mixed or Challenging once your chart is scored.</p>
 </div>
 
 <h2>Privacy, stated plainly</h2>
-<p>The server stores the address, the profile needed to calculate your day, a confirmation token and the date of the last send. It is never sold, never used for anything but the digest, and never appears in a public page or URL. Unsubscribing keeps the record but flags it to stop all mail; the <a href="/privacy">privacy page</a> lists every field. Mail goes through Resend, with no tracking pixel and no link decoration.</p>
+<p>The server stores the address, the profile needed to calculate your day, a confirmation token and the date of the last send. It is never sold, never used for anything but the digest, and never appears in a public page or URL. Unsubscribing sets a suppression record and stops all mail; a deletion option removes the record. The <a href="/privacy">privacy page</a> lists every field. Mail goes through Resend, with no tracking pixel and no link decoration.</p>
+
+<div class="card">
+  <form id="digest-signup" class="subscribe-form">
+    <div class="subscribe-input">
+      <input type="email" name="email" id="digest-email" autocomplete="email" placeholder="you@domain.com" required aria-label="Email address" />
+      <button class="btn" type="submit">Subscribe</button>
+    </div>
+    <p class="subscribe-status" id="digest-status" role="status" aria-live="polite">Cast your chart first</p>
+  </form>
+</div>
 
 <div class="cta"><a class="btn" href="/">Cast a chart and subscribe</a><a class="btn ghost" href="/privacy">Read the privacy page</a></div>
 
@@ -1065,7 +1085,7 @@ function buildAbout() {
 <p class="lede">Cosmoryth is a browser-based astrology app built by one developer: natal charts, day scores and an optional daily email.</p>
 
 <h2>Who builds it</h2>
-<p>Cosmoryth is designed, written and maintained by Abdulroqeeb, who publishes the source at <a href="https://github.com/Abdulroqeeb19/astraea" rel="noopener">github.com/Abdulroqeeb19/astraea</a>. No astrology credential is claimed for the written readings, and none is implied. The astronomical calculations rest on an open ephemeris library and a published accuracy test rather than on personal authority.</p>
+<p>Cosmoryth is designed, written and maintained by Abdulroqeeb, who publishes the source at <a href="${REPO_URL}" rel="noopener">${REPO_URL.replace("https://","")}</a>. No astrology credential is claimed for the written readings, and none is implied. The astronomical calculations rest on an open ephemeris library and a published accuracy test rather than on personal authority.</p>
 
 <h2>What it does</h2>
 <ul>
@@ -1073,7 +1093,6 @@ function buildAbout() {
   <li>Reads that chart: placements, houses, aspects, dignities, element and modality balance.</li>
   <li>Scores every day for months ahead from the transits, the lunar condition and the personal number.</li>
   <li>Finds electional windows for an activity you choose.</li>
-  <li>Ranks the days and hours of a month for investment, lottery, casino play and sports bets.</li>
   <li>Computes Pythagorean numerology from the name and birth date.</li>
   <li>Sends an optional daily digest, with double opt-in and one-click unsubscribe.</li>
 </ul>
@@ -1082,12 +1101,12 @@ function buildAbout() {
 <ul>
   <li>It does not predict events or claim accuracy about the future.</li>
   <li>It does not give medical, legal, financial or safety advice. A calendar colour is not a diagnosis or an instruction.</li>
-  <li>It does not store your birth chart on a server, sell data, or run advertising.</li>
+  <li>The chart is calculated and stored in your browser; subscribing to the digest or buying an unlock stores the birth data that feature needs; the assistant receives only the signs and houses on screen.</li>
   <li>It does not generate readings with a language model. The assistant answers questions about the site and the chart on screen; it does not write horoscopes.</li>
 </ul>
 
 <h2>How it is paid for</h2>
-<p>The chart, calendar, sky events, playbook, numbers and journal are free. Four deeper views are paid one time each per chart: detailed analysis, money and work, electional search, and the risk calendar. No subscription. Payment runs through Paystack or a bank transfer confirmed by hand.</p>
+<p>The chart, calendar, sky events, playbook, numbers and journal are free. Three deeper views are paid one time each per chart: detailed analysis, money and work, and electional search. No subscription. Payment runs through Paystack or a bank transfer confirmed by hand.</p>
 
 <p class="small muted">This page was last reviewed on ${UPDATED_LABEL}. If something on it stops being true, that is a bug: <a href="/contact">tell us</a>.</p>
 
@@ -1178,8 +1197,6 @@ function buildEditorial() {
 <p class="eyebrow">Policy</p>
 <h1>Editorial policy</h1>
 <p class="lede">The site makes a promise that is easy to check: numbers are computed, sentences are written, and the two are never confused.</p>
-<p class="small muted">${CACHING_LINE}</p>
-
 <h2>What is computed</h2>
 <p>Planetary positions, aspects, house cusps, dignities, lunation and eclipse dates, station dates, ingress dates, day scores and numerology values are calculated from code, not stored as copy and not typed by hand. If the sky changes, these change.</p>
 
@@ -1221,19 +1238,19 @@ function buildPrivacy() {
 ${keyFacts('The short version', [
     'A natal chart is calculated on your device and kept in this browser.',
     'No account is needed to cast a chart.',
-    'Only the digest and unlocks keep your chart on a server; mail waits for your confirmation.',
+    'The chart is calculated and stored in your browser; subscribing to the digest or buying an unlock stores the birth data that feature needs; the assistant receives only the signs and houses on screen.',
     'No advertising, no third-party analytics and no tracking pixel in the email.',
   ])}
 
 <h2>What stays in your browser</h2>
-<p>The profile (name, date, time, coordinates, place, timezone, house system), the journal and last view live in local storage on this device, unencrypted, until you clear site data. Casting, changing or reading a chart sends no chart data; the assistant alone receives the signs and houses on screen.</p>
+<p>The profile (name, date, time, coordinates, place, timezone, house system), the journal and last view live in local storage on this device, unencrypted, until you clear site data. Casting, changing or reading a chart sends no chart data; the assistant receives only the signs and houses on screen.</p>
 
 <h2>Sharing a chart</h2>
 <p><em>Save image</em> draws the wheel to a PNG in your browser and downloads it. Nothing is uploaded, the image carries no name, date or place, and no birth data goes into a web address.</p>
 <p>Earlier versions could create share links, with the profile encoded after the <code>#</code>. Those links still open but are no longer created. Treat an old link as the chart itself: the text after the <code>#</code> decodes to name, date, time and place.</p>
 
 <h2>What the digest stores</h2>
-<p>Subscribing stores the address, confirmation and unsubscribe tokens, the minimal profile needed to calculate the day, the confirmation time and the last send date. That is the whole record, kept to send one email a day and honour an unsubscribe. Resend delivers it; there is no tracking pixel or click tracking. Unsubscribing sets a flag and keeps the record so the address is not re-added.</p>
+<p>Subscribing stores the address, confirmation and unsubscribe tokens, the minimal profile needed to calculate the day, the confirmation time and the last send date. That is the whole record, kept to send one email a day and honour an unsubscribe. Resend delivers it; there is no tracking pixel or click tracking. Unsubscribing sets a suppression record and stops all mail; a deletion option removes the record entirely.</p>
 
 <h2>One-time unlocks</h2>
 <p>Buying a feature stores the account identifier, the feature, the chart key and the payment reference, so the unlock survives a device change. The key is the chart's date, time and coordinates; buying sends those. Card details are handled by Paystack and never reach this server.</p>
@@ -1241,8 +1258,14 @@ ${keyFacts('The short version', [
 <h2>Server logs</h2>
 <p>To stop abuse the server keeps per-address request counters and, for scanner-like traffic, a block for a few hours. These hold an IP address and a reason, visible to the owner, who can release them.</p>
 
+<h2>Place search</h2>
+<p>Place search uses the Open-Meteo geocoding API. The typed query and your IP address are sent to Open-Meteo to resolve coordinates and a timezone.</p>
+
+<h2>The assistant</h2>
+<p>The assistant is served through Freebuff (freebuff.com), using the DeepSeek V4.1 Flash model. It receives only the signs and houses on screen.</p>
+
 <h2>Your choices</h2>
-<p>Every free feature works without an address. Any digest unsubscribes in one click, and clearing site data clears the chart. Signed in, the account menu has <em>Download my data</em>, which returns the stored record and unlocks as JSON, and <em>Delete my data</em>, which removes the subscriber record and every unlock at once. Unconfirmed addresses are deleted after 30 days. For anything else, use the <a href="/contact">contact page</a>.</p>
+<p>Every free feature works without an address. Any digest unsubscribes in one click, and digest-only subscribers get a tokenised <em>Delete my data</em> link in every email. Signed in, the account menu has <em>Download my data</em> and <em>Delete my data</em>. Unconfirmed addresses are deleted after 30 days. For anything else, use the <a href="/contact">contact page</a>.</p>
 
 <p class="small muted">${REVIEWED_NOTE} The sharing section changed on 30 November 2026, when links stopped being created.</p>
 `,
@@ -1266,13 +1289,25 @@ function buildTerms() {
 <p>You are responsible for the birth data you enter: an approximate time gives an approximate chart, and the interface marks what it cannot know. Do not store another person's details without their knowledge.</p>
 
 <h2>One-time unlocks</h2>
-<p>Four views are paid one time each per chart: detailed analysis, money and work, electional search, and the risk calendar. An unlock belongs to the account and the chart it was bought for, so a new chart needs its own. No subscription. Payments run through Paystack or a bank transfer confirmed by hand.</p>
+<p>Three views are paid one time each per chart: detailed analysis, money and work, and electional search. An unlock belongs to the account and the chart it was bought for, so a new chart needs its own. No subscription. Payments run through Paystack or a bank transfer confirmed by hand.</p>
 
 <h2>Availability and changes</h2>
 <p>The site is provided as it is. Features may change and calculations may be corrected; a significant correction is noted on the <a href="/methodology">methodology page</a>. The source is public, so a reader can check for themselves.</p>
 
 <h2>Acceptable use</h2>
 <p>Do not break, overload or scrape the service, or use it to mail people who did not ask. Hostile requests are rate limited and may be blocked.</p>
+
+<h2>Age</h2>
+<p>You must be at least 18 years old to use Cosmoryth. [OWNER TO CONFIRM]</p>
+
+<h2>Refunds</h2>
+<p>One-time unlocks are refundable within 14 days on request. [OWNER TO CONFIRM]</p>
+
+<h2>Limitation of liability</h2>
+<p>Cosmoryth is provided as is, without warranty. [OWNER TO CONFIRM]</p>
+
+<h2>Governing law</h2>
+<p>These terms are governed by the laws of [OWNER TO CONFIRM], with jurisdiction in [OWNER TO CONFIRM].</p>
 
 <h2>Contact</h2>
 <p>Questions about these terms go through the <a href="/contact">contact page</a>.</p>
@@ -1290,16 +1325,9 @@ function buildContact() {
     body: `
 <p class="eyebrow">Contact</p>
 <h1>Contact</h1>
-<p class="lede">Cosmoryth is maintained by one person. The fastest route for anything technical is the public repository.</p>
+<p class="lede">Cosmoryth is maintained by one person. Email ${CONTACT_EMAIL} for payments, digest or data requests. GitHub issues are for calculation bugs only, with a synthetic example and never real birth data.</p>
 
-<h2>Report a bug or a wrong calculation</h2>
-<p>Open an issue at <a href="https://github.com/Abdulroqeeb19/astraea/issues" rel="noopener">github.com/Abdulroqeeb19/astraea/issues</a>. Include the birth date, time, place and house system, the value you expected and where it came from, which is enough to reproduce the chart.</p>
-
-<h2>Everything else</h2>
-<p>Questions about the digest, a payment or a waiting transfer can also go through the repository. Include the address used or the transfer reference so the record can be found. Never send card details: they are never stored here.</p>
-
-<h2>What is not offered</h2>
-<p>No consultations, no readings by email, no phone support. The app's assistant answers questions about the site and the chart on your screen while you are in the app.</p>
+<p><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> | <a href="${REPO_URL}/issues" rel="noopener">${REPO_URL.replace("https://","")}/issues</a></p>
 
 <p class="small muted">${REVIEWED_NOTE}</p>
 `,
@@ -1347,59 +1375,6 @@ ${keyFacts('How this page is made', [
   };
 }
 
-const FAQ_RISK = [
-  { q: 'Does the risk calendar predict a win?', a: 'No. It ranks days and hours by traditional electional rules applied to a computed event chart. It does not know the result of a draw, a match or an investment, and it says so on the page.' },
-  { q: 'Does timing change the odds of a lottery or a bet?', a: 'No. A draw and a match carry the odds they carry. The calendar ranks the moment you act; it does not change the game. Chance games have a negative expected return over time whatever the hour.' },
-  { q: 'How is each day scored?', a: 'The day is sampled hour by hour from 08:00 to 23:00 local time at the chosen place. Each sample is judged from its own event chart, and the day carries the score of its best hour. A clean block is a run of consecutive hours scoring 50 or above with the Moon not void of course.' },
-  { q: 'Why does the month use hourly samples instead of 20-minute steps?', a: 'A month at 20-minute steps is thousands of event charts and takes seconds on a phone. The hour is enough to rank a day and find its block, and Best dates refines a single day at 20-minute steps when the exact minute matters.' },
-];
-
-function buildRiskCalendar() {
-  const d = 'A month of days and hours ranked for investment, lottery, casino and sports bets, computed from the event chart at your place.';
-  return {
-    path: '/risk-calendar',
-    title: 'Risk Calendar for Investment and Betting | Cosmoryth',
-    description: d,
-    jsonLd: [faqSchema(FAQ_RISK)],
-    trail: [{ label: 'Cosmoryth', path: '/astrology' }, { label: 'Risk calendar' }],
-    body: `
-<p class="eyebrow">Risk calendar</p>
-<h1>Days and hours for money at risk</h1>
-<p class="lede">A month for investment, lottery and lotto, casino play and sports bets. Each day is scored from the chart of its own hours at your place, ranking the days and the block of hours worth using.</p>
-
-${keyFacts('How the month is built', [
-    'Four matters are scored separately: an investment, a lottery or lotto ticket, a casino session, and a sports bet.',
-    'Each day is sampled hour by hour from 08:00 to 23:00 local time at the chosen place, and every sample is judged from its own event chart.',
-    'The number in a cell is the score of the day\'s best hour. The time under it is the cleanest block of consecutive hours scoring 50 or above.',
-    'The rules are the ones Best dates uses: the Moon and its applying aspects, the Ascendant and its ruler, the house of the matter, the planetary hour, and transits to your own chart.',
-  ])}
-
-<h2>What a day cell tells you</h2>
-<p>Every day carries a score from 0 to 100 and one colour scale: Strong is 70 and above, Workable 50 to 69, Weak under 50. Cell, legend and badge use the same scale, so a 62 reads Workable everywhere.</p>
-<p>The time under the score is the cleanest block of qualifying hours, or the best single hour when none run together. A block needs consecutive hours at 50 or above with the Moon not void of course. The selected day names the case, the Moon's sign and phase, the ruler of its best hour and any warnings. Three cards above the grid name the best day, the best block and the weakest day.</p>
-
-<h2>How the four matters are judged</h2>
-<ul>
-  <li><b>Investment.</b> The second house of money, with Jupiter and Venus as significators and a waxing Moon for a beginning.</li>
-  <li><b>Lottery and lotto.</b> The fifth house of speculation and play, with Jupiter for the gain and the Moon for the fluctuation of fortune, and no void-of-course Moon.</li>
-  <li><b>Casino play.</b> The fifth house again, with Jupiter and Venus, a settled Moon and a strong ruler of that house.</li>
-  <li><b>Sports bet.</b> The fifth house, with Mars for the contest and an unafflicted Jupiter for the return.</li>
-</ul>
-<p>The engine scores a moment. It does not pick a number, a team or a stock, and it is not given any information about them.</p>
-
-<h2>What it does not claim</h2>
-<p>It is a timing aid, not a forecast of a return. Draws and matches carry the odds they carry, and chance games have a negative expected return over time; no hour changes that. An investment decision also needs the numbers, the terms and your own judgement. Nothing here is financial advice, and the <a href="/terms">terms of use</a> say the same.</p>
-
-<h2>What it costs</h2>
-<p>One-time unlock per chart, separate from Best dates. The calendar, sky events and playbook in the app stay free.</p>
-
-<div class="cta"><a class="btn" href="/">Open Cosmoryth</a><a class="btn ghost" href="/methodology">Read the method</a></div>
-
-${faqBlock(FAQ_RISK, 'Risk calendar questions')}
-`,
-  };
-}
-
 const STATIC = {
   '/corrections': buildCorrections,
   '/astrology': buildHub,
@@ -1410,7 +1385,6 @@ const STATIC = {
   '/ephemeris/retrogrades': buildRetrogrades,
   '/forecast': buildForecast,
   '/numerology': buildNumerology,
-  '/risk-calendar': buildRiskCalendar,
   '/daily-digest': buildDigest,
   '/about': buildAbout,
   '/methodology': buildMethodology,

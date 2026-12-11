@@ -49,10 +49,10 @@ export function renderWheel(natal) {
 
   let s = '';
   s += `<svg viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="Natal chart wheel"><title>Natal chart wheel</title>
-    <circle cx="${C}" cy="${C}" r="${R.zodiacOuter}" fill="#0b0913" stroke="rgba(124,58,237,0.28)" stroke-width="0.8" />
+    <circle cx="${C}" cy="${C}" r="${R.zodiacOuter}" fill="#0b0913" stroke="rgba(31,111,107,0.28)" stroke-width="0.8" />
     <circle cx="${C}" cy="${C}" r="${R.zodiacInner}" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.8" />
     <circle cx="${C}" cy="${C}" r="${R.houseRing}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.8" />
-    <circle cx="${C}" cy="${C}" r="${R.aspect}" fill="none" stroke="rgba(124,58,237,0.20)" stroke-width="0.7" />
+    <circle cx="${C}" cy="${C}" r="${R.aspect}" fill="none" stroke="rgba(31,111,107,0.20)" stroke-width="0.7" />
   `;
 
   /* zodiac band */
@@ -90,7 +90,7 @@ export function renderWheel(natal) {
     const a = angleOf(natal, ax.lon);
     const [x1, y1] = polar(C, C, 52, a);
     const [x2, y2] = polar(C, C, R.houseRing, a);
-    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(124,58,237,${ax.strong ? 0.55 : 0.28})" stroke-width="${ax.strong ? 1.1 : 0.7}" stroke-dasharray="${ax.strong ? '' : '4 4'}" />`;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(31,111,107,${ax.strong ? 0.55 : 0.28})" stroke-width="${ax.strong ? 1.1 : 0.7}" stroke-dasharray="${ax.strong ? '' : '4 4'}" />`;
     const [lx, ly] = polar(C, C, R.houseRing + 14, a);
     s += `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" letter-spacing="1.4" fill="rgba(232,213,168,0.85)" font-family="Inter, sans-serif">${ax.label}</text>`;
   }
@@ -112,7 +112,7 @@ export function renderWheel(natal) {
   }
 
   /* aspect lines */
-  const aspectColors = { easy: '#58c993', hard: '#e06f6f', fusion: '#7c3aed', adjust: '#22d3ee' };
+  const aspectColors = { easy: '#58c993', hard: '#e06f6f', fusion: '#1F6F6B', adjust: '#22d3ee' };
   const pointLon = (body) => natal.points[body]?.lon;
 
   for (const asp of natal.aspects) {
@@ -122,7 +122,7 @@ export function renderWheel(natal) {
     const a1 = angleOf(natal, la), a2 = angleOf(natal, lb);
     const [x1, y1] = polar(C, C, R.aspect, a1);
     const [x2, y2] = polar(C, C, R.aspect, a2);
-    const col = aspectColors[asp.tone] || '#7c3aed';
+    const col = aspectColors[asp.tone] || '#1F6F6B';
     const op = 0.16 + asp.exactness * 0.4;
     s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-opacity="${op.toFixed(2)}" stroke-width="${asp.tone === 'hard' ? 0.9 : 0.8}" />`;
   }
@@ -163,8 +163,8 @@ export function renderWheel(natal) {
 
   /* centre */
   const rising = SIGNS[natal.asc / 30 | 0];
-  s += `<circle cx="${C}" cy="${C}" r="36" fill="rgba(9,7,15,0.82)" stroke="rgba(124,58,237,0.3)" stroke-width="0.8" />`;
-  s += `<text x="${C}" y="${C + 1}" text-anchor="middle" font-size="21" fill="#a78bfa" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${glyph(rising.glyph)}</text>`;
+  s += `<circle cx="${C}" cy="${C}" r="36" fill="rgba(9,7,15,0.82)" stroke="rgba(31,111,107,0.3)" stroke-width="0.8" />`;
+  s += `<text x="${C}" y="${C + 1}" text-anchor="middle" font-size="21" fill="#5FB3AC" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${glyph(rising.glyph)}</text>`;
   s += `<text x="${C}" y="${C + 19}" text-anchor="middle" font-size="6.2" letter-spacing="1.8" fill="rgba(232,213,168,0.55)" font-family="Inter, sans-serif">RISING</text>`;
 
   s += `</svg>`;

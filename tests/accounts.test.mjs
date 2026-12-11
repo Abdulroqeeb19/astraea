@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import {
   handleAuth, getUser, hashPassword, verifyPassword, sameOrigin, sameOriginRequest,
-  issueSignInCode, verifySignInCode,
+  issueSignInCode, verifySignInCode, dropSignInCode, accountTakesEmail, moveAccountEmail, mailEmailChangeCode,
 } from '../worker/accounts.js';
 import { handleApi } from '../worker/api.js';
 import { rateLimitLeft } from '../worker/security.js';
@@ -986,5 +986,27 @@ test('normalizeEmail trims, lowercases and validates addresses', () => {
 
   for (const bad of ['', '   ', null, 'noatsign', 'missing@domain', 'user@', 'a b@example.com']) {
     assert.throws(() => normalizeEmail(bad), /Invalid email address/, `rejected: ${String(bad)}`);
+  }
+});
+
+test('auth helpers reject invalid emails before touching the database', async () => {
+  const throwingDb = () => ({ prepare() { throw new Error('DB was touched'); }, db: null });
+  const env = { DB: throwingDb(), AUTH_SECRET: 'test-secret-that-is-longer-than-thirty-two-bytes', APP_URL: 'https://astraea.test' };
+  const user = { sub: 'usr_1', email: 'ok@example.com' };
+
+  const cases = [
+    ['issueSignInCode', () => issueSignInCode(env, 'bad')],
+    ['verifySignInCode', () => verifySignInCode(env, 'bad', '123456')],
+    ['dropSignInCode', () => dropSignInCode(env, 'bad')],
+    ['accountTakesEmail', () => accountTakesEmail(env, user, 'bad')],
+    ['moveAccountEmail', () => moveAccountEmail(env, user, 'bad', '123456')],
+    ['mailEmailChangeCode', () => mailEmailChangeCode(env, 'bad')],
+  ];
+
+  for (const [name, fn] of cases) {
+    let thrown = null;
+    try { await fn(); } catch (err) { thrown = err; }
+    assert.ok(thrown, `${name} should throw`);
+    assert.match(thrown.message, /Invalid email address/, `${name} should report invalid email`);
   }
 });

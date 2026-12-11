@@ -34,7 +34,6 @@ import { openModal, closeModal } from './lib/modal.js';
 import { settingsView, wireSettings } from './ui/settings.js';
 import { header, themeNow, setTheme, themeChoice, syncThemeButtons } from './ui/header.js';
 import { FEATURES, formatPrice } from './lib/pricing.js';
-import { mountAssistant } from './lib/assistant.js';
 
 /* ------------------------------------------------------------------ */
 /* state                                                               */
@@ -853,6 +852,7 @@ if (bootShared) {
   state.profile = bootShared;
   state.shared = true;
   state.view = 'chart';
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
 }
 const bootPage = pageFromHash();
 if (!bootShared && bootPage >= 0) state.dbPage = bootPage;
@@ -886,7 +886,4 @@ settleReturn().then((paid) => {
 /* Outside the app shell: a recast or a tab change must not close the chat. The
    panel is only mounted when the deployment can actually answer, so a visitor
    never opens a guide that has nothing behind it. */
-fetch('/api/health', { headers: { accept: 'application/json' } })
-  .then((res) => (res.ok ? res.json() : null))
-  .then((state) => { if (state && state.assistant === 'ready') mountAssistant(assistantContext); })
-  .catch(() => {});
+/* Assistant removed: it could not be scoped to the chart view only. */

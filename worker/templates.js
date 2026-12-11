@@ -9,8 +9,8 @@ const PALETTE = {
 
 const INK = '#e8eaf2';
 const MUTED = '#9aa0b8';
-const GOLD = '#7c3aed';
-const GOLD2 = '#a78bfa';
+const GOLD = '#1F6F6B';
+const GOLD2 = '#5FB3AC';
 const BG = '#0a0e1f';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

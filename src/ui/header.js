@@ -65,7 +65,7 @@ export function header() {
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <circle cx="12" cy="12" r="4.2" />
             <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-24 12 12)" />
-            <circle cx="19.6" cy="7.6" r="1.1" fill="#a78bfa" stroke="none" />
+            <circle cx="19.6" cy="7.6" r="1.1" fill="#5FB3AC" stroke="none" />
           </svg>
         </span>
         <span class="brand-text">
