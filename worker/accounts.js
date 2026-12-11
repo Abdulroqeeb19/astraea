@@ -756,6 +756,9 @@ function caller(request) {
    the resend. The page and the route share it, so both give the same answer. */
 const CODE_KEY = { signup: 'auth|signup', reset: 'auth|reset' };
 
+/* Static files under /auth that this router must leave to the asset binding. */
+const AUTH_ASSETS = new Set(['/auth/accounts.css', '/auth/lamp.js']);
+
 /**
  * Seconds the resend button stays shut. One minute after any send, and once the
  * address has used its three codes in ten minutes, the rest of that window. The
@@ -918,6 +921,16 @@ export async function handleAuth(request, env, url) {
   if (path !== '/auth' && !path.startsWith('/auth/')) return null;
 
   if (path === '/auth' || path === '/auth/') return redirect('/auth/signin');
+
+  /* The stylesheet and the lamp script are static files that sit under /auth
+     because they belong to these pages. This router owns every /auth path, so
+     it must hand those two on to the asset binding. Answering them with the
+     HTML 404 below is what left the page unstyled and the lamp script unrun. */
+  if (AUTH_ASSETS.has(path)) {
+    return env?.ASSETS
+      ? env.ASSETS.fetch(request)
+      : new Response('Not found', { status: 404 });
+  }
 
   if (path === '/auth/code-timer.js') {
     return new Response(COOLDOWN_JS, {

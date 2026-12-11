@@ -406,6 +406,33 @@ test('the limits are counted before the account lookup answers', async () => {
   assert.equal(unregistered.status, 429, 'both addresses are answered alike');
 });
 
+test('the lamp stylesheet and script are served by the asset binding', async () => {
+  const fetched = [];
+  const e = {
+    ...env(),
+    ASSETS: {
+      async fetch(req) {
+        const path = new URL(req.url).pathname;
+        fetched.push(path);
+        const css = path.endsWith('.css');
+        return new Response(css ? 'body{}' : 'void 0', {
+          headers: { 'content-type': css ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8' },
+        });
+      },
+    },
+  };
+
+  const css = await handleAuth(get('/auth/accounts.css'), e, new URL('https://astraea.test/auth/accounts.css'));
+  assert.equal(css.status, 200);
+  assert.match(String(css.headers.get('content-type')), /text\/css/);
+
+  const js = await handleAuth(get('/auth/lamp.js'), e, new URL('https://astraea.test/auth/lamp.js'));
+  assert.equal(js.status, 200);
+  assert.match(String(js.headers.get('content-type')), /text\/javascript/);
+
+  assert.deepEqual(fetched, ['/auth/accounts.css', '/auth/lamp.js']);
+});
+
 test('the password page sends a signed-out visitor to sign in', async () => {
   const e = env();
   const res = await handleAuth(get('/auth/password'), e, new URL('https://astraea.test/auth/password'));
