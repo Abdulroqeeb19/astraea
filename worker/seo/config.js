@@ -211,9 +211,11 @@ export const SIGN_KEYS = [
 ];
 
 export const NAV = [
-  { label: 'Age of the sky', links: [['/astrology', 'Astrology'], ['/natal-chart', 'Natal chart'], ['/horoscope', 'Horoscopes'], ['/ephemeris', 'Ephemeris']] },
-  { label: 'The sky now', links: [['/forecast', 'Forecast'], ['/ephemeris/retrogrades', 'Retrogrades'], ['/numerology', 'Numerology']] },
-  { label: 'The app', links: [['/', 'Open Cosmoryth'], ['/daily-digest', 'Daily email']] },
+  { label: 'Natal chart', links: [['/natal-chart', 'Natal chart']] },
+  { label: 'Horoscope', links: [['/horoscope', 'Horoscope']] },
+  { label: 'Sky', links: [['/forecast', 'Forecast'], ['/ephemeris', 'Ephemeris'], ['/ephemeris/retrogrades', 'Retrogrades']] },
+  { label: 'Numerology', links: [['/numerology', 'Numerology']] },
+  { label: 'Daily email', links: [['/daily-digest', 'Daily email']] },
 ];
 
 export const signPath = (key) => `/horoscope/${key}`;

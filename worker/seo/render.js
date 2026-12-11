@@ -54,6 +54,11 @@ header.site{border-bottom:1px solid var(--line);background:var(--bg);position:st
 .brand span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
 nav.site{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 nav.site a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:14px;border:0;border-radius:8px;color:var(--ink2)}
+nav.site details.nav-group{display:inline-block;position:relative}
+nav.site details.nav-group summary{list-style:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;font-size:14px;color:var(--ink2)}
+nav.site details.nav-group[open] .nav-sub{display:block}
+nav.site .nav-sub{display:none;position:absolute;top:100%;left:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 0;min-width:160px;z-index:10}
+nav.site .nav-sub a{display:block}
 nav.site a:hover{background:var(--hover);color:var(--ink)}
 nav.site a[aria-current=page]{background:rgba(31,111,107,.12);color:var(--gold2)}
 .theme-toggle{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;display:grid;place-items:center;padding:0;margin-left:6px}
@@ -278,9 +283,20 @@ function header(current) {
   <div class="wrap bar">
     <a class="brand" href="/"><b>COSMORYTH</b><span>Natal chart, current sky</span></a>
     <nav class="site" aria-label="Primary">
-      ${NAV.flatMap((g) => g.links).map(([href, label]) => {
-        const active = href === current || (href !== '/' && current.startsWith(`${href}/`));
-        return `<a href="${href}"${active ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+      ${NAV.map((g) => {
+        if (g.links.length === 1) {
+          const [href, label] = g.links[0];
+          const active = href === current || (href !== '/' && current.startsWith(`${href}/`));
+          return `<a href="${href}"${active ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+        }
+        const active = g.links.some(([href]) => href === current || (href !== '/' && current.startsWith(`${href}/`)));
+        return `<details class="nav-group"${active ? ' open' : ''}>
+          <summary>${esc(g.label)}</summary>
+          <div class="nav-sub">${g.links.map(([href, label]) => {
+            const subActive = href === current;
+            return `<a href="${href}"${subActive ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+          }).join('')}</div>
+        </details>`;
       }).join('')}
     </nav>
     <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode">
