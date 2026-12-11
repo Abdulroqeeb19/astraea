@@ -271,7 +271,7 @@ async function hashCode(env, email, code) {
 /** Store a fresh code for an address and return it (the mailer sends it). */
 export async function issueSignInCode(env, email) {
   await ensure(env.DB);
-  const address = cleanEmail(email) || String(email ?? '').trim().toLowerCase();
+  const address = cleanEmail(email);
   const code = String(Number.parseInt(randomHex(4).slice(0, 8), 16) % 1000000).padStart(6, '0');
   const now = Date.now();
   await env.DB.prepare(
@@ -285,7 +285,7 @@ export async function issueSignInCode(env, email) {
 }
 
 export async function dropSignInCode(env, email) {
-  const address = cleanEmail(email) || String(email ?? '').trim().toLowerCase();
+  const address = cleanEmail(email);
   await env.DB.prepare('DELETE FROM auth_codes WHERE email = ?').bind(address).run();
 }
 
@@ -295,7 +295,7 @@ export async function dropSignInCode(env, email) {
  */
 export async function verifySignInCode(env, email, code) {
   await ensure(env.DB);
-  const address = cleanEmail(email) || String(email ?? '').trim().toLowerCase();
+  const address = cleanEmail(email);
   const row = await env.DB.prepare(
     'SELECT code_hash, expires_at, attempts FROM auth_codes WHERE email = ?',
   ).bind(address).first();
