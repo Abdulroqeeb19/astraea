@@ -523,7 +523,7 @@ ${keyFacts(`Today for ${sign.name}`, [
   ])}
 
 <h2>${sign.name}, in general</h2>
-${answer(`The Moon is in ${moonSign.name} today, which is the ${ordinal(moonHouse)} house counted from ${sign.name}: ${HOUSE_THEME[moonHouse - 1]}. With the Sun in ${sunSign.name} in your ${ordinal(sunHouse)}, the day's attention sits there while the Moon adds a passing mood. ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length > 1 ? 'are' : 'is'} retrograde, which many astrologers read as a time for revision.` : 'No planet is retrograde, so nothing in the sky is emphasising revision.'}`)}
+${answer(`The Moon is in ${moonSign.name} today, your ${ordinal(moonHouse)} house counted from ${sign.name}: ${HOUSE_THEME[moonHouse - 1]}. With the Sun in ${sunSign.name} in your ${ordinal(sunHouse)}, attention sits there, and the Moon adds a passing mood. ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length > 1 ? 'are' : 'is'} retrograde, which many astrologers read as a time for revision.` : 'No planet is retrograde, so nothing in the sky is emphasising revision.'}`)}
 
 <p>${copy.stance}</p>
 <p>${copy.watch}</p>
@@ -613,7 +613,7 @@ ${keyFacts('How to read this table', [
   ])}
 
 <h2>Where are the planets today?</h2>
-${answer(`On ${dayLabel(sky.at)} the Sun is at ${degreeLabel(sky.pos.Sun.lon)} ${sunName(sky)} and the Moon at ${degreeLabel(sky.pos.Moon.lon)} ${moonName(sky)}. ${sky.retro.length ? `${sky.retro.join(', ')} ${sky.retro.length === 1 ? 'is' : 'are'} retrograde.` : 'All ten planets are direct.'}`)}
+${answer(`On ${dayLabel(sky.at)} the Sun is at ${degreeLabel(sky.pos.Sun.lon)} ${sunName(sky)} and the Moon at ${degreeLabel(sky.pos.Moon.lon)} ${moonName(sky)}, measured as apparent geocentric longitudes at 12:00 UTC. ${sky.retro.length ? `${sky.retro.join(', ')} ${sky.retro.length === 1 ? 'is' : 'are'} retrograde.` : 'All ten planets are direct.'} The speed column shows the daily change in longitude; the month table follows the five fastest bodies so you can watch them move.`)}
 
 <div class="card scroll">
 <table>
@@ -721,8 +721,8 @@ ${keyFacts('Today', [
 
 <h2>Which planets are retrograde today?</h2>
 ${answer(nowRetro.length
-      ? `On ${dayLabel(sky.at)} the retrograde planets are ${nowRetro.join(', ')}. They are marked Rx on every ephemeris table on the site. ${nowRetro.includes('Mercury') ? 'Mercury retrograde is the one most people notice, because it covers messages, contracts and travel.' : 'Mercury is direct.'}`
-      : `On ${dayLabel(sky.at)} every planet is direct. The Sun and Moon are never retrograde, and on this date none of the other eight is either.`)}
+      ? `On ${dayLabel(sky.at)} the retrograde planets are ${listOf(nowRetro)}, each marked Rx on the tables here. All eight planets beyond the Sun and Moon turn retrograde at some point in their orbit. The table shows daily motion; the stations below show each turn.`
+      : `On ${dayLabel(sky.at)} every planet is direct. The Sun and Moon never turn retrograde, and none of the other eight is retrograde on this date, so nothing in the sky is emphasising review. The table shows daily motion; the stations below show each turn.`)}
 
 <div class="card scroll">
 <table>
@@ -817,7 +817,7 @@ ${keyFacts('Now', [
   ])}
 
 <h2>What is the sky doing today?</h2>
-${answer(`The Moon is ${sky.phaseName.toLowerCase()} in ${signOf(sky.pos.Moon.lon).name}, and ${aspects.length ? `${aspects.length} major aspects are within three degrees, the tightest being ${bodyName(aspects[0].a)} ${aspects[0].asp.name} ${bodyName(aspects[0].b)}` : 'no major aspect is within three degrees'}. ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length > 1 ? 'are' : 'is'} retrograde.` : 'All planets are direct.'}`)}
+${answer(`The Moon is ${sky.phaseName.toLowerCase()} in ${signOf(sky.pos.Moon.lon).name}, ${Math.round(sky.illumination * 100)}% illuminated, with the Sun in ${signOf(sky.pos.Sun.lon).name}. ${aspects.length ? `${aspects.length} major aspects are within three degrees, the tightest being ${bodyName(aspects[0].a)} ${aspects[0].asp.name} ${bodyName(aspects[0].b)}.` : 'No major aspect is within three degrees.'} ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length > 1 ? 'are' : 'is'} retrograde.` : 'All planets are direct.'} The tables below list every aspect and the Moon's path through the week.`)}
 
 <h2>Major aspects in force</h2>
 ${aspects.length ? `
