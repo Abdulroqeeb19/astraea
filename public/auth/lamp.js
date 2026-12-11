@@ -59,24 +59,21 @@
   syncKeepLit();
 
   document.addEventListener('click', function (e) {
-    var themeToggle = closest(e, '[data-theme-toggle]');
-    if (themeToggle) { e.preventDefault(); toggle(); }
-    var turnOff = closest(e, '[data-turn-off-lamp]');
-    if (turnOff) {
+    if (closest(e, '[data-theme-toggle]')) { e.preventDefault(); toggle(); return; }
+    if (closest(e, '[data-turn-off-lamp]')) {
       e.preventDefault();
       setTheme('dark');
       removeStorage(LAMP_KEY);
       syncKeepLit();
+      return;
     }
     var eye = closest(e, '[data-eye]');
-    if (eye) {
-      var wrap = eye.closest('.input-wrap');
-      var input = wrap ? wrap.querySelector('input') : null;
-      if (input) {
-        if (input.type === 'password') { input.type = 'text'; eye.setAttribute('aria-label', 'Hide password'); }
-        else { input.type = 'password'; eye.setAttribute('aria-label', 'Show password'); }
-      }
-    }
+    if (!eye) return;
+    var wrap = eye.closest('.input-wrap');
+    var input = wrap ? wrap.querySelector('input') : null;
+    if (!input) return;
+    if (input.type === 'password') { input.type = 'text'; eye.setAttribute('aria-label', 'Hide password'); }
+    else { input.type = 'password'; eye.setAttribute('aria-label', 'Show password'); }
   });
 
   var cord = document.querySelector('.cord-handle');

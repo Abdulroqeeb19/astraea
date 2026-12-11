@@ -525,17 +525,29 @@ const hidden = (name, value) => `<input type="hidden" name="${esc(name)}" value=
 
 const cleanName = (raw) => String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 80);
 
+function authTabs(active, returnTo) {
+  const query = `?returnTo=${encodeURIComponent(returnTo)}`;
+  const tab = (name, label) => `<a class="auth-tab${name === active ? ' active' : ''}" role="tab" aria-selected="${name === active}" href="/auth/${name}${query}">${label}</a>`;
+  return `
+<nav class="auth-tabs" role="tablist" aria-label="Account">
+  ${tab('signin', 'Login')}
+  ${tab('signup', 'Signup')}
+</nav>`;
+}
+
+const LAMP_CONTROLS = `
+<div class="keep-lit">
+  <input type="checkbox" id="keep-lit" data-keep-lit />
+  <label for="keep-lit">Keep lamp lit for 30 days</label>
+</div>
+<p class="done-here"><a href="#" data-turn-off-lamp>Done here? Turn off lamp</a></p>`;
+
 function signInPage({ returnTo, notice, error, status = 200 }) {
   const rt = hidden('returnTo', returnTo);
-  const tabs = `
-<nav class="auth-tabs" role="tablist" aria-label="Account">
-  <a class="auth-tab active" role="tab" aria-selected="true" href="/auth/signin?returnTo=${encodeURIComponent(returnTo)}">Login</a>
-  <a class="auth-tab" role="tab" aria-selected="false" href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Signup</a>
-</nav>`;
+  const tabs = authTabs('signin', returnTo);
   return page({
     title: 'Sign in',
     heading: 'Sign in',
-    subtitleOn: 'Lamp lit. Sign in to continue.',
     notice,
     error,
     status,
@@ -585,21 +597,13 @@ ${tabs}
   </form>
 </div>
 <p class="fine">New here? <a href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Create an account</a></p>
-<div class="keep-lit">
-  <input type="checkbox" id="keep-lit" data-keep-lit />
-  <label for="keep-lit">Keep lamp lit for 30 days</label>
-</div>
-<p class="done-here"><a href="#" data-turn-off-lamp>Done here? Turn off lamp</a></p>`,
+${LAMP_CONTROLS}`,
   });
 }
 
 function signUpPage({ returnTo, email = '', name = '', error, status = 200 }) {
   const rt = hidden('returnTo', returnTo);
-  const tabs = `
-<nav class="auth-tabs" role="tablist" aria-label="Account">
-  <a class="auth-tab" role="tab" aria-selected="false" href="/auth/signin?returnTo=${encodeURIComponent(returnTo)}">Login</a>
-  <a class="auth-tab active" role="tab" aria-selected="true" href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Signup</a>
-</nav>`;
+  const tabs = authTabs('signup', returnTo);
   return page({
     title: 'Create an account',
     heading: 'Create an account',
@@ -630,11 +634,7 @@ ${tabs}
     <span class="spinner" hidden></span>
   </button>
 </form>
-<div class="keep-lit">
-  <input type="checkbox" id="keep-lit" data-keep-lit />
-  <label for="keep-lit">Keep lamp lit for 30 days</label>
-</div>
-<p class="done-here"><a href="#" data-turn-off-lamp>Done here? Turn off lamp</a></p>`,
+${LAMP_CONTROLS}`,
   });
 }
 
