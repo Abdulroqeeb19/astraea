@@ -29,7 +29,7 @@ const UPDATED = CONTENT_STAMP.reviewed;
 
 /* One statement of how fresh a page is, used on the editorial, ephemeris and
    horoscope pages so they cannot describe caching differently. */
-const CACHING_LINE = 'Caching: the public pages compute one sky snapshot at 12:00 UTC and cache it for that UTC day; the app recomputes the sky in your browser when you open or reload it.';
+const CACHING_LINE = 'Caching: the public pages compute one sky snapshot at 12:00 UTC and cache it for that day; the app recomputes the sky in your browser on open or reload.';
 
 const ASPECTS = [
   { name: 'conjunction', angle: 0, glyph: '\u260c', tone: 'fuses' },
@@ -457,17 +457,12 @@ export function buildSignAt(key, index, site, at = new Date()) {
   const weekHouses = wk.map((d) => solarHouse(d.pos.Moon.lon, index));
 
   /* The monthly section is read relative to today: what has happened is in the
-     past tense, what has not is listed as upcoming, and in the last week of the
-     month next month's lunations and stations are included. */
+     past tense and what has not is listed as upcoming. It covers this month
+     only, so the page length stays inside its word cap at every date. */
   const monthStart = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1));
   const monthEnd = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1));
-  const lastDay = new Date(monthEnd.getTime() - 86400000).getUTCDate();
-  const nearEnd = at.getUTCDate() > lastDay - 8;
-  const horizonEnd = nearEnd
-    ? new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 2, 1))
-    : monthEnd;
-  const comingLunations = lunationsBetween(monthStart, horizonEnd);
-  const monthStations = stations(at, 95).filter((s) => s.at >= monthStart && s.at < horizonEnd);
+  const comingLunations = lunationsBetween(monthStart, monthEnd);
+  const monthStations = stations(at, 95).filter((s) => s.at >= monthStart && s.at < monthEnd);
   const lunationLines = comingLunations.map((l) => {
     const when = `${l.at.getUTCDate()} ${l.at.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })} at ${clockUtc(l.at)}`;
     const house = ordinal(solarHouse(l.sign * 30 + 1, index));
@@ -480,23 +475,23 @@ export function buildSignAt(key, index, site, at = new Date()) {
   const faq = [
     {
       q: `What does today's horoscope say for ${sign.name}?`,
-      a: `The Moon is in ${moonSign.name} at ${degreeLabel(sky.pos.Moon.lon)} and ${sky.phaseName.toLowerCase()}, which falls in the ${ordinal(moonHouse)} house counted from ${sign.name}: ${HOUSE_THEME[moonHouse - 1]}. The Sun is in ${sunSign.name} in your ${ordinal(sunHouse)} house. ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length === 1 ? 'is' : 'are'} retrograde.` : 'No planet is retrograde.'}`,
+      a: `The Moon is in ${moonSign.name} at ${degreeLabel(sky.pos.Moon.lon)} and ${sky.phaseName.toLowerCase()}, in your ${ordinal(moonHouse)} house: ${HOUSE_THEME[moonHouse - 1]}. The Sun is in ${sunSign.name} in your ${ordinal(sunHouse)} house. ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length === 1 ? 'is' : 'are'} retrograde.` : 'No planet is retrograde.'}`,
     },
     {
       q: `Which house is the Moon in for ${sign.name} this week?`,
-      a: `The Moon moves through ${weekMoonPath}, so it crosses your ${ordinalList([...new Set(weekHouses)])} houses across the week. Each shift changes which department of life the day's attention lands on.`,
+      a: `The Moon crosses ${weekMoonPath}, your ${ordinalList([...new Set(weekHouses)])} houses.`,
     },
     {
       q: `What is ${sign.name}'s ruling planet?`,
-      a: `${SIGN_RULER[key]} rules ${sign.name}. In your own chart the ruler's sign and house matter more than its condition in the sky, which is why the app names your chart ruler next to the Ascendant.`,
+      a: `${sign.name} is ruled by ${SIGN_RULER[key]}.`,
     },
     {
       q: `Is this ${sign.name} horoscope for my Sun sign or my rising sign?`,
-      a: `These houses are counted from ${sign.name} itself, which matches a Sun sign reading. If you know your rising sign, the same sky will land in different houses for you; cast the chart in the app to see it against your own Ascendant.`,
+      a: `These houses count from ${sign.name}, which matches a Sun sign reading. With your rising sign the same sky lands in different houses; cast the chart to see it against your Ascendant.`,
     },
     {
       q: `How is the ${sign.name} horoscope calculated?`,
-      a: `From the geocentric positions of the ten planets at 12:00 UTC, computed once for the UTC day and cached for it. The Moon's sign and degree, its phase, retrogrades and the whole-sign houses all come from that snapshot. The interpretation for ${sign.name} is written copy that does not change day to day.`,
+      a: `From the geocentric positions of the planets at 12:00 UTC, computed once and cached. The Moon's sign and degree, phase, retrogrades and whole-sign houses come from that snapshot. The ${sign.name} reading is written copy that does not change daily.`,
     },
   ];
 
@@ -517,7 +512,7 @@ export function buildSignAt(key, index, site, at = new Date()) {
 ${keyFacts(`Today for ${sign.name}`, [
     `Moon in ${moonSign.name} at ${degreeLabel(sky.pos.Moon.lon)}, ${Math.round(sky.illumination * 100)}% illuminated and ${sky.phaseName.toLowerCase()}.`,
     moonTiming(sky) ? `${moonTiming(sky).charAt(0).toUpperCase() + moonTiming(sky).slice(1)}.` : '',
-    `That is your ${ordinal(moonHouse)} house: ${HOUSE_THEME[moonHouse - 1]}.`,
+    `That is your ${ordinal(moonHouse)} house.`,
     `Sun in ${sunSign.name} in your ${ordinal(sunHouse)} house; Mercury in your ${ordinal(mercuryHouse)}.`,
     `${retroSentence(sky)}.`,
   ])}
@@ -545,10 +540,9 @@ ${answer(`The Moon is in ${moonSign.name} today, your ${ordinal(moonHouse)} hous
 <p class="small muted">Venus is in your ${ordinal(venusHouse)} house and Mars in your ${ordinal(marsHouse)}. Jupiter to Pluto change house once a year or less, so read them on the chart page.</p>
 
 <h2>${sign.name} this week</h2>
-<p>The Moon crosses ${weekMoonPath}, your ${ordinalList([...new Set(weekHouses)])} houses, so the week has ${new Set(weekHouses).size} moods rather than one. The thread to hold while it shifts: ${copy.focus}.</p>
+<p>The Moon crosses ${weekMoonPath}, your ${ordinalList([...new Set(weekHouses)])} houses: ${new Set(weekHouses).size} moods, not one. The thread to hold: ${copy.focus}.</p>
 <div class="card scroll">
 <table>
-  <caption>The next seven days, computed at 12:00 UTC each day.</caption>
   <thead><tr><th>Day</th><th>Moon</th><th>Phase</th><th class="num">House for ${sign.name}</th></tr></thead>
   <tbody>${wk.map((d, i) => `<tr>
     <td>${esc(d.short)}</td>
@@ -560,18 +554,18 @@ ${answer(`The Moon is in ${moonSign.name} today, your ${ordinal(moonHouse)} hous
 </div>
 
 <h2>${sign.name} this month</h2>
-<p>${nearEnd ? 'The month is ending, so next month\'s lunations and stations are included where they fall. ' : ''}${lunationLines.length ? `${lunationLines.join('; ')}.` : 'No lunation falls inside this window.'}</p>
+<p>${lunationLines.length ? `${lunationLines.join('; ')}.` : 'No lunation falls inside this month.'}</p>
 ${stationLines.length ? `<p>Upcoming stations: ${stationLines.join('; ')}.</p>` : ''}
 ${month.days.some((d) => d.retro.includes('Mercury'))
     ? `<p>Mercury is retrograde for part of this month; it is now in your ${ordinal(mercuryHouse)} house for ${sign.name}: ${HOUSE_THEME[mercuryHouse - 1]}. Read it as revision, not as a ban on speaking.</p>`
     : `<p>Mercury stays direct all month.</p>`}
-<p class="small muted">A monthly reading for your own chart, with the transits to your natal positions, is on the Calendar tab in the app.</p>
+<p class="small muted">A reading for your own chart, with transits to your natal positions, is on the Calendar tab.</p>
 
 ${faqBlock(faq, `${sign.name} questions`)}
 
 <h2>Other signs</h2>
 <div class="grid g4">
-${SIGN_KEYS.map((k, i) => (k === key ? '' : `<a class="tile" href="${signPath(k)}"><b><span class="glyph">${SIGNS[i].glyph}</span> ${SIGNS[i].name}</b><span>${esc(SIGNS[i].keyword)}</span></a>`)).join('')}
+${SIGN_KEYS.map((k, i) => (k === key ? '' : `<a class="tile" href="${signPath(k)}"><b><span class="glyph">${SIGNS[i].glyph}</span> ${SIGNS[i].name}</b></a>`)).join('')}
 </div>
 `,
   };
@@ -603,21 +597,21 @@ function buildEphemeris(site) {
     body: `
 <p class="eyebrow">Reference</p>
 <h1>Planetary positions today</h1>
-<p class="lede">The geocentric longitude of every planet, refreshed daily. The same values drive the horoscope pages and the app.</p>
-<p class="small muted">Computed for ${instantStamp(sky.at)}. ${moonDayPath(sky)}. ${CACHING_LINE}</p>
+<p class="lede">Every planet's geocentric longitude, refreshed daily. The same values drive the horoscopes and the app.</p>
+<p class="small muted">Computed for ${instantStamp(sky.at)}. ${CACHING_LINE}</p>
 
 ${keyFacts('How to read this table', [
-    'Longitude runs along the ecliptic in the tropical zodiac, so 0 degrees Aries is the March equinox point.',
-    'The degree shown is inside the sign, not the absolute longitude: 17 degrees of Sagittarius is 257 degrees absolute.',
-    'Speed is the change in longitude per day; a negative speed with an Rx mark means retrograde. The Sun and Moon never are.',
+    'Longitude runs along the ecliptic in the tropical zodiac; 0 degrees Aries is the March equinox.',
+    'The degree is inside the sign: 17 degrees of Sagittarius is 257 degrees absolute.',
+    'A negative daily speed with Rx means retrograde; the Sun and Moon never are.',
   ])}
 
 <h2>Where are the planets today?</h2>
-${answer(`On ${dayLabel(sky.at)} the Sun is at ${degreeLabel(sky.pos.Sun.lon)} ${sunName(sky)} and the Moon at ${degreeLabel(sky.pos.Moon.lon)} ${moonName(sky)}, measured as apparent geocentric longitudes at 12:00 UTC. ${sky.retro.length ? `${sky.retro.join(', ')} ${sky.retro.length === 1 ? 'is' : 'are'} retrograde.` : 'All ten planets are direct.'} The speed column shows the daily change in longitude; the month table follows the five fastest bodies so you can watch them move.`)}
+${answer(`On ${dayLabel(sky.at)} the Sun is at ${degreeLabel(sky.pos.Sun.lon)} ${sunName(sky)} and the Moon at ${degreeLabel(sky.pos.Moon.lon)} ${moonName(sky)}, apparent geocentric longitudes at 12:00 UTC. ${sky.retro.length ? `${sky.retro.join(', ')} ${sky.retro.length === 1 ? 'is' : 'are'} retrograde.` : 'All ten planets are direct.'} The speed column shows daily change; the month table follows the five fastest bodies.`)}
 
 <div class="card scroll">
 <table>
-  <caption>Apparent geocentric positions, ${sky.day} 12:00 UTC. Tropical zodiac.</caption>
+  <caption>Apparent geocentric positions. Tropical zodiac.</caption>
   <thead><tr><th>Body</th><th class="num">Longitude</th><th class="num">Absolute</th><th class="num">Daily motion</th></tr></thead>
   <tbody>${BODY_LIST.map((b) => {
     const p = sky.pos[b];
@@ -632,10 +626,10 @@ ${answer(`On ${dayLabel(sky.at)} the Sun is at ${degreeLabel(sky.pos.Sun.lon)} $
 </div>
 
 <h2>This month, day by day</h2>
-<p>The five fastest bodies for every day of ${month.days[0].at.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}. Slow planets move less than a degree a month, so a daily table of them would repeat.</p>
+<p>The five fastest bodies each day of ${month.days[0].at.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}.</p>
 <div class="card scroll">
 <table>
-  <caption>Positions at 12:00 UTC each day. Signs are abbreviated; Rx marks retrograde motion.</caption>
+  <caption>Positions at 12:00 UTC. Rx marks retrograde.</caption>
   <thead><tr><th class="num">Day</th><th>Sun</th><th>Moon</th><th>Mercury</th><th>Venus</th><th>Mars</th></tr></thead>
   <tbody>${month.days.map((d2) => `<tr>
     <td class="num">${d2.day}</td>
@@ -648,7 +642,7 @@ ${answer(`On ${dayLabel(sky.at)} the Sun is at ${degreeLabel(sky.pos.Sun.lon)} $
 </div>
 
 <h2>Where the numbers come from</h2>
-<p>Positions are computed with astronomy-engine, which evaluates the VSOP87 planetary series and NOVAS-derived corrections, as apparent geocentric longitudes. The output is compared with the Swiss Ephemeris at 200 instants from 1900 to 2100, with the measured disagreement published on the <a href="/methodology">methodology page</a>. Nothing is copied from another almanac.</p>
+<p>Positions come from astronomy-engine (VSOP87 and NOVAS) as apparent geocentric longitudes. A test compares them with the Swiss Ephemeris from 1900 to 2100; the measured difference is on the <a href="/methodology">methodology page</a>. Nothing is copied.</p>
 <p>The same data is JSON at <a href="/api/sky/today">/api/sky/today</a>: documented, rate limited and personal-data free.</p>
 
 ${faqBlock(FAQ_EPHEMERIS, 'Ephemeris questions')}
@@ -660,10 +654,10 @@ const sunName = (sky) => signOf(sky.pos.Sun.lon).name;
 const moonName = (sky) => signOf(sky.pos.Moon.lon).name;
 
 const FAQ_EPHEMERIS = [
-  { q: 'What is an ephemeris?', a: 'A table of computed planetary positions over time: the longitude of each body for a date and time, which is the raw material for a chart. Cosmoryth computes these values instead of shipping a printed table.' },
-  { q: 'Are the positions geocentric or heliocentric?', a: 'Geocentric: where each planet appears from Earth, which is what a chart is drawn from. Heliocentric positions put the Earth in the middle and are not used here.' },
-  { q: 'Why is my planet in a different sign on another site?', a: 'Usually a different zodiac. Tropical longitudes start at the March equinox; sidereal longitudes subtract the ayanamsa, about 24 degrees now, so a planet late in a tropical sign can appear one sign earlier.' },
-  { q: 'What does Rx mean?', a: 'Retrograde: the planet appears to move backwards because of relative orbital speeds. It is a viewing effect, not a reversal, and the app reads it as a change of emphasis rather than a bad omen.' },
+  { q: 'What is an ephemeris?', a: 'A table of computed planetary positions over time.' },
+  { q: 'Are the positions geocentric or heliocentric?', a: 'Geocentric: where each planet appears from Earth, which is what a chart uses.' },
+  { q: 'Why is my planet in a different sign on another site?', a: 'Usually a different zodiac: tropical starts at the March equinox, sidereal subtracts the ayanamsa, about 24 degrees.' },
+  { q: 'What does Rx mean?', a: 'Retrograde: the planet appears to move backwards from Earth, a viewing effect, not a reversal.' },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -1160,16 +1154,16 @@ ${answer('Each body is evaluated with astronomy-engine, an open-source implement
   </tbody>
 </table>
 </div>
-<p>The tolerances are wider than the measured error on purpose, so a library update does not fail the build while a change in the mathematics does. A failing test is a bug, not a rounding difference. A generated copy lives in <code>src/data/accuracy.js</code> and fails if it drifts from a fresh measurement.</p>
+<p>The tolerances are wider than the measured error on purpose: a library update must not fail the build, but a change in the mathematics must. A generated copy in <code>src/data/accuracy.js</code> fails if it drifts from a fresh measurement.</p>
 <p><b>Chiron.</b> It is propagated from JPL SBDB osculating elements with a two-body orbit. Against the Swiss Ephemeris it differs by up to ${(ACCURACY.chironNearEpoch.maxArcsec / 3600).toFixed(2)} degrees within ten years of the 2026 epoch, and up to ${(ACCURACY.bodies.find((b) => b.body === 'Chiron').maxArcsec / 3600).toFixed(1)} degrees across 1900 to 2100, because the real orbit is perturbed by Saturn and Uranus. It is shown as a computed point with its own tolerance in the test.</p>
 <p><b>Moon.</b> It is the fastest body, with a tolerance of ${ACCURACY.bodies.find((b) => b.body === 'Moon').toleranceArcsec} arcseconds; the measured maximum is ${ACCURACY.bodies.find((b) => b.body === 'Moon').maxArcsec.toFixed(1)} arcseconds.</p>
 <p><b>Method and files.</b> The generator is <a href="${site.sameAs[0]}/blob/main/scripts/make-dense-fixture.mjs">scripts/make-dense-fixture.mjs</a>, the report is <a href="${site.sameAs[0]}/blob/main/scripts/accuracy-report.mjs">scripts/accuracy-report.mjs</a>, and the test is <a href="${site.sameAs[0]}/blob/main/tests/ephemeris-dense.test.mjs">tests/ephemeris-dense.test.mjs</a>. The repository is <a href="${site.sameAs[0]}">${site.sameAs[0].replace('https://github.com/', 'github.com/')}</a>.</p>
 
 <h2>Time scales</h2>
-<p>Instants are UTC dates converted inside the library to the scales it needs: Terrestrial Time for the planetary series, with delta T from the library's own model rather than typed in, then reduced to apparent geocentric longitude of date. The chart panel prints the delta T used. Before 1900 and after 2100 both models degrade, which is why the fixture stops there. Birth offsets before 1970 come from the IANA timezone database, and the chart shows the offset it used.</p>
+<p>Instants are UTC dates converted inside the library to the scales it needs: Terrestrial Time for the planetary series, with delta T from the library's own model, then apparent geocentric longitude of date. The chart panel prints the delta T used. Both models degrade before 1900 and after 2100, so the fixture stops there. Birth offsets before 1970 come from the IANA database.</p>
 
 <h2>Place and timezone data</h2>
-<p>Place search uses the Open-Meteo geocoding API for coordinates and an IANA timezone name; the app stores no gazetteer. Offsets, including daylight-saving history, come from the browser's Intl implementation of the IANA database, so the reader's runtime version is what resolves them. The chart panel prints the zone and offset it used, so a historical disagreement can be traced rather than guessed at.</p>
+<p>Place search uses the Open-Meteo geocoding API for coordinates and an IANA timezone name; the app stores no gazetteer. Offsets, including daylight-saving history, come from the browser's Intl implementation of the IANA database. The chart panel prints the zone and offset it used, so a disagreement can be traced.</p>
 
 <h2>What is written rather than computed</h2>
 <p>Positions, houses, aspects, scores, lunations, stations and ingress dates are computed. The sentences that interpret them are written by hand, per sign and per placement, never generated by a language model at request time. See the <a href="/editorial-policy">editorial policy</a>.</p>
