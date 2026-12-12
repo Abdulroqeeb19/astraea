@@ -47,10 +47,10 @@ const listOf = (items) => (items.length <= 1
 
 const clockUtc = (d) => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
 
-/** The Moon's sign at both ends of the UTC day, and any ingress in between. */
+/** The Moon's sign through the UTC day, with any ingress in between. */
 function moonDayPath(sky) {
   const start = SIGNS[sky.moonSignStart].name;
-  if (!sky.dayIngresses.length) return `The Moon is in ${start} at both ends of the UTC day`
+  if (!sky.dayIngresses.length) return `The Moon is in ${start} for the whole UTC day`;
   const moves = sky.dayIngresses
     .map((i) => `enters ${SIGNS[i.sign].name} at ${clockUtc(i.at)}`)
     .join(' and ');
@@ -564,7 +564,7 @@ ${answer(`The Moon is in ${moonSign.name} today, your ${ordinal(moonHouse)} hous
 
 <h2>${sign.name} this month</h2>
 <p>${lunationLines.length ? `${lunationLines.join('; ')}.` : 'No lunation falls inside this month.'}</p>
-${nextLunationLines.length ? `<p>Next month, ${nextLunationLines[0]}${nextLunationLines.slice(1).map((s) => `; ${s}`).join('')}.</p>` : ''}
+${nextLunationLines.length ? `<p>Next month: ${nextLunationLines[0]}${nextLunationLines.slice(1).map((s) => `; ${s}`).join('')}.</p>` : ''}
 ${stationLines.length ? `<p>Upcoming stations: ${stationLines.join('; ')}.</p>` : ''}
 ${month.days.some((d) => d.retro.includes('Mercury'))
     ? `<p>Mercury is retrograde for part of this month; it is now in your ${ordinal(mercuryHouse)} house for ${sign.name}: ${HOUSE_THEME[mercuryHouse - 1]}. Read it as revision, not as a ban on speaking.</p>`
