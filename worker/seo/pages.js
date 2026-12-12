@@ -44,6 +44,7 @@ const listOf = (items) => (items.length <= 1
   ? items.join('')
   : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
+
 const clockUtc = (d) => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
 
 /** The Moon's sign at both ends of the UTC day, and any ingress in between. */
@@ -457,41 +458,49 @@ export function buildSignAt(key, index, site, at = new Date()) {
   const weekHouses = wk.map((d) => solarHouse(d.pos.Moon.lon, index));
 
   /* The monthly section is read relative to today: what has happened is in the
-     past tense and what has not is listed as upcoming. It covers this month
-     only, so the page length stays inside its word cap at every date. */
+     past tense and what has not is listed as upcoming. In the last week of the
+     month it looks ahead to next month's lunations, so the section stays
+     forward-looking. Stations stay inside this month. */
   const monthStart = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1));
   const monthEnd = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1));
-  const comingLunations = lunationsBetween(monthStart, monthEnd);
+  const lastDay = new Date(monthEnd.getTime() - 86400000).getUTCDate();
+  const nearEnd = at.getUTCDate() > lastDay - 8;
+  const lunationEnd = nearEnd
+    ? new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 2, 1))
+    : monthEnd;
+  const comingLunations = lunationsBetween(monthStart, lunationEnd);
   const monthStations = stations(at, 95).filter((s) => s.at >= monthStart && s.at < monthEnd);
-  const lunationLines = comingLunations.map((l) => {
+  const lunationLine = (l) => {
     const when = `${l.at.getUTCDate()} ${l.at.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })} at ${clockUtc(l.at)}`;
     const house = ordinal(solarHouse(l.sign * 30 + 1, index));
     return l.at < at
       ? `${l.kind} in ${SIGNS[l.sign].name} occurred on ${when}, in your ${house} house`
       : `${l.kind} in ${SIGNS[l.sign].name} falls on ${when}, in your ${house} house`;
-  });
+  };
+  const lunationLines = comingLunations.filter((l) => l.at < monthEnd).map(lunationLine);
+  const nextLunationLines = comingLunations.filter((l) => l.at >= monthEnd).map(lunationLine);
   const stationLines = monthStations.slice(0, 6).map((s) => `${s.body} stations ${s.direction} on ${s.at.getUTCDate()} ${s.at.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })} at ${clockUtc(s.at)} in ${SIGNS[s.sign].name}`);
 
   const faq = [
     {
       q: `What does today's horoscope say for ${sign.name}?`,
-      a: `The Moon is in ${moonSign.name} at ${degreeLabel(sky.pos.Moon.lon)} and ${sky.phaseName.toLowerCase()}, in your ${ordinal(moonHouse)} house: ${HOUSE_THEME[moonHouse - 1]}. The Sun is in ${sunSign.name} in your ${ordinal(sunHouse)} house. ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length === 1 ? 'is' : 'are'} retrograde.` : 'No planet is retrograde.'}`,
+      a: `The Moon is in ${moonSign.name} at ${degreeLabel(sky.pos.Moon.lon)} and ${sky.phaseName.toLowerCase()}, your ${ordinal(moonHouse)} house. The Sun is in ${sunSign.name}, your ${ordinal(sunHouse)} house. ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length === 1 ? 'is' : 'are'} retrograde.` : 'No planet is retrograde.'}`,
     },
     {
-      q: `Which house is the Moon in for ${sign.name} this week?`,
+      q: `Which house is the Moon in this week?`,
       a: `The Moon crosses ${weekMoonPath}, your ${ordinalList([...new Set(weekHouses)])} houses.`,
     },
     {
       q: `What is ${sign.name}'s ruling planet?`,
-      a: `${sign.name} is ruled by ${SIGN_RULER[key]}.`,
+      a: `Ruled by ${SIGN_RULER[key]}.`,
     },
     {
-      q: `Is this ${sign.name} horoscope for my Sun sign or my rising sign?`,
-      a: `These houses count from ${sign.name}, which matches a Sun sign reading. With your rising sign the same sky lands in different houses; cast the chart to see it against your Ascendant.`,
+      q: `Sun sign or rising sign for ${sign.name}?`,
+      a: `Houses count from ${sign.name}, like a Sun sign reading. Your rising sign shifts them; cast your chart against your Ascendant.`,
     },
     {
       q: `How is the ${sign.name} horoscope calculated?`,
-      a: `From the geocentric positions of the planets at 12:00 UTC, computed once and cached. The Moon's sign and degree, phase, retrogrades and whole-sign houses come from that snapshot. The ${sign.name} reading is written copy that does not change daily.`,
+      a: `From geocentric positions at 12:00 UTC, cached daily. The Moon's sign, degree, phase, retrogrades and houses come from that snapshot. The ${sign.name} reading is written copy.`,
     },
   ];
 
@@ -555,6 +564,7 @@ ${answer(`The Moon is in ${moonSign.name} today, your ${ordinal(moonHouse)} hous
 
 <h2>${sign.name} this month</h2>
 <p>${lunationLines.length ? `${lunationLines.join('; ')}.` : 'No lunation falls inside this month.'}</p>
+${nextLunationLines.length ? `<p>Next month, ${nextLunationLines[0]}${nextLunationLines.slice(1).map((s) => `; ${s}`).join('')}.</p>` : ''}
 ${stationLines.length ? `<p>Upcoming stations: ${stationLines.join('; ')}.</p>` : ''}
 ${month.days.some((d) => d.retro.includes('Mercury'))
     ? `<p>Mercury is retrograde for part of this month; it is now in your ${ordinal(mercuryHouse)} house for ${sign.name}: ${HOUSE_THEME[mercuryHouse - 1]}. Read it as revision, not as a ban on speaking.</p>`
@@ -598,7 +608,7 @@ function buildEphemeris(site) {
 <p class="eyebrow">Reference</p>
 <h1>Planetary positions today</h1>
 <p class="lede">Every planet's geocentric longitude, refreshed daily. The same values drive the horoscopes and the app.</p>
-<p class="small muted">Computed for ${instantStamp(sky.at)}. ${CACHING_LINE}</p>
+<p class="small muted">Computed for ${instantStamp(sky.at)}. ${moonDayPath(sky)}. ${CACHING_LINE}</p>
 
 ${keyFacts('How to read this table', [
     'Longitude runs along the ecliptic in the tropical zodiac; 0 degrees Aries is the March equinox.',
@@ -655,8 +665,8 @@ const moonName = (sky) => signOf(sky.pos.Moon.lon).name;
 
 const FAQ_EPHEMERIS = [
   { q: 'What is an ephemeris?', a: 'A table of computed planetary positions over time.' },
-  { q: 'Are the positions geocentric or heliocentric?', a: 'Geocentric: where each planet appears from Earth, which is what a chart uses.' },
-  { q: 'Why is my planet in a different sign on another site?', a: 'Usually a different zodiac: tropical starts at the March equinox, sidereal subtracts the ayanamsa, about 24 degrees.' },
+  { q: 'Are the positions geocentric or heliocentric?', a: 'Geocentric: where each planet appears from Earth; a chart uses that view.' },
+  { q: 'Why is my planet in a different sign on another site?', a: 'Usually a different zodiac: tropical starts at the March equinox, sidereal subtracts about 24 degrees.' },
   { q: 'What does Rx mean?', a: 'Retrograde: the planet appears to move backwards from Earth, a viewing effect, not a reversal.' },
 ];
 
