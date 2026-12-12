@@ -50,7 +50,7 @@ const clockUtc = (d) => `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.
 /** The Moon's sign through the UTC day, with any ingress in between. */
 function moonDayPath(sky) {
   const start = SIGNS[sky.moonSignStart].name;
-  if (!sky.dayIngresses.length) return `The Moon is in ${start} for the whole UTC day`;
+  if (!sky.dayIngresses.length) return `The Moon is in ${start} from 00:00 to 23:59 UTC`;
   const moves = sky.dayIngresses
     .map((i) => `enters ${SIGNS[i.sign].name} at ${clockUtc(i.at)}`)
     .join(' and ');

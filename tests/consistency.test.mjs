@@ -116,6 +116,15 @@ test('a UTC day with a Moon ingress names both signs', () => {
   }
 });
 
+test('an ingress after 23:59 UTC does not change the sign printed for 23:59', () => {
+  /* On this date the Moon enters Cancer at 23:59:58, inside the minute the
+     page prints. The day still ends in Gemini at 23:59. */
+  const site = siteAt('https://astraea.test');
+  const page = buildSignAt('aries', 0, site, new Date('1984-10-15T12:00:00Z'));
+  const line = (page.body.match(/The Moon is in [^<]*?\./) || [])[0];
+  assert.equal(line, 'The Moon is in Gemini from 00:00 to 23:59 UTC.');
+});
+
 test('retrograde frequency and duration are measured, not remembered', () => {
   assert.ok(!/three or four times a year/i.test(all), 'a remembered Mercury cadence is back in the copy');
   assert.ok(!/about three weeks/i.test(all), 'a remembered Mercury duration is back in the copy');

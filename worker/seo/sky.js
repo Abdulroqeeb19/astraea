@@ -57,10 +57,11 @@ export function snapshot(now = new Date()) {
   const phase = moonPhase(at);
 
   /* The Moon covers about 13 degrees a day, so a UTC day can hold two signs.
-     Report both ends of the day and every ingress between them, rather than
-     asserting the noon sign for the whole day. */
+     The pages print 00:00 and 23:59 UTC, so the day is read between exactly
+     those instants: every ingress in that span is listed, and an ingress after
+     23:59 never changes the sign the page prints for 23:59. */
   const dayStart = new Date(`${day}T00:00:00Z`);
-  const dayEnd = new Date(`${day}T23:59:59.999Z`);
+  const dayEnd = new Date(`${day}T23:59:00Z`);
   const moonSignStart = signIndex(positionsAt(dayStart, ['Moon']).Moon.lon);
   const moonSignEnd = signIndex(positionsAt(dayEnd, ['Moon']).Moon.lon);
   const dayIngresses = [];
