@@ -475,14 +475,11 @@ function page({ title, heading, lede = '', notice = '', error = '', body = '', s
     </button>
   </header>
   <div class="lamp-stage">
-    <div class="lamp-title">
-      <h1>Cosmoryth</h1>
-      <p class="lamp-subtitle" data-off="Pull the cord to light the portal" data-on="${esc(subtitleOn)}">${esc(subtitleOn)}</p>
-    </div>
     <div class="lamp-left">
       ${lampSvg}
       <div class="lamp-beam" aria-hidden="true"></div>
       <button class="cord-handle" type="button" aria-pressed="true" aria-label="Turn lamp on/off">Pull</button>
+      <p class="lamp-subtitle" data-off="Pull the cord to light the lamp." data-on="${esc(subtitleOn)}">${esc(subtitleOn)}</p>
     </div>
     <div class="lamp-right">
       <main class="card" id="main-content" tabindex="-1">
@@ -681,10 +678,15 @@ function resetPage({ email = '', returnTo = '/', notice = '', error = '', status
     error,
     status,
     body: `
-<form method="post" action="/auth/reset">
+<form method="post" action="/auth/reset" class="auth-form">
   ${hidden('returnTo', returnTo)}
-  <label for="email">Email</label>
-  <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}" />
+  <div class="field">
+    <label for="email">Email</label>
+    <div class="input-wrap">
+      <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span>
+      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}" />
+    </div>
+  </div>
   <button type="submit" class="btn-primary">Email me a code</button>
 </form>
 <p class="alt">Remembered it? <a href="/auth/signin?returnTo=${encodeURIComponent(returnTo)}">Sign in</a></p>`,

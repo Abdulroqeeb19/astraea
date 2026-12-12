@@ -225,6 +225,7 @@ header.topbar {
   position: sticky;
   top: 0;
   z-index: 40;
+  min-height: 64px;
   background: var(--bg);
   border-bottom: 1px solid var(--line-soft);
 }
@@ -241,16 +242,16 @@ header.topbar {
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
 
 .brand-mark {
-  width: 38px; height: 38px; flex: 0 0 auto;
+  width: 40px; height: 40px; flex: 0 0 auto;
   display: grid; place-items: center;
   border: 1px solid var(--gold-dim);
   border-radius: 50%;
   background: rgba(var(--fg-rgb), 0.02);
 }
-.brand-mark svg { width: 22px; height: 22px; }
+.brand-mark svg { width: 24px; height: 24px; }
 
 .brand-text { display: flex; flex-direction: column; line-height: 1; }
-.brand-name { font-family: var(--serif); font-size: 22px; letter-spacing: 0.26em; font-weight: 500; }
+.brand-name { font-family: var(--serif); font-size: 22px; letter-spacing: 0.26em; font-weight: 500; text-transform: uppercase; }
 .brand-sub { font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--muted-2); margin-top: 5px; }
 
 nav.tabs { display: flex; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
@@ -271,7 +272,7 @@ nav.tabs { display: flex; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: var(--s3); }
 
 /* Theme switch: the visible icon is the mode the button will switch to. */
-.theme-toggle { flex: 0 0 auto; padding-bottom: 0; }
+.theme-toggle { flex: 0 0 auto; width: 40px; height: 40px; padding-bottom: 0; }
 .theme-toggle .icon { width: 17px; height: 17px; }
 .theme-toggle .tt-sun { display: none; }
 :root[data-theme="light"] .theme-toggle .tt-sun { display: block; }

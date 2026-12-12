@@ -47,10 +47,12 @@ a:hover,a:focus-visible{color:var(--ink);border-bottom-color:var(--gold)}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
 .skip{position:absolute;left:-9999px}
 .skip:focus{left:12px;top:12px;background:var(--ink);color:var(--bg);padding:12px 16px;z-index:9}
-header.site{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
-.bar{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap;padding:10px 0}
-.brand{display:flex;align-items:baseline;gap:8px;border:0;color:var(--ink)}
-.brand b{font-family:var(--serif);font-size:24px;letter-spacing:.16em;font-weight:600;color:var(--gold2)}
+header.site{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5;min-height:64px}
+.bar{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap;padding:12px 0}
+.brand{display:flex;align-items:center;gap:12px;border:0;color:var(--ink)}
+.brand-mark{width:40px;height:40px;flex:0 0 auto;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--panel)}
+.brand-mark svg{width:24px;height:24px}
+.brand b{font-family:var(--serif);font-size:22px;letter-spacing:.26em;font-weight:500;color:var(--ink);text-transform:uppercase}
 .brand span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
 nav.site{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 nav.site a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:14px;border:0;border-radius:8px;color:var(--ink2)}
@@ -281,7 +283,7 @@ function scriptLd(graph) {
 function header(current) {
   return `<header class="site">
   <div class="wrap bar">
-    <a class="brand" href="/"><b>COSMORYTH</b><span>Natal chart, current sky</span></a>
+    <a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-24 12 12)" /><circle cx="19.6" cy="7.6" r="1.1" fill="currentColor" stroke="none" /></svg></span><b>COSMORYTH</b><span>Natal chart, current sky</span></a>
     <nav class="site" aria-label="Primary">
       ${NAV.map((g) => {
         if (g.links.length === 1) {

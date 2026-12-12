@@ -62,10 +62,10 @@ export function header() {
     <div class="topbar-inner">
       <a class="brand" href="#" data-view="today">
         <span class="brand-mark">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
             <circle cx="12" cy="12" r="4.2" />
             <ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-24 12 12)" />
-            <circle cx="19.6" cy="7.6" r="1.1" fill="#5FB3AC" stroke="none" />
+            <circle cx="19.6" cy="7.6" r="1.1" fill="currentColor" stroke="none" />
           </svg>
         </span>
         <span class="brand-text">
