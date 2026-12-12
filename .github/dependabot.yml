@@ -1,0 +1,40 @@
+# Automatic dependency and action updates.
+#
+# npm: weekly, in one pull request per ecosystem so a security fix is not held
+# up by a routine minor bump. GitHub Actions: weekly, because the workflows
+# carry the backup and deploy keys and a stale action is a supply-chain risk.
+# Every pull request runs the full CI suite; a red run is a release blocker.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ['*']
+      dev:
+        applies-to: version-updates
+        dependency-type: development
+        update-types: ['minor', 'patch']
+    labels:
+      - dependencies
+      - security
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - ci

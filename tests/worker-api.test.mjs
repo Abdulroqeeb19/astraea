@@ -64,10 +64,25 @@ function fakeD1() {
       return [];
     }
     if (/^INSERT INTO paystack_orders/.test(sql)) {
-      const [reference, user_sub, feature, chart_key, amount, currency, status, created_at] = args;
-      if (!orders.some((o) => o.reference === reference)) {
-        orders.push({ reference, user_sub, feature, chart_key, amount, currency, status, created_at });
+      const [reference, user_sub, feature, chart_key, amount, currency, status, event_hash, created_at] = args;
+      const existing = orders.find((o) => o.reference === reference);
+      if (!existing) {
+        orders.push({ reference, user_sub, feature, chart_key, amount, currency, status, event_hash, created_at });
+      } else {
+        existing.status = status;
+        existing.event_hash = event_hash || existing.event_hash;
+        existing.amount = amount;
+        existing.currency = currency;
       }
+      return [];
+    }
+    if (/^INSERT OR IGNORE INTO webhook_events/.test(sql)) {
+      return [];
+    }
+    if (/^SELECT 1 AS hit FROM webhook_events/.test(sql)) {
+      return [];
+    }
+    if (/^INSERT INTO payment_ledger/.test(sql)) {
       return [];
     }
     if (/^INSERT INTO chart_unlocks/.test(sql)) {
@@ -87,6 +102,21 @@ function fakeD1() {
     if (/^UPDATE paystack_orders SET status = 'refunded'/.test(sql)) {
       const row = orders.find((o) => o.reference === args[0]);
       if (row) row.status = 'refunded';
+      return [];
+    }
+    if (/^UPDATE paystack_orders SET status = 'failed'/.test(sql)) {
+      const row = orders.find((o) => o.reference === args[0]);
+      if (row) row.status = 'failed';
+      return [];
+    }
+    if (/^UPDATE paystack_orders SET status = 'disputed'/.test(sql)) {
+      const row = orders.find((o) => o.reference === args[0]);
+      if (row) row.status = 'disputed';
+      return [];
+    }
+    if (/^UPDATE paystack_orders SET status = 'abandoned'/.test(sql)) {
+      const row = orders.find((o) => o.reference === args[0]);
+      if (row) row.status = 'abandoned';
       return [];
     }
     if (/LEFT JOIN chart_unlocks u ON u\.reference = o\.reference/.test(sql)) {

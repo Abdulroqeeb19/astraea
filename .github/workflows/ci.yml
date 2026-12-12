@@ -23,6 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       # Unit, ephemeris, events, angles, numerology, copy and consistency tests.
       - run: npm test
       # Regenerates the accuracy table and the reviewed dates from this run, then

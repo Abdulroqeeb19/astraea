@@ -32,6 +32,10 @@ import {
   ABUSE, bearerFailure, bearerLocked, blockIp, clientIp, isIpBlocked, listBlocked, rateLimit,
   rateLimitStrict, strikeIp, unblockIp, validIp,
 } from './security.js';
+import {
+  abuseReport, alert as threatAlert, allowRange, banRange, clearCaches, denyRange, envAllow, evidence, importList,
+  importNets, listBlocks, release, setCountries, stats as threatStats, validCidr,
+} from './threat.js';
 import { factAnswer } from '../src/lib/assistant-facts.js';
 import { skyToday } from './seo/feeds.js';
 import { siteOrigin, siteAt } from './seo/config.js';
@@ -743,19 +747,48 @@ async function verifyUnlock(request, env, ctx) {
   return json({ ok: true, feature, chartKey, unlocks: await store.listFor(user.sub) });
 }
 
+async function sha256Hex(value) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(value || '')));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function paystackWebhook(request, env) {
   if (!env.PAYSTACK_SECRET_KEY) return json({ ok: false, error: 'Payments are not configured.' }, 503);
+
+  /* IP allowlist for Paystack's published egress. Unset means "not pinned" so a
+     new deployment is not locked out before the list is filled in. */
+  const allowedIps = String(env.PAYSTACK_IPS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (allowedIps.length) {
+    const ip = clientIp(request);
+    if (!ip || !allowedIps.includes(ip)) {
+      threatAlert(env, { kind: 'webhook.ip', ip, reason: 'paystack ip not allowed' }).catch(() => {});
+      return json({ ok: false, error: 'Forbidden.' }, 403);
+    }
+  }
+
   const declared = Number(request.headers.get('content-length') || 0);
   if (declared > MAX_WEBHOOK) return json({ ok: false, error: 'Payload too large.' }, 413);
   const raw = await request.text();
   if (raw.length > MAX_WEBHOOK) return json({ ok: false, error: 'Payload too large.' }, 413);
   const signature = request.headers.get('x-paystack-signature') || '';
   if (!await validWebhook(raw, signature, env.PAYSTACK_SECRET_KEY)) {
+    threatAlert(env, { kind: 'webhook.signature', ip: clientIp(request), reason: 'paystack bad signature' }).catch(() => {});
     return json({ ok: false, error: 'Bad signature.' }, 401);
   }
 
   let event;
   try { event = JSON.parse(raw); } catch { return json({ ok: false, error: 'Malformed event.' }, 400); }
+
+  const bodyHash = await sha256Hex(raw);
+  const eventId = String(event?.id || event?.data?.id || event?.data?.reference || '');
+  const eventType = String(event?.event || '');
+
+  if (env.DB && eventId) {
+    const store = await openEntitlements(env.DB);
+    if (await store.hasWebhookEvent('paystack', eventId)) {
+      return json({ ok: true, replay: true });
+    }
+  }
 
   if (event?.event === 'charge.success' && event.data && env.DB) {
     const d = event.data;
@@ -764,13 +797,23 @@ async function paystackWebhook(request, env) {
     const sub = String(meta.sub || '');
     const chartKey = String(meta.chartKey || '');
     const amount = Number(d.amount) || 0;
-    if (sub && FEATURES[feature] && validChartKey(chartKey) && d.status === 'success' && amount >= amountFor(feature, env)) {
-      const store = await openEntitlements(env.DB);
-      const currency = d.currency || 'NGN';
-      await store.recordPayment({ reference: d.reference, sub, feature, chartKey, amount, currency, status: 'success' });
-      await store.grant(sub, feature, chartKey, { reference: d.reference, amount, currency });
+    const currency = String(d.currency || 'NGN');
+    const reference = String(d.reference || '');
+    const store = await openEntitlements(env.DB);
+    const expected = amountFor(feature, env);
+    if (sub && FEATURES[feature] && validChartKey(chartKey) && d.status === 'success' && reference && currency === 'NGN' && amount >= expected) {
+      await store.recordPayment({ reference, sub, feature, chartKey, amount, currency, status: 'success', eventHash: bodyHash });
+      await store.grant(sub, feature, chartKey, { reference, amount, currency });
+      await store.appendLedger({ provider: 'paystack', reference, amount, currency, status: 'success', eventHash: bodyHash, sub, feature });
+    } else {
+      if (reference) {
+        await store.recordPayment({ reference, sub: sub || 'unknown', feature: feature || 'unknown', chartKey, amount, currency, status: 'amount_mismatch', eventHash: bodyHash }).catch(() => {});
+        await store.appendLedger({ provider: 'paystack', reference, amount, currency, status: 'amount_mismatch', eventHash: bodyHash, sub, feature }).catch(() => {});
+      }
+      threatAlert(env, { kind: 'payment.mismatch', ip: clientIp(request), reason: `paystack amount/currency ${amount} ${currency}` }).catch(() => {});
     }
   }
+
   /* A refund is the reverse of a grant. Only a full refund takes the feature
      back: a partial refund leaves the buyer with part of what they paid for. */
   if (event?.event === 'refund.processed' && event.data && env.DB) {
@@ -783,8 +826,36 @@ async function paystackWebhook(request, env) {
       const paid = Number(txn.amount) || 0;
       const refunded = Number(d.amount) || 0;
       if (paid > 0 && refunded >= paid) await store.revoke(reference);
+      await store.appendLedger({ provider: 'paystack', reference, amount: refunded || paid, currency: 'NGN', status: 'refunded', eventHash: bodyHash });
     }
   }
+
+  if (event?.event === 'charge.failed' && event.data && env.DB) {
+    const d = event.data;
+    const reference = String(d.reference || '');
+    if (reference) {
+      const store = await openEntitlements(env.DB);
+      await store.markFailed(reference).catch(() => {});
+      await store.appendLedger({ provider: 'paystack', reference, amount: Number(d.amount) || 0, currency: d.currency || 'NGN', status: 'failed', eventHash: bodyHash });
+    }
+  }
+
+  if (String(event?.event || '').startsWith('charge.dispute') && event.data && env.DB) {
+    const d = event.data;
+    const reference = String(d.reference || d.transaction?.reference || '');
+    if (reference) {
+      const store = await openEntitlements(env.DB);
+      await store.markDisputed(reference).catch(() => {});
+      await store.appendLedger({ provider: 'paystack', reference, amount: Number(d.amount) || 0, currency: d.currency || 'NGN', status: 'disputed', eventHash: bodyHash });
+      threatAlert(env, { kind: 'payment.dispute', ip: clientIp(request), reason: reference }).catch(() => {});
+    }
+  }
+
+  if (env.DB && eventId) {
+    const store = await openEntitlements(env.DB);
+    await store.recordWebhookEvent('paystack', eventId, eventType, bodyHash).catch(() => {});
+  }
+
   return json({ ok: true });
 }
 
@@ -1068,13 +1139,36 @@ async function securityView(request, env, ctx) {
   const user = await ctx.user();
   if (!isOwner(env, user)) return json({ ok: false, error: 'Owner only.' }, 403);
   if (!env.DB) return json({ ok: false, error: 'The account database is not attached to this deployment.' }, 503);
+  const url = new URL(request.url);
+  const params = url.searchParams;
+
+  /* A plain-text evidence file for a hosting provider. */
+  if (params.get('format') === 'abuse') {
+    const ip = validIp(params.get('ip'));
+    if (!ip) return json({ ok: false, error: 'Enter a valid IP address.' }, 400);
+    const text = await abuseReport(env.DB, ip, String(params.get('since') || '').slice(0, 40));
+    if (!text) return json({ ok: false, error: 'No evidence is stored for that address.' }, 404);
+    await recordOwnerAction(env, ctx, request, 'security.abuse', ip);
+    return new Response(text, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="abuse-${ip}.txt"` },
+    });
+  }
+
+  if (params.get('stats')) {
+    return json({ ok: true, stats: await threatStats(env.DB, Number(params.get('days')) || 7) });
+  }
+
+  const ip = validIp(params.get('ip'));
   return json({
     ok: true,
     blocked: await listBlocked(env.DB),
+    blocks: await listBlocks(env.DB, { q: String(params.get('q') || '').slice(0, 80) }),
+    events: ip ? await evidence(env.DB, ip) : [],
     policy: {
       strikes: ABUSE.threshold,
       windowMinutes: Math.round(ABUSE.windowMs / 60000),
       blockHours: Math.round(ABUSE.blockMs / 3600000),
+      ladder: ['1 hour', '24 hours', '7 days', 'permanent'],
     },
   });
 }
@@ -1087,19 +1181,53 @@ async function securityAction(request, env, ctx) {
 
   let body;
   try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
-  const ip = validIp(body.ip);
-  if (!ip) return json({ ok: false, error: 'Enter a valid IP address.' }, 400);
-  const action = body.action === 'unblock' ? 'unblock' : body.action === 'block' ? 'block' : null;
-  if (!action) return json({ ok: false, error: 'Action must be block or unblock.' }, 400);
+  const action = ['block', 'unblock', 'allow', 'deny', 'import', 'countries', 'nets'].includes(body.action) ? body.action : null;
+  if (!action) return json({ ok: false, error: 'Action must be block, unblock, allow, deny, import, countries or nets.' }, 400);
+  const reason = String(body.reason || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'blocked by the owner';
+
+  if (action === 'countries') {
+    const ok = await setCountries(env.DB, {
+      block: body.block || '', challenge: body.challenge || '',
+    });
+    await recordOwnerAction(env, ctx, request, 'security.countries', String(body.block || '').slice(0, 120));
+    clearCaches();
+    return json({ ok, action, block: body.block || '', challenge: body.challenge || '' });
+  }
+
+  if (action === 'nets') {
+    const kind = ['tor', 'datacenter', 'proxy', 'ban'].includes(body.kind) ? body.kind : null;
+    if (!kind) return json({ ok: false, error: 'Kind must be tor, datacenter, proxy or ban.' }, 400);
+    const result = await importNets(env.DB, kind, body.list || '');
+    await recordOwnerAction(env, ctx, request, 'security.nets', `${kind} ${result.imported} imported`);
+    return json({ ok: true, action, kind, ...result });
+  }
+
+  if (action === 'import') {
+    const text = String(body.list || '').slice(0, 200000);
+    const result = await importList(env.DB, text, reason);
+    await recordOwnerAction(env, ctx, request, 'security.import', `${result.imported} imported`);
+    return json({ ok: true, action, ...result, blocked: await listBlocked(env.DB) });
+  }
+
+  const ip = validCidr(body.ip);
+  if (!ip) return json({ ok: false, error: 'Enter a valid IP address or range.' }, 400);
 
   if (action === 'unblock') {
+    await release(env.DB, ip);
     await unblockIp(env.DB, ip);
+  } else if (action === 'allow') {
+    await allowRange(env.DB, ip, reason);
+    await release(env.DB, ip);
+    await unblockIp(env.DB, ip);
+  } else if (action === 'deny') {
+    await denyRange(env.DB, ip);
   } else {
-    const minutes = Math.max(5, Math.min(10080, Math.floor(Number(body.minutes) || 1440)));
-    const reason = String(body.reason || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'blocked by the owner';
-    await blockIp(env.DB, ip, minutes, reason);
+    const permanent = body.permanent === true || Number(body.minutes) === 0;
+    const minutes = permanent ? 0 : Math.max(5, Math.min(10080, Math.floor(Number(body.minutes) || 1440)));
+    await banRange(env.DB, ip, { minutes, reason });
+    if (!ip.includes('/')) await blockIp(env.DB, ip, permanent ? 10080 : minutes, reason);
   }
-  await recordOwnerAction(env, ctx, request, 'security.ips', `${action} ${ip}`);
+  await recordOwnerAction(env, ctx, request, 'security.ips', `${action} ${ip} ${reason}`);
   return json({ ok: true, action, ip, blocked: await listBlocked(env.DB) });
 }
 
@@ -1606,7 +1734,9 @@ export async function handleApi(request, env, url, ctx = {}) {
       return json({ ok: false, error: 'Payload too large.' }, 413);
     }
 
-    if (env.DB && ip && !BLOCK_EXEMPT.has(path)) {
+    /* An address on the owner or machine allowlist is never refused by the old
+       reputation table either. The allowlist always wins. */
+    if (env.DB && ip && !BLOCK_EXEMPT.has(path) && !envAllow(env, ip)) {
       const block = await isIpBlocked(env.DB, ip);
       if (block) {
         return json(

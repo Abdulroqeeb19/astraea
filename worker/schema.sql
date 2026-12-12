@@ -34,7 +34,9 @@ INSERT OR IGNORE INTO schema_migrations (version, name, applied_at) VALUES
   (5, 'confirm_expiry', '2026-01-01T00:00:00.000Z'),
   (6, 'owner_actions', '2026-01-01T00:00:00.000Z'),
   (7, 'local_accounts', '2026-01-01T00:00:00.000Z'),
-  (8, 'account_digest_link', '2026-01-01T00:00:00.000Z');
+  (8, 'account_digest_link', '2026-01-01T00:00:00.000Z'),
+  (9, 'threat_evidence', '2026-01-01T00:00:00.000Z'),
+  (10, 'payment_ledger_and_webhook_events', '2026-01-01T00:00:00.000Z');
 
 -- Accounts owned by this deployment, written only after a mailed code proves
 -- the address. A password hash is null for an account that only ever signs in
@@ -149,5 +151,93 @@ CREATE TABLE IF NOT EXISTS paystack_orders (
   amount INTEGER NOT NULL,
   currency TEXT NOT NULL,
   status TEXT NOT NULL,
+  event_hash TEXT,
   created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS webhook_events (
+  provider TEXT NOT NULL,
+  event_id TEXT NOT NULL,
+  event_type TEXT,
+  body_hash TEXT,
+  received_at TEXT NOT NULL,
+  PRIMARY KEY (provider, event_id)
+);
+CREATE INDEX IF NOT EXISTS webhook_events_received ON webhook_events (received_at);
+
+CREATE TABLE IF NOT EXISTS payment_ledger (
+  id TEXT PRIMARY KEY,
+  provider TEXT NOT NULL,
+  reference TEXT NOT NULL,
+  order_reference TEXT,
+  amount INTEGER NOT NULL,
+  currency TEXT NOT NULL,
+  status TEXT NOT NULL,
+  event_hash TEXT,
+  user_sub TEXT,
+  feature TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS payment_ledger_ref ON payment_ledger (reference, created_at);
+
+-- One evidence row per request. Append-only from every route: the Worker only
+-- deletes rows older than 90 days, so the record cannot be rewritten from the
+-- app. The owner exports a per-address summary at /api/security/ips?format=abuse.
+CREATE TABLE IF NOT EXISTS security_events (
+  id TEXT PRIMARY KEY,
+  ip TEXT NOT NULL,
+  method TEXT NOT NULL,
+  path TEXT NOT NULL,
+  status INTEGER NOT NULL,
+  kind TEXT,
+  score INTEGER NOT NULL,
+  ua TEXT,
+  user_sub TEXT,
+  country TEXT,
+  asn TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS security_events_created ON security_events (created_at);
+CREATE INDEX IF NOT EXISTS security_events_ip ON security_events (ip, created_at);
+
+-- The blocklist with the 1 hour, 24 hours, 7 days, permanent ladder. `key` is
+-- a single address or a CIDR range.
+CREATE TABLE IF NOT EXISTS security_blocks (
+  key TEXT PRIMARY KEY,
+  reason TEXT NOT NULL,
+  first_seen INTEGER NOT NULL,
+  last_seen INTEGER NOT NULL,
+  hits INTEGER NOT NULL,
+  strikes INTEGER NOT NULL,
+  window_start INTEGER NOT NULL,
+  level INTEGER NOT NULL,
+  ban_until INTEGER NOT NULL,
+  permanent INTEGER NOT NULL,
+  asn TEXT,
+  country TEXT
+);
+CREATE INDEX IF NOT EXISTS security_blocks_until ON security_blocks (ban_until);
+
+-- Addresses and ranges that always pass: owner networks, payment webhooks'
+-- egress, uptime monitors.
+CREATE TABLE IF NOT EXISTS security_allowlist (
+  cidr TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+-- Maintained feed ranges: 'tor', 'datacenter', 'proxy', or 'ban' for a range
+-- the owner decided to block outright.
+CREATE TABLE IF NOT EXISTS security_nets (
+  cidr TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  label TEXT,
+  updated_at TEXT NOT NULL
+);
+
+-- Country rules and other switches. Both country lists are empty by default.
+CREATE TABLE IF NOT EXISTS security_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL
 );

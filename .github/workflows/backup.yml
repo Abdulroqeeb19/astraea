@@ -55,9 +55,63 @@ jobs:
             }
           '
 
-      - name: Keep the export
+      # The artifact lives in GitHub, off the server, but a repository reader
+      # must not be able to read customer rows. BACKUP_KEY is a second secret;
+      # lose it and the artifacts are noise, so keep a copy in the password
+      # manager with the BACKUP_TOKEN rotation entry.
+      - name: Encrypt the export
+        env:
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BACKUP_KEY}" ]; then
+            echo "BACKUP_KEY is not set as a repository secret" >&2
+            exit 1
+          fi
+          for f in astraea-d1-*.json; do
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+              -in "$f" -out "$f.enc" -pass env:BACKUP_KEY
+            rm "$f"
+          done
+
+      - name: Keep the encrypted export
         uses: actions/upload-artifact@v4
         with:
           name: d1-backup-${{ github.run_id }}
-          path: astraea-d1-*.json
+          path: astraea-d1-*.json.enc
           retention-days: 90
+
+  restore-test:
+    # The restore drill runs on the backup this job just took, every day. It
+    # decrypts, builds the SQL with the same script an owner would use, applies
+    # it to a throwaway SQLite file and counts the rows back. A backup that
+    # cannot be restored fails the workflow instead of looking healthy.
+    needs: export
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: d1-backup-${{ github.run_id }}
+      - name: Restore into a throwaway database
+        env:
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+        run: |
+          set -euo pipefail
+          file=$(ls astraea-d1-*.json.enc | head -1)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+            -in "$file" -out backup.json -pass env:BACKUP_KEY
+          node scripts/restore-backup.mjs backup.json > restore.sql
+          rm -f drill.db
+          sqlite3 drill.db < worker/schema.sql
+          sqlite3 drill.db < restore.sql
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const dump = JSON.parse(require("node:fs").readFileSync("backup.json", "utf8"));
+            for (const [name, rows] of Object.entries(dump.tables)) {
+              const got = Number(execFileSync("sqlite3", ["drill.db", `SELECT COUNT(*) FROM ${name};`]).toString().trim());
+              if (got !== rows.length) throw new Error(`${name}: ${got} of ${rows.length} rows restored`);
+              console.log(`${name}: ${got} rows restored`);
+            }
+          '

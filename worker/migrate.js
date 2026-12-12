@@ -104,6 +104,46 @@ export const MIGRATIONS = [
     up: ['ALTER TABLE subscribers ADD COLUMN account_sub TEXT'],
     down: [],
   },
+  {
+    version: 10,
+    name: 'payment_ledger_and_webhook_events',
+    /* Payment security: an append-only-ish ledger row per order carries the
+       raw event hash, and processed webhook events are recorded so a replay
+       cannot double-grant. Additive only. */
+    up: [
+      "ALTER TABLE paystack_orders ADD COLUMN event_hash TEXT",
+      'CREATE TABLE IF NOT EXISTS webhook_events (provider TEXT NOT NULL, event_id TEXT NOT NULL, event_type TEXT, body_hash TEXT, received_at TEXT NOT NULL, PRIMARY KEY (provider, event_id))',
+      'CREATE INDEX IF NOT EXISTS webhook_events_received ON webhook_events (received_at)',
+      'CREATE TABLE IF NOT EXISTS payment_ledger (id TEXT PRIMARY KEY, provider TEXT NOT NULL, reference TEXT NOT NULL, order_reference TEXT, amount INTEGER NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL, event_hash TEXT, user_sub TEXT, feature TEXT, created_at TEXT NOT NULL)',
+      'CREATE INDEX IF NOT EXISTS payment_ledger_ref ON payment_ledger (reference, created_at)',
+    ],
+    down: [],
+  },
+  {
+    version: 9,
+    name: 'threat_evidence',
+    /* One evidence row per request, a blocklist with an escalating ladder,
+       an allowlist and the feed tables for Tor and datacenter ranges. The
+       events table is append-only in every route; the Worker deletes only by
+       age (90 days), so the record cannot be rewritten from the app. */
+    up: [
+      'CREATE TABLE IF NOT EXISTS security_events (id TEXT PRIMARY KEY, ip TEXT NOT NULL, method TEXT NOT NULL, path TEXT NOT NULL, status INTEGER NOT NULL, kind TEXT, score INTEGER NOT NULL, ua TEXT, user_sub TEXT, country TEXT, asn TEXT, created_at TEXT NOT NULL)',
+      'CREATE INDEX IF NOT EXISTS security_events_created ON security_events (created_at)',
+      'CREATE INDEX IF NOT EXISTS security_events_ip ON security_events (ip, created_at)',
+      'CREATE TABLE IF NOT EXISTS security_blocks (key TEXT PRIMARY KEY, reason TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, hits INTEGER NOT NULL, strikes INTEGER NOT NULL, window_start INTEGER NOT NULL, level INTEGER NOT NULL, ban_until INTEGER NOT NULL, permanent INTEGER NOT NULL, asn TEXT, country TEXT)',
+      'CREATE INDEX IF NOT EXISTS security_blocks_until ON security_blocks (ban_until)',
+      'CREATE TABLE IF NOT EXISTS security_allowlist (cidr TEXT PRIMARY KEY, label TEXT NOT NULL, created_at TEXT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS security_nets (cidr TEXT PRIMARY KEY, kind TEXT NOT NULL, label TEXT, updated_at TEXT NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS security_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)',
+    ],
+    down: [
+      'DROP TABLE IF EXISTS security_settings',
+      'DROP TABLE IF EXISTS security_nets',
+      'DROP TABLE IF EXISTS security_allowlist',
+      'DROP TABLE IF EXISTS security_blocks',
+      'DROP TABLE IF EXISTS security_events',
+    ],
+  },
 ];
 
 const applied = new WeakMap();

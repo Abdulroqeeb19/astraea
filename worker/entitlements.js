@@ -16,7 +16,9 @@ import { migrate } from './migrate.js';
 
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS chart_unlocks (user_sub TEXT NOT NULL, feature TEXT NOT NULL, chart_key TEXT NOT NULL, reference TEXT, amount INTEGER, currency TEXT, created_at TEXT NOT NULL, PRIMARY KEY (user_sub, feature, chart_key))',
-  'CREATE TABLE IF NOT EXISTS paystack_orders (reference TEXT PRIMARY KEY, user_sub TEXT NOT NULL, feature TEXT NOT NULL, chart_key TEXT, amount INTEGER NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS paystack_orders (reference TEXT PRIMARY KEY, user_sub TEXT NOT NULL, feature TEXT NOT NULL, chart_key TEXT, amount INTEGER NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL, event_hash TEXT, created_at TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS webhook_events (provider TEXT NOT NULL, event_id TEXT NOT NULL, event_type TEXT, body_hash TEXT, received_at TEXT NOT NULL, PRIMARY KEY (provider, event_id))',
+  'CREATE TABLE IF NOT EXISTS payment_ledger (id TEXT PRIMARY KEY, provider TEXT NOT NULL, reference TEXT NOT NULL, order_reference TEXT, amount INTEGER NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL, event_hash TEXT, user_sub TEXT, feature TEXT, created_at TEXT NOT NULL)',
 ];
 
 const schemas = new WeakMap();
@@ -64,14 +66,38 @@ export async function openEntitlements(db) {
       return !!row;
     },
 
-    /** Record a payment once; re-running the same reference is harmless. */
+    /** Record a payment once; re-running the same reference is harmless. An
+        event hash is kept so the ledger can point at the raw event. */
     recordPayment: (row) => run(
-      `INSERT INTO paystack_orders (reference, user_sub, feature, chart_key, amount, currency, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(reference) DO UPDATE SET status = excluded.status`,
+      `INSERT INTO paystack_orders (reference, user_sub, feature, chart_key, amount, currency, status, event_hash, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(reference) DO UPDATE SET status = excluded.status,
+         event_hash = COALESCE(excluded.event_hash, paystack_orders.event_hash),
+         amount = excluded.amount, currency = excluded.currency`,
       row.reference, row.sub, row.feature, row.chartKey || null, row.amount, row.currency, row.status,
-      new Date().toISOString(),
+      row.eventHash || null, new Date().toISOString(),
     ),
+
+    /** Append a row to the payment ledger. Append-only: callers never update. */
+    appendLedger: (row) => run(
+      `INSERT INTO payment_ledger (id, provider, reference, order_reference, amount, currency, status, event_hash, user_sub, feature, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      crypto.randomUUID(), row.provider, row.reference, row.orderReference || null, row.amount, row.currency,
+      row.status, row.eventHash || null, row.sub || null, row.feature || null, new Date().toISOString(),
+    ),
+
+    hasWebhookEvent: async (provider, eventId) => {
+      const row = await first('SELECT 1 AS hit FROM webhook_events WHERE provider = ? AND event_id = ?', provider, eventId);
+      return !!row;
+    },
+    recordWebhookEvent: (provider, eventId, eventType, bodyHash) => run(
+      'INSERT OR IGNORE INTO webhook_events (provider, event_id, event_type, body_hash, received_at) VALUES (?, ?, ?, ?, ?)',
+      provider, eventId, eventType || null, bodyHash || null, new Date().toISOString(),
+    ),
+
+    markFailed: (reference) => run("UPDATE paystack_orders SET status = 'failed' WHERE reference = ?", reference),
+    markDisputed: (reference) => run("UPDATE paystack_orders SET status = 'disputed' WHERE reference = ?", reference),
+    markAbandoned: (reference) => run("UPDATE paystack_orders SET status = 'abandoned' WHERE reference = ?", reference),
 
     paymentByReference: (reference) => first('SELECT * FROM paystack_orders WHERE reference = ?', reference),
 

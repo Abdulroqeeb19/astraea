@@ -1,0 +1,60 @@
+name: Security reminders
+
+# A monthly issue with the secret rotation table. The schedule is data in
+# SECURITY-PROGRAM.md, but a document nobody opens is not a schedule. This job
+# opens one issue per month and does not touch any secret.
+
+on:
+  schedule:
+    - cron: '12 8 1 * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  rotation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const title = `Secret rotation review - ${new Date().toISOString().slice(0, 7)}`;
+            const { data: open } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'security-reminder',
+            });
+            if (open.some((issue) => issue.title === title)) {
+              core.info('the reminder for this month already exists');
+              return;
+            }
+            const body = [
+              'Read `SECURITY-PROGRAM.md` section 10 and check each row.',
+              '',
+              '| Secret | Rotate |',
+              '| --- | --- |',
+              '| `AUTH_SECRET` | 180 days |',
+              '| `DIGEST_TOKEN` | 90 days |',
+              '| `BACKUP_TOKEN` | 90 days |',
+              '| `BACKUP_KEY` | 180 days |',
+              '| `RECONCILE_TOKEN`, `MAINTENANCE_TOKEN` | 90 days |',
+              '| `PAYSTACK_SECRET_KEY` | on provider advice |',
+              '| `RESEND_API_KEY` | 180 days |',
+              '| `TURNSTILE_SECRET` | 180 days |',
+              '| `TELEGRAM_BOT_TOKEN` | 180 days |',
+              '| `CF_API_TOKEN` | 90 days |',
+              '| DKIM selector | 180 days |',
+              '',
+              'Procedure: create new value, set it in Sites secrets and the matching',
+              'GitHub secret, deploy, test the flow, then revoke the old value.',
+              'Never paste a value into this issue or a chat.',
+            ].join('\n');
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body,
+              labels: ['security-reminder'],
+            });

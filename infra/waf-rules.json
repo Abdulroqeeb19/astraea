@@ -22,6 +22,18 @@
       "description": "Flagged document requests",
       "expression": "(http.host eq \"{{HOST}}\") and not starts_with(http.request.uri.path, \"/api/\") and cf.threat_score gt 20",
       "action": "managed_challenge"
+    },
+    {
+      "description": "Country challenge, off by default: replace ZZ with the codes you do not serve, then set enabled to true",
+      "expression": "(http.host eq \"{{HOST}}\") and ip.geoip.country in {\"ZZ\"}",
+      "action": "managed_challenge",
+      "enabled": false
+    },
+    {
+      "description": "Datacenter and Tor network challenge, off by default: fill in ASNs from the owner list, then set enabled to true",
+      "expression": "(http.host eq \"{{HOST}}\") and ip.geoip.asnum in {0}",
+      "action": "managed_challenge",
+      "enabled": false
     }
   ]
 }

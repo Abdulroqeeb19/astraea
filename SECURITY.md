@@ -2,6 +2,8 @@
 
 This is the operating checklist for the deployed Worker. It covers what the code
 enforces, what the owner must configure, and what remains outside the app.
+`SECURITY-PROGRAM.md` is the fuller threat-logging, ban, allowlist, alert and
+rotation guide; this file is the short summary.
 
 ## Enforced in the Worker
 
@@ -40,13 +42,20 @@ enforces, what the owner must configure, and what remains outside the app.
   - backup, metrics, digest and the owner repair/purge routes 10–60 per 10
     minutes; every token-bearing route also locks itself for 15 minutes after 10
     bad tokens, whichever address they come from
-- **Automatic IP blocking.** Authentication failures, origin refusals, unknown
-  endpoints, wrong methods, oversized bodies, rate-limit hits and bad webhook
-  signatures add strikes to the caller's `cf-connecting-ip`. 30 strikes inside
-  10 minutes blocks that address for 24 hours; further strikes extend it. The
-  owner sees the list under Security in the account menu and can release an
-  address from there; the same data and release action are available at
-  `GET/POST /api/security/ips`.
+- **Automatic IP blocking.** Every request is written to `security_events`
+  with its address, path, status, user agent, user, country and ASN, and kept
+  for 90 days. Honeypot paths, SQL injection, XSS, traversal, scanner agents and
+  401/403/404 floods are scored. 30 points inside 10 minutes, or one
+  high-confidence signature, moves the address up a ban ladder: 1 hour,
+  24 hours, 7 days, permanent. Single addresses and CIDR ranges are supported.
+  An allowlist (`OWNER_IPS`, `ALLOW_IPS`, stored ranges and verified Googlebot)
+  always wins. The response is a bare 403 with `Retry-After`. The owner can
+  search, ban, release, allow, import, set country rules and export an abuse
+  file at `GET/POST /api/security/ips`; `SECURITY-PROGRAM.md` has the calls.
+  `TURNSTILE_SECRET` adds a challenge for Tor and datacenter addresses on
+  state-changing requests; without it they are flagged and rate-limited only.
+  A ban can alert the owner through `TELEGRAM_BOT_TOKEN` and
+  `TELEGRAM_CHAT_ID`.
 - **Failure mode.** Visitor routes and the reputation store fail open: a D1
   error never blocks a reader and never takes the API down. The bearer-token
   routes fail closed instead, answering 503 rather than becoming unlimited,

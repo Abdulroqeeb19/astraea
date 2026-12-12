@@ -397,3 +397,19 @@ Rate limit: `/api/*`, 40 requests per 10 seconds per IP, Block for 10 seconds.
 
 Pro: same, with 60 requests per minute and a 10 minute mitigation, a second
 300 per minute document rule, and the full managed rulesets.
+
+## Country and network rules (shipped off)
+
+`infra/waf-rules.json` carries two rules with `"enabled": false`:
+
+- **Country challenge**: `ip.geoip.country in {"ZZ"}`. Replace `ZZ` with the
+  country codes you do not serve, keep the challenge action, then enable it.
+  Start with challenge, not block, and read the evidence for a week.
+- **Datacenter or Tor challenge**: `ip.geoip.asnum in {0}`. Put the ASNs from
+  the owner list in place of `0` and enable it only after the app-level feed
+  import has shown the same ranges.
+
+Cloudflare has no country field for "Tor"; the app layer holds the Tor exit
+list in `security_nets` and shows a Turnstile check on writes. Use the edge rule
+for the ASNs that keep coming back. `SECURITY-PROGRAM.md` sections 4 and 12
+cover the feed import and the order of rollout.
