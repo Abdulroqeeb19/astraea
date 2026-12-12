@@ -416,7 +416,7 @@ const COOLDOWN_JS = `(function () {
 /** A resend button that knows how long the address must wait, and its timer. */
 function resendButton(cooldown = 60) {
   const seconds = Math.max(60, Math.round(Number(cooldown) || 0));
-  return `<button type="submit" class="btn-primary" data-cooldown="${seconds}" disabled>Send another code</button>
+  return `<button type="submit" class="btn-link" data-cooldown="${seconds}" disabled>Send another code</button>
   <script src="/auth/code-timer.js" defer></script>`;
 }
 
@@ -644,20 +644,26 @@ async function signUpCodePage({ env, email, name = '', returnTo, notice = '', er
     error,
     status,
     body: `
-<form method="post" action="/auth/signup/verify">
+<form method="post" action="/auth/signup/verify" class="auth-form">
   ${carry}
-  <label for="code">Six-digit code</label>
-  <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
-  <label for="password">Choose a password</label>
-  <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
-  <label for="confirm">Confirm password</label>
-  <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+  <div class="field">
+    <label for="code">Six-digit code</label>
+    <input id="code" name="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+  </div>
+  <div class="field">
+    <label for="password">Choose a password</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+  </div>
+  <div class="field">
+    <label for="confirm">Confirm password</label>
+    <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+  </div>
   <button type="submit" class="btn-primary">Create account</button>
 </form>
 <div class="alt">
   <b>Nothing arrived?</b>
-  Check spam, then send another.
-  <form method="post" action="/auth/signup">
+  <p class="alt-copy">Check the spam folder first. Then request a new code.</p>
+  <form method="post" action="/auth/signup" class="resend-form">
     ${carry}
     ${resendButton(cooldown)}
   </form>
@@ -696,21 +702,27 @@ async function resetCodePage({ env, email, returnTo, notice = '', error = '', st
     error,
     status,
     body: `
-<form method="post" action="/auth/reset/verify">
+<form method="post" action="/auth/reset/verify" class="auth-form">
   ${hidden('email', email)}
   ${hidden('returnTo', returnTo)}
-  <label for="code">Six-digit code</label>
-  <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
-  <label for="password">New password</label>
-  <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
-  <label for="confirm">Confirm new password</label>
-  <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+  <div class="field">
+    <label for="code">Six-digit code</label>
+    <input id="code" name="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+  </div>
+  <div class="field">
+    <label for="password">New password</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+  </div>
+  <div class="field">
+    <label for="confirm">Confirm new password</label>
+    <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+  </div>
   <button type="submit" class="btn-primary">Save new password</button>
 </form>
 <div class="alt">
   <b>Nothing arrived?</b>
-  Check spam, then send another.
-  <form method="post" action="/auth/reset">
+  <p class="alt-copy">Check the spam folder first. Then request a new code.</p>
+  <form method="post" action="/auth/reset" class="resend-form">
     ${hidden('email', email)}
     ${hidden('returnTo', returnTo)}
     ${resendButton(cooldown)}
