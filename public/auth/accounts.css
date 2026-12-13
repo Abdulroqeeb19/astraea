@@ -53,9 +53,9 @@ body.lamp-on .theme-toggle .tt-sun { display: block; }
 body.lamp-on .theme-toggle .tt-moon { display: none; }
 .skip-link { position: fixed; left: -9999px; top: 0; padding: 8px 12px; background: var(--accent); color: #fff; z-index: 1000; border-radius: 0 0 8px 0; text-decoration: none; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
 .skip-link:focus { left: 0; }
-.lamp-stage { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-7); align-items: center; justify-items: center; align-content: center; padding: var(--space-7) var(--space-8) var(--space-7); position: relative; max-width: 1120px; margin: 0 auto; width: 100%; }
+.lamp-stage { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(var(--space-7), 5vw, 96px); align-items: center; justify-items: center; align-content: center; padding: var(--space-7) clamp(var(--space-4), 5vw, 96px); position: relative; max-width: 1920px; margin: 0 auto; width: 100%; }
 .lamp-subtitle { color: var(--muted); font-size: 14px; font-weight: 400; letter-spacing: .12em; text-transform: uppercase; text-align: center; margin-top: var(--space-3); }
-.lamp-left { position: relative; width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.lamp-left { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
 .desk-lamp { width: 100%; height: auto; display: block; }
 #lamp-shade { transform-box: view-box; transform-origin: 150px 120px; transition: transform .4s ease; }
 body.lamp-on #lamp-shade { transform: rotate(-34deg); }
@@ -66,8 +66,8 @@ body.lamp-on #lamp-bulb { fill: #eedeff; stroke: var(--accent-2); filter: url(#b
 body.lamp-on .lamp-beam { opacity: 1; }
 .cord-handle { position: absolute; left: 62%; top: 68%; width: 38px; height: 38px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; cursor: grab; display: grid; place-items: center; transition: transform .18s ease; padding: 0; }
 .cord-handle.pulling { transform: translateY(14px); }
-.lamp-right { width: 100%; max-width: 440px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 28px; padding: 32px; transition: opacity .3s ease, border-color .3s ease, box-shadow .3s ease; }
+.lamp-right { width: 100%; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 28px; padding: clamp(24px, 2.4vw, 40px); transition: opacity .3s ease, border-color .3s ease, box-shadow .3s ease; }
 body:not(.lamp-on) .card { opacity: .7; }
 body.lamp-on .card { border-color: rgba(109, 40, 217, 0.28); box-shadow: 0 0 0 1px rgba(109, 40, 217, 0.12), 0 20px 48px -24px rgba(109, 40, 217, 0.35); }
 .card h2 { font-size: 24px; font-weight: 400; color: var(--ink); margin: 0 0 6px; }
