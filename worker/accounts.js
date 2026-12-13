@@ -426,6 +426,38 @@ const waitNote = (cooldown) => (Number(cooldown) > 60
   ? 'That is the third code in ten minutes. The button below opens again when that time is up.'
   : '');
 
+const SITE = 'Cosmoryth';
+const OG_ALT = 'Cosmoryth: natal chart, current sky and cosmic calendar';
+
+/**
+ * Title, description and preview tags for one auth page. The pages are
+ * noindex, but a shared link still needs a preview, so the same tags the app
+ * shell carries are built here once instead of per page.
+ */
+function metaTags({ origin, path, title, description }) {
+  const full = `${title} | ${SITE}`;
+  const url = origin && path ? origin + path : '';
+  const image = url ? `${origin}/og.jpg` : '';
+  const tags = [];
+  if (description) tags.push(`<meta name="description" content="${esc(description)}" />`);
+  if (url) tags.push(`<link rel="canonical" href="${esc(url)}" />`);
+  tags.push('<meta name="robots" content="noindex, nofollow" />');
+  if (url) tags.push(
+    '<meta property="og:type" content="website" />',
+    `<meta property="og:site_name" content="${SITE}" />`,
+    `<meta property="og:title" content="${esc(full)}" />`,
+    description ? `<meta property="og:description" content="${esc(description)}" />` : '',
+    `<meta property="og:url" content="${esc(url)}" />`,
+    `<meta property="og:image" content="${esc(image)}" />`,
+    `<meta property="og:image:alt" content="${esc(OG_ALT)}" />`,
+    '<meta name="twitter:card" content="summary_large_image" />',
+    `<meta name="twitter:title" content="${esc(full)}" />`,
+    description ? `<meta name="twitter:description" content="${esc(description)}" />` : '',
+    `<meta name="twitter:image" content="${esc(image)}" />`,
+  );
+  return tags.filter(Boolean).join('\n');
+}
+
 function page({ title, heading, lede = '', notice = '', error = '', body = '', status = 200, cookie = '', subtitleOn = 'Lamp lit. Sign in to continue.', origin = '', path = '', description = '' }) {
   const svgLogo = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
     <circle cx="12" cy="12" r="4.2" />
@@ -460,7 +492,8 @@ function page({ title, heading, lede = '', notice = '', error = '', body = '', s
   </svg>`;
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>${esc(title)} | Cosmoryth</title>${description ? `<meta name="description" content="${esc(description)}" />` : ''}${origin && path ? `<link rel="canonical" href="${esc(origin + path)}" />` : ''}<meta name="robots" content="noindex, nofollow" />${origin && path ? `<meta property="og:type" content="website" /><meta property="og:site_name" content="Cosmoryth" /><meta property="og:title" content="${esc(title)} | Cosmoryth" /><meta property="og:description" content="${esc(description)}" /><meta property="og:url" content="${esc(origin + path)}" /><meta property="og:image" content="${esc(origin)}/og.jpg" /><meta property="og:image:alt" content="Cosmoryth: natal chart, current sky and cosmic calendar" /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content="${esc(title)} | Cosmoryth" /><meta name="twitter:description" content="${esc(description)}" /><meta name="twitter:image" content="${esc(origin)}/og.jpg" />` : ''}
+<title>${esc(title)} | ${SITE}</title>
+${metaTags({ origin, path, title, description })}
 <link rel="stylesheet" href="/auth/accounts.css" /></head>
 <body class="lamp-on">
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -697,9 +730,10 @@ function resetPage({ email = '', returnTo = '/', notice = '', error = '', status
   });
 }
 
-async function resetCodePage({ env, email, returnTo, notice = '', error = '', status = 200 }) {
+async function resetCodePage({ env, email, returnTo, notice = '', error = '', status = 200, origin = '' }) {
   const cooldown = await codeWait(env, 'reset', email);
   return page({
+    origin, path: '/auth/reset/verify', description: 'Enter the six-digit code we sent to your email, then choose a new Cosmoryth password.',
     title: 'Choose a new password',
     heading: 'Choose a new password',
     subtitleOn: 'Lamp lit. Choose a new password.',
@@ -952,6 +986,9 @@ export async function handleAuth(request, env, url) {
   /* Canonical, og:url and the preview image are absolute, so each page needs
      the origin of the request that is answering it. */
   const origin = url.origin;
+  /* The router's own answers differ only in their words: origin and path come
+     from the request that is answering. */
+  const render = (opts) => page({ origin, path, ...opts });
   if (path !== '/auth' && !path.startsWith('/auth/')) return null;
 
   if (path === '/auth' || path === '/auth/') return redirect('/auth/signin');
@@ -976,8 +1013,8 @@ export async function handleAuth(request, env, url) {
   }
 
   if (!authConfigured(env)) {
-    return page({
-      origin, path, description: 'Signing in is closed on this deployment of Cosmoryth because no account secret or database is attached.',
+    return render({
+      description: 'Signing in is closed on this deployment of Cosmoryth because no account secret or database is attached.',
       title: 'Accounts unavailable',
       heading: 'Accounts are not configured',
       lede: 'This deployment has no AUTH_SECRET or database attached, so signing in is closed.',
@@ -992,7 +1029,7 @@ export async function handleAuth(request, env, url) {
     await ensure(env.DB);
     if (path === '/auth/signin') {
       if (method === 'GET' || method === 'HEAD') return signInPage({ origin, returnTo });
-      if (method !== 'POST') return page({ origin, path: url.pathname, title: 'Method not allowed', heading: 'Use the sign-in form.', status: 405 });
+      if (method !== 'POST') return render({ title: 'Method not allowed', heading: 'Use the sign-in form.', status: 405 });
       if (!sameOriginRequest(request, env)) {
         return signInPage({ origin, returnTo, error: 'That request came from another site.', status: 403 });
       }
@@ -1032,7 +1069,7 @@ export async function handleAuth(request, env, url) {
 
     if (path === '/auth/signup') {
       if (method === 'GET' || method === 'HEAD') return signUpPage({ origin, returnTo });
-      if (method !== 'POST') return page({ origin, path: url.pathname, title: 'Method not allowed', heading: 'Use the sign-up form.', status: 405 });
+      if (method !== 'POST') return render({ title: 'Method not allowed', heading: 'Use the sign-up form.', status: 405 });
       if (!sameOriginRequest(request, env)) {
         return signUpPage({ origin, returnTo, error: 'That request came from another site.', status: 403 });
       }
@@ -1074,12 +1111,12 @@ export async function handleAuth(request, env, url) {
     }
 
     if (path === '/auth/signup/verify') {
-      if (method !== 'POST') return page({ origin, path: url.pathname, title: 'Method not allowed', heading: 'Enter the code from your email.', status: 405 });
+      if (method !== 'POST') return render({ title: 'Method not allowed', heading: 'Enter the code from your email.', status: 405 });
       if (!sameOriginRequest(request, env)) {
-        return page({ origin, path: url.pathname, title: 'Refused', heading: 'That request came from another site.', status: 403 });
+        return render({ title: 'Refused', heading: 'That request came from another site.', status: 403 });
       }
       const form = await formParams(request);
-      if (!form) return page({ origin, path: url.pathname, title: 'Too large', heading: 'That form was too large.', status: 413 });
+      if (!form) return render({ title: 'Too large', heading: 'That form was too large.', status: 413 });
       let email = '';
       try {
         email = normalizeEmail(form.get('email'));
@@ -1144,7 +1181,7 @@ export async function handleAuth(request, env, url) {
       const row = await passwordRow(env, user.sub);
       const hasPassword = !!row?.password_hash;
       if (method === 'GET' || method === 'HEAD') return passwordPage({ origin, hasPassword });
-      if (method !== 'POST') return page({ origin, path: url.pathname, title: 'Method not allowed', heading: 'Use the password form.', status: 405 });
+      if (method !== 'POST') return render({ title: 'Method not allowed', heading: 'Use the password form.', status: 405 });
       if (!sameOriginRequest(request, env)) {
         return passwordPage({ origin, hasPassword, error: 'That request came from another site.', status: 403 });
       }
@@ -1177,7 +1214,7 @@ export async function handleAuth(request, env, url) {
 
     if (path === '/auth/reset') {
       if (method === 'GET' || method === 'HEAD') return resetPage({ origin, returnTo });
-      if (method !== 'POST') return page({ origin, path: url.pathname, title: 'Method not allowed', heading: 'Use the reset form.', status: 405 });
+      if (method !== 'POST') return render({ title: 'Method not allowed', heading: 'Use the reset form.', status: 405 });
       if (!sameOriginRequest(request, env)) {
         return resetPage({ origin, returnTo, error: 'That request came from another site.', status: 403 });
       }
@@ -1209,16 +1246,16 @@ export async function handleAuth(request, env, url) {
       if (row && !await mailCode(env, email, 'reset')) {
         return resetPage({ origin, email, returnTo: back, error: 'The code could not be emailed. Try again in a moment.', status: 502 });
       }
-      return resetCodePage({ env, email, returnTo: back });
+      return resetCodePage({ origin, env, email, returnTo: back });
     }
 
     if (path === '/auth/reset/verify') {
-      if (method !== 'POST') return page({ origin, path: url.pathname, title: 'Method not allowed', heading: 'Enter the code from your email.', status: 405 });
+      if (method !== 'POST') return render({ title: 'Method not allowed', heading: 'Enter the code from your email.', status: 405 });
       if (!sameOriginRequest(request, env)) {
-        return page({ origin, path: url.pathname, title: 'Refused', heading: 'That request came from another site.', status: 403 });
+        return render({ title: 'Refused', heading: 'That request came from another site.', status: 403 });
       }
       const form = await formParams(request);
-      if (!form) return page({ origin, path: url.pathname, title: 'Too large', heading: 'That form was too large.', status: 413 });
+      if (!form) return render({ title: 'Too large', heading: 'That form was too large.', status: 413 });
       let email = '';
       try {
         email = normalizeEmail(form.get('email'));
@@ -1229,7 +1266,7 @@ export async function handleAuth(request, env, url) {
       const password = String(form.get('password') || '');
       const confirm = String(form.get('confirm') || '');
       const back = safeReturn(form.get('returnTo'));
-      const again = (error, status) => resetCodePage({ env, email, returnTo: back, error, status });
+      const again = (error, status) => resetCodePage({ origin, env, email, returnTo: back, error, status });
 
       if (!email) return again('Enter a valid email address.', 400);
       if (password.length < 8) return again('Use a password of at least 8 characters.', 400);
@@ -1270,17 +1307,17 @@ export async function handleAuth(request, env, url) {
     }
 
     if (path === '/auth/signout') {
-      if (method !== 'POST') return page({ origin, path: url.pathname, title: 'Method not allowed', heading: 'Signing out needs the button.', status: 405 });
+      if (method !== 'POST') return render({ title: 'Method not allowed', heading: 'Signing out needs the button.', status: 405 });
       if (!sameOriginRequest(request, env)) {
-        return page({ origin, path: url.pathname, title: 'Refused', heading: 'That request came from another site.', status: 403 });
+        return render({ title: 'Refused', heading: 'That request came from another site.', status: 403 });
       }
       await endSession(request, env);
       return redirect(safeReturn(url.searchParams.get('returnTo')), cookieHeader(env, '', 0, url));
     }
 
-    return page({ origin, path: url.pathname, title: 'Not found', heading: 'No such account page.', status: 404 });
+    return render({ title: 'Not found', heading: 'No such account page.', status: 404 });
   } catch (err) {
     console.error('auth route failed', err.message);
-    return page({ origin, path: url.pathname, title: 'Account error', heading: 'Something went wrong', lede: 'The account service hit an error. Try again in a moment.', status: 500 });
+    return render({ title: 'Account error', heading: 'Something went wrong', lede: 'The account service hit an error. Try again in a moment.', status: 500 });
   }
 }

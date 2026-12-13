@@ -20,7 +20,7 @@ const CSS = `
 --bg:#0b1314;--bg2:#0f191a;--fg-rgb:231,239,239;
 --panel:rgba(255,255,255,.035);--line:rgba(var(--gold-rgb),.24);
 --hover:rgba(var(--fg-rgb),.06);--hover-line:rgba(var(--fg-rgb),.24);
---ink:#e7efef;--ink2:#c8d9d8;--muted:#93a9a8;--gold:#1F6F6B;--gold2:#5FB3AC;
+--ink:#e7efef;--ink2:#c8d9d8;--muted:#93a9a8;--gold:#1F6F6B;--gold2:#5FB3AC;--gold-rgb:31,111,107;
 --violet:#8A6420;--field:#131f20;
 --serif:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--max:1120px}
