@@ -49,10 +49,10 @@ export function renderWheel(natal) {
 
   let s = '';
   s += `<svg viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="Natal chart wheel"><title>Natal chart wheel</title>
-    <circle cx="${C}" cy="${C}" r="${R.zodiacOuter}" fill="#0b0913" stroke="rgba(31,111,107,0.28)" stroke-width="0.8" />
-    <circle cx="${C}" cy="${C}" r="${R.zodiacInner}" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="0.8" />
-    <circle cx="${C}" cy="${C}" r="${R.houseRing}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.8" />
-    <circle cx="${C}" cy="${C}" r="${R.aspect}" fill="none" stroke="rgba(31,111,107,0.20)" stroke-width="0.7" />
+    <circle cx="${C}" cy="${C}" r="${R.zodiacOuter}" fill="#0b0913" stroke="rgba(255,255,255,0.20)" stroke-width="0.8" />
+    <circle cx="${C}" cy="${C}" r="${R.zodiacInner}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.8" />
+    <circle cx="${C}" cy="${C}" r="${R.houseRing}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.8" />
+    <circle cx="${C}" cy="${C}" r="${R.aspect}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.7" />
   `;
 
   /* zodiac band */
@@ -61,22 +61,21 @@ export function renderWheel(natal) {
     const a1 = angleOf(natal, startLon);
     const a2 = angleOf(natal, startLon + 30);
     const color = ELEMENT_COLOR[SIGNS[i].element];
-    s += `<path d="${arcPath(C, C, R.zodiacInner, R.zodiacOuter, a2, a1)}" fill="${color}" fill-opacity="0.055" stroke="rgba(255,255,255,0.10)" stroke-width="0.6" />`;
+    s += `<path d="${arcPath(C, C, R.zodiacInner, R.zodiacOuter, a2, a1)}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.6" />`;
     const mid = angleOf(natal, startLon + 15);
     const [gx, gy] = polar(C, C, (R.zodiacInner + R.zodiacOuter) / 2, mid);
     s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="26" fill="${color}" fill-opacity="0.8" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${glyph(SIGNS[i].glyph)}</text>`;
   }
 
-  /* degree ticks */
-  for (let d = 0; d < 360; d += 1) {
+  /* degree ticks: 5 and 30 degrees only */
+  for (let d = 0; d < 360; d += 5) {
     const a = angleOf(natal, d);
     const long = d % 30 === 0;
-    const mid = d % 5 === 0;
     const r1 = R.zodiacInner;
-    const r2 = R.zodiacInner - (long ? 9 : mid ? 5.5 : 2.5);
+    const r2 = R.zodiacInner - (long ? 9 : 5);
     const [x1, y1] = polar(C, C, r1, a);
     const [x2, y2] = polar(C, C, r2, a);
-    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,${mid ? 0.2 : 0.09})" stroke-width="${long ? 0.9 : 0.6}" />`;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,${long ? 0.32 : 0.16})" stroke-width="${long ? 0.9 : 0.6}" />`;
   }
 
   /* angles (ASC / MC / DSC / IC) */
