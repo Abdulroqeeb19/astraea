@@ -29,6 +29,18 @@ const listOf = (value) => String(value || '')
   .map((s) => s.trim())
   .filter(Boolean);
 
+/* Review mode, 13 December 2026. Every paid view is open to every visitor
+   while the site is reviewed. Set REVIEW_FREE_ACCESS=off in the deployment to
+   restore the paywall without a code change. Remove this block when the review
+   is over. */
+const REVIEW_OPEN = true;
+export function freeAccess(env) {
+  const v = String(env?.REVIEW_FREE_ACCESS ?? '').trim().toLowerCase();
+  if (['off', '0', 'false', 'no'].includes(v)) return false;
+  if (['on', '1', 'true', 'yes'].includes(v)) return true;
+  return REVIEW_OPEN;
+}
+
 export function isOwner(env, user) {
   if (!user || !user.sub) return false;
   return listOf(env.OWNER_SUBS).includes(user.sub);

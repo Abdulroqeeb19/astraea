@@ -87,6 +87,8 @@ export function ownershipState(feature, key, onChange) {
   const s = snapshot;
   if (!s) return 'not-owned';
   if (s.owner) return 'owned';
+  /* Review mode: the Worker says every paid view is open to everyone. */
+  if (s.freeAccess) return 'owned';
   const cached = (s.unlocks || []).some((u) => u.feature === feature && u.chartKey === key);
   if (!cached) return 'not-owned';
   const id = `${feature}|${key}`;

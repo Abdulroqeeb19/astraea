@@ -17,7 +17,7 @@ import { openStore } from './store.js';
 import { sendMail, mailConfigured } from './mail.js';
 import { FEATURES, FEATURE_KEYS, amountFor, formatPrice } from '../src/lib/pricing.js';
 import { validChartKey } from '../src/lib/chart-key.js';
-import { isOwner, openEntitlements } from './entitlements.js';
+import { isOwner, freeAccess, openEntitlements } from './entitlements.js';
 import {
   accountTakesEmail, clearSessionCookie, deleteAccount, mailEmailChangeCode, mailEmailChanged,
   moveAccountEmail, sessionKey,
@@ -658,6 +658,7 @@ async function entitlementState(request, env, ctx) {
     signedIn: !!user,
     user: userView(user),
     owner,
+    freeAccess: freeAccess(env),
     unlocks,
     claims,
     pendingTransfers,
@@ -1490,6 +1491,7 @@ async function ownsFeature(request, env, ctx, url) {
   if (!FEATURES[feature]) return json({ ok: false, error: 'Unknown feature.' }, 400);
   if (!validChartKey(chartKey)) return json({ ok: false, error: 'Cast a chart first.' }, 400);
   if (isOwner(env, user)) return json({ ok: true, owned: true, owner: true });
+  if (freeAccess(env)) return json({ ok: true, owned: true, freeAccess: true });
   if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
   const owned = await (await openEntitlements(env.DB)).has(user.sub, feature, chartKey);
   return json({ ok: true, owned });

@@ -951,7 +951,8 @@ test('the owner can prove the Paystack key is accepted, and only the owner', asy
 });
 
 test('the server answers whether an account owns a chart', async () => {
-  const h = harness({ env: { OWNER_SUBS: 'owner-1' } });
+  /* Review mode is off here, so this test still checks the paid path. */
+  const h = harness({ env: { OWNER_SUBS: 'owner-1', REVIEW_FREE_ACCESS: 'off' } });
   const key = chartKey(PROFILE);
   try {
     const anon = await call(h.env, `/api/entitlements/has?feature=risk&chartKey=${key}`);
@@ -974,6 +975,26 @@ test('the server answers whether an account owns a chart', async () => {
 
     const bad = await call(h.env, '/api/entitlements/has?feature=nope&chartKey=nope', { ctx: signedIn('buyer-1') });
     assert.equal(bad.status, 400);
+  } finally { h.restore(); }
+});
+
+test('review mode opens every paid view without a payment', async () => {
+  const h = harness({ env: { REVIEW_FREE_ACCESS: 'on' } });
+  const key = chartKey(PROFILE);
+  try {
+    const res = await call(
+      h.env,
+      `/api/entitlements/has?feature=risk&chartKey=${key}`,
+      { ctx: signedIn('buyer-2') },
+    );
+    const body = await res.json();
+    assert.equal(body.owned, true);
+    assert.equal(body.freeAccess, true);
+
+    const state = await call(h.env, '/api/entitlements', { ctx: signedIn('buyer-2') });
+    const snap = await state.json();
+    assert.equal(snap.freeAccess, true);
+    assert.equal(snap.owner, false);
   } finally { h.restore(); }
 });
 
