@@ -951,8 +951,8 @@ test('the owner can prove the Paystack key is accepted, and only the owner', asy
 });
 
 test('the server answers whether an account owns a chart', async () => {
-  /* Review mode is off here, so this test still checks the paid path. */
-  const h = harness({ env: { OWNER_SUBS: 'owner-1', REVIEW_FREE_ACCESS: 'off' } });
+  /* No review flag: this is the paid path a plain deploy runs. */
+  const h = harness({ env: { OWNER_SUBS: 'owner-1' } });
   const key = chartKey(PROFILE);
   try {
     const anon = await call(h.env, `/api/entitlements/has?feature=risk&chartKey=${key}`);
