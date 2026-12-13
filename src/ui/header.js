@@ -36,7 +36,7 @@ export function setTheme(next) {
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* storage blocked */ }
   }
-  const chrome = themeNow() === 'dark' ? '#0a0e1f' : '#f6f7fb';
+  const chrome = themeNow() === 'dark' ? '#0b1314' : '#f6f9f9';
   for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.setAttribute('content', chrome);
   syncThemeButtons();
 }

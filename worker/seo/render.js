@@ -17,23 +17,23 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
 const CSS = `
 *,*::before,*::after{box-sizing:border-box}
 :root{color-scheme:light dark;
---bg:#0a0e1f;--bg2:#0f1324;--fg-rgb:255,255,255;
---panel:rgba(255,255,255,.035);--line:rgba(31,111,107,.24);
+--bg:#0b1314;--bg2:#0f191a;--fg-rgb:231,239,239;
+--panel:rgba(255,255,255,.035);--line:rgba(var(--gold-rgb),.24);
 --hover:rgba(var(--fg-rgb),.06);--hover-line:rgba(var(--fg-rgb),.24);
---ink:#e8eaf2;--ink2:#b8bed4;--muted:#9aa0b8;--gold:#1F6F6B;--gold2:#5FB3AC;
---violet:#8A6420;--field:#0c0a15;
+--ink:#e7efef;--ink2:#c8d9d8;--muted:#93a9a8;--gold:#1F6F6B;--gold2:#5FB3AC;
+--violet:#8A6420;--field:#131f20;
 --serif:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 --sans:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--max:1120px}
 /* Follow the OS scheme, so a phone in light mode keeps the app's light look
    when it follows a link into a server-rendered page. */
-@media (prefers-color-scheme: light){:root:not([data-theme]){--bg:#f6f7fb;--bg2:#eef0f7;--fg-rgb:10,14,31;
---panel:rgba(10,14,31,.04);--line:rgba(31,111,107,.30);
---ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#1F6F6B;--gold2:#1F6F6B;
---violet:#8A6420;--field:#eef0f7}}
-:root[data-theme="light"]{color-scheme:light;--bg:#f6f7fb;--bg2:#eef0f7;--fg-rgb:10,14,31;
---panel:rgba(10,14,31,.04);--line:rgba(31,111,107,.30);
---ink:#0f1324;--ink2:#2a2f45;--muted:#4a5068;--gold:#1F6F6B;--gold2:#1F6F6B;
---violet:#8A6420;--field:#eef0f7}
+@media (prefers-color-scheme: light){:root:not([data-theme]){--bg:#f6f9f9;--bg2:#edf3f2;--fg-rgb:15,31,30;
+--panel:rgba(10,14,31,.04);--line:rgba(var(--gold-rgb),.30);
+--ink:#0f1f1e;--ink2:#2c4443;--muted:#4b6362;--gold:#1F6F6B;--gold2:#1F6F6B;
+--violet:#8A6420;--field:#edf3f2}}
+:root[data-theme="light"]{color-scheme:light;--bg:#f6f9f9;--bg2:#edf3f2;--fg-rgb:15,31,30;
+--panel:rgba(10,14,31,.04);--line:rgba(var(--gold-rgb),.30);
+--ink:#0f1f1e;--ink2:#2c4443;--muted:#4b6362;--gold:#1F6F6B;--gold2:#1F6F6B;
+--violet:#8A6420;--field:#edf3f2}
 :root[data-theme="dark"]{color-scheme:dark}
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:400 600;font-display:swap;
 src:url('/fonts/cormorant-garamond-400-normal.woff2') format('woff2')}
@@ -41,15 +41,17 @@ src:url('/fonts/cormorant-garamond-400-normal.woff2') format('woff2')}
 src:url('/fonts/inter-400-normal.woff2') format('woff2')}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink2);font-family:var(--sans);font-size:16px;line-height:1.65}
-a{color:var(--gold2);text-decoration:none;border-bottom:1px solid rgba(31,111,107,.28)}
+a{color:var(--gold2);text-decoration:none;border-bottom:1px solid rgba(var(--gold-rgb),.28)}
 a:hover,a:focus-visible{color:var(--ink);border-bottom-color:var(--gold)}
 :focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:2px}
+::selection{background:var(--gold);color:#fff}
+mark{background:var(--gold);color:#fff;padding:0 .15em;border-radius:3px}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
-.skip{position:absolute;left:-9999px}
-.skip:focus{left:12px;top:12px;background:var(--ink);color:var(--bg);padding:12px 16px;z-index:9}
+.skip{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip:focus{position:absolute;width:auto;height:auto;overflow:visible;clip-path:none;left:12px;top:12px;background:var(--ink);color:var(--bg);padding:12px 16px;z-index:9}
 header.site{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5;min-height:64px}
-.bar{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap;padding:12px 0}
-.brand{display:flex;align-items:center;gap:12px;border:0;color:var(--ink)}
+.bar{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap;padding-block:12px}
+.brand{display:flex;align-items:center;gap:12px;border:0;color:var(--ink);min-width:0}
 .brand-mark{width:40px;height:40px;flex:0 0 auto;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--panel)}
 .brand-mark svg{width:24px;height:24px}
 .brand b{font-family:var(--serif);font-size:22px;letter-spacing:.26em;font-weight:500;color:var(--ink);text-transform:uppercase}
@@ -62,7 +64,7 @@ nav.site details.nav-group[open] .nav-sub{display:block}
 nav.site .nav-sub{display:none;position:absolute;top:100%;left:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 0;min-width:160px;z-index:10}
 nav.site .nav-sub a{display:block}
 nav.site a:hover{background:var(--hover);color:var(--ink)}
-nav.site a[aria-current=page]{background:rgba(31,111,107,.12);color:var(--gold2)}
+nav.site a[aria-current=page]{background:rgba(var(--gold-rgb),.12);color:var(--gold2)}
 .theme-toggle{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;display:grid;place-items:center;padding:0;margin-left:6px}
 .theme-toggle:hover{background:var(--hover);color:var(--ink)}
 .theme-toggle .icon{width:18px;height:18px}
@@ -100,18 +102,19 @@ p{margin:0 0 14px;max-width:74ch}
 .tile span{font-size:13px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 4px}
 caption{caption-side:top;text-align:left;font-size:13px;color:var(--muted);padding-bottom:8px}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(31,111,107,.1)}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(var(--gold-rgb),.1)}
 th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500}
-td.num,th.num{font-variant-numeric:tabular-nums}
+td.num,th.num{font-variant-numeric:tabular-nums slashed-zero}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:slashed-zero}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .glyph{color:var(--gold2);font-family:'Noto Sans Symbols 2',var(--sans);font-variant-emoji:text}
 .rx{color:var(--violet);font-size:11px;letter-spacing:.08em;margin-left:6px;text-transform:uppercase}
 .pill{display:inline-flex;align-items:center;min-height:32px;padding:4px 11px;border-radius:999px;
 border:1px solid var(--line);font-size:12.5px;color:var(--ink2);margin:0 6px 6px 0}
-.pill.gold{color:var(--gold2);border-color:rgba(31,111,107,.45)}
+.pill.gold{color:var(--gold2);border-color:rgba(var(--gold-rgb),.45)}
 .pill.violet{color:var(--violet);border-color:var(--line)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;
-background:var(--gold);color:#fff;font-weight:600;border:0;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase}
+background:var(--gold);color:#fff;font-weight:600;border:0;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .btn:hover{color:#fff;filter:brightness(1.06)}
 .btn:focus-visible{color:#fff;filter:none}
 .btn.ghost:focus-visible{color:var(--ink)}
@@ -132,6 +135,8 @@ footer.site a:hover{color:var(--ink)}
 .legal{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.7}
 @media (max-width:640px){
  .bar{gap:10px}
+ .brand span{display:none}
+ .brand b{font-size:19px;letter-spacing:.2em}
  nav.site{width:100%;margin-left:0;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
  nav.site a{white-space:nowrap;font-size:13px;padding:0 10px}
  main{padding-top:22px}
@@ -368,8 +373,8 @@ export function layout({
 ${noindex
     ? '<meta name="robots" content="noindex, nofollow" />'
     : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />'}
-<meta name="theme-color" content="#0E1A20" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0B1314" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F6F9F9" media="(prefers-color-scheme: light)" />
 <meta property="og:type" content="${ogType}" />
 <meta property="og:site_name" content="${esc(site.name)}" />
 <meta property="og:title" content="${esc(title)}" />
@@ -405,7 +410,7 @@ ${extraHead}
   function set(next){
     document.documentElement.dataset.theme=next;
     try{localStorage.setItem(K,next);}catch(e){}
-    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',next==='dark'?'#0E1A20':'#F4EFE6');});
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',next==='dark'?'#0B1314':'#F6F9F9');});
     sync();
   }
   function ready(){

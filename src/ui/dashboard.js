@@ -276,6 +276,18 @@ function overviewSection(d) {
 /* ------------------------------------------------------------------ */
 function alertsSection(d) {
   const a = d.alerts;
+  /* Urgency lives in the sentence only: no timer, no badge, no pulse. The
+     nearest exact hit inside a week leads; a station inside two weeks follows. */
+  const nextHit = (a.exact || []).find((e) => e.daysAhead <= 7);
+  const nextStation = (a.stations || []).find((s) => s.daysAhead <= 14);
+  const when = (d) => (d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`);
+  const VERB = { conjunction: 'conjuncts', sextile: 'sextiles', square: 'squares', trine: 'trines', opposition: 'opposes' };
+  const verb = (name) => VERB[name] || `${name}s`;
+  const urgency = nextHit
+    ? `<p class="db-urgency"><b>${esc(nextHit.body)}</b> ${esc(verb(String(nextHit.aspect.name).toLowerCase()))} your ${esc(nextHit.natalPoint)} ${when(nextHit.daysAhead)}.</p>`
+    : nextStation
+      ? `<p class="db-urgency"><b>${esc(nextStation.body)}</b> ${nextStation.toRetro ? 'stations retrograde' : 'turns direct again'} ${when(nextStation.daysAhead)}.</p>`
+      : '';
   const transitRows = a.active.length
           ? a.active.map((h) => `<div class="transit-row">
         <span class="db-glyph">${PLANETS[h.transit]?.glyph || ''}</span>
@@ -325,6 +337,7 @@ function alertsSection(d) {
       <h2>Personal transit alerts</h2>
       <span class="db-sec-note">the sky against your natal chart</span>
     </div>
+    ${urgency}
     <div class="db-grid-2">
       <div class="card">
         <div class="card-head"><div class="card-title">Active transits<small>within tight orb right now</small></div><span class="pill">${a.active.length}</span></div>

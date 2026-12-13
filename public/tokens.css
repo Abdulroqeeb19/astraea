@@ -1,21 +1,33 @@
-/* Shared colour tokens for the account pages and the app. Edit here. */
+/* Shared colour tokens for the account pages and the app. Edit here.
+   One brand hue (teal, about 177) builds every neutral: the dark backgrounds,
+   the light backgrounds, the borders and the greys all sit on it. The same
+   ramp is repeated in src/styles.css and worker/seo/render.js, because a
+   Worker page cannot import this file at build time. */
 :root {
   color-scheme: dark;
-  --bg: #0a0e1f;
-  --ivory: #e8eaf2;
-  --muted: #9aa0b8;
+  --n050: #f6f9f9; --n100: #edf3f2; --n150: #e1eaea; --n200: #d5e2e1;
+  --n250: #c8d9d8; --n300: #c1d7d6; --n350: #a8bcbb; --n400: #93a9a8;
+  --n500: #6b8483; --n550: #587372; --n600: #4b6362; --n650: #3f5a59;
+  --n700: #375554; --n800: #254140; --n850: #192729; --n900: #131f20;
+  --n925: #0f191a; --n950: #0b1314;
   --gold: #1F6F6B;
   --gold-soft: #5FB3AC;
+  --bg: var(--n950);
+  --ivory: var(--n100);
+  --muted: var(--n400);
   --line: rgba(31, 111, 107, 0.24);
+  --focus: #5FB3AC;
+  --on-gold: #fff;
 }
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --bg: #f6f7fb;
-    --ivory: #0f1324;
-    --muted: #4a5068;
+    --bg: var(--n050);
+    --ivory: var(--n900);
+    --muted: var(--n600);
     --gold: #1F6F6B;
     --gold-soft: var(--gold);
     --line: rgba(31, 111, 107, 0.30);
+    --focus: #1F6F6B;
   }
 }
