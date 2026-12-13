@@ -66,6 +66,13 @@ The Worker needs a D1 database bound as `DB`, and these variables set on the dep
 | `ASSISTANT_DAILY_LIMIT` | `200` | Answers per UTC day across every visitor, counted in D1. The per-visitor limit (25 an hour) still applies; this is the backstop that survives a crowd with fresh IPs. |
 | `INDEXNOW_KEY` | _(empty)_ | IndexNow key. When set, the Worker serves it at `/<key>.txt` for domain verification. Until it is set that route returns 404 and `scripts/indexnow.mjs` refuses to run. |
 
+## Review mode
+
+`REVIEW_FREE_ACCESS` opens every paid view to every visitor while the site is
+reviewed. It defaults to off: a deploy without the variable keeps the paywall
+closed. To close review mode, remove `REVIEW_FREE_ACCESS` from the deployment
+settings and deploy again; the paywall returns.
+
 ## Search and AI visibility
 
 The public pages are rendered by the Worker from the same ephemeris modules the
