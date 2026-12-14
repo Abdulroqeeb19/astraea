@@ -1,0 +1,27 @@
+name: Chart wheel
+
+# The wheel test reads the generated SVG markup, so it needs no browser and no
+# build. It runs on every push to any branch and on every pull request: a
+# layout drift shows up in the checks before it reaches main.
+#
+# The full suite in ci.yml also runs npm test, which includes this file. This
+# job is the quick version, so a wheel drift is reported in a minute instead of
+# waiting for the audit, the accuracy report and the site build.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/wheel.test.mjs
