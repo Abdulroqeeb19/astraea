@@ -144,6 +144,18 @@ export function numerology(profile) {
 
   const lifePathRaw = sumDigits(`${m}${d}${y}`);
   const lifePath = reduce(lifePathRaw);
+  const yearRaw = sumDigits(String(y));
+  const monthReduced = reduce(m);
+  const dayReduced = reduce(d);
+  const yearReduced = reduce(y);
+  const challenges = {
+    first: Math.abs(monthReduced - dayReduced),
+    second: Math.abs(dayReduced - yearReduced),
+    third: Math.abs(monthReduced - yearReduced),
+  };
+  challenges.main = Math.abs(challenges.first - challenges.second);
+  const rawSums = [lifePathRaw, lettersSum(name, 'all'), lettersSum(name, 'vowels'), lettersSum(name, 'consonants')].filter((n) => n > 0);
+  const karmicDebts = [...new Set(rawSums.filter((n) => [13, 14, 16, 19].includes(n)))];
 
   /* A name with no Latin letters (or no vowels at all, such as Lynn) has no
      number rather than a zero, so the app can say it has none. */
@@ -170,6 +182,10 @@ export function numerology(profile) {
     birthMonthNum: m,
     birthDay: d,
     birthMonth: m,
+    challenges,
+    challengeNumbers: challenges,
+    karmicDebts,
+    karmicDebtNumbers: karmicDebts,
     local,
     meanings: {
       lifePath: NUMBERS[lifePath],
@@ -196,6 +212,14 @@ export function numerologyForDay(n, dateLocal) {
   const pm = reduce(py + reduce(currentMonth));
   const pd = reduce(pm + reduce(currentDay));
   return { personalYear: py, personalMonth: pm, personalDay: pd, meaning: NUMBERS[pd] };
+}
+
+export function challengeNumbers(profile) {
+  return numerology(profile).challenges;
+}
+
+export function karmicDebtNumbers(profile) {
+  return numerology(profile).karmicDebts;
 }
 
 export function cycleNine(personalYear) {

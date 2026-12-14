@@ -1268,6 +1268,9 @@ ${keyFacts('The short version', [
 <h2>The assistant</h2>
 <p>The assistant is served through Freebuff (freebuff.com), using the DeepSeek V4.1 Flash model. It receives only the signs and houses on screen.</p>
 
+<h2>Remedies</h2>
+<p>Remedy choices, saved favourites and a chosen faith tradition are stored in this browser only. They are not sent to the server, are not included in the digest or share image, and can be cleared at any time.</p>
+
 <h2>Your choices</h2>
 <p>Every free feature works without an address. Any digest unsubscribes in one click, and digest-only subscribers get a tokenised <em>Delete my data</em> link in every email. Signed in, the account menu has <em>Download my data</em> and <em>Delete my data</em>. Unconfirmed addresses are deleted after 30 days. For anything else, use the <a href="/contact">contact page</a>.</p>
 
@@ -1288,6 +1291,9 @@ function buildTerms() {
 
 <h2>Entertainment and reflection</h2>
 <p>Astrology here is for entertainment and reflection. Nothing is a prediction, a diagnosis or professional advice. A day score summarises computed conditions, not what will happen. Decisions about health, money, law or safety belong with a qualified professional and with you.</p>
+
+<h2>Remedies</h2>
+<p>Remedies are for reflection and for cultural or spiritual interest. They are not professional advice, and the health and wellbeing module is not medical advice and does not replace a licensed clinician.</p>
 
 <h2>Your account and your data</h2>
 <p>You are responsible for the birth data you enter: an approximate time gives an approximate chart, and the interface marks what it cannot know. Do not store another person's details without their knowledge.</p>
