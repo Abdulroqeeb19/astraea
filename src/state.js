@@ -26,6 +26,8 @@ export const state = {
   shared: false,
   nextMonth: null,
   dayZone: null,
+  synastryB: null,
+  synastryTarget: 'a',
 };
 
 export function resetState() {
@@ -54,6 +56,8 @@ export function resetState() {
   state.shared = false;
   state.nextMonth = null;
   state.dayZone = null;
+  state.synastryB = null;
+  state.synastryTarget = 'a';
 }
 
 export const DEFAULT_PROFILE = {

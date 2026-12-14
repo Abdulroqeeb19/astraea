@@ -10,6 +10,7 @@ import {
 const STORE = 'cosmoryth.profile.v2';
 
 let _render = null, _compute = null, _replacePageHash = null;
+let _target = 'main';
 export function setBirthFns(fns) {
   _render = fns.render;
   _compute = fns.compute;
@@ -192,12 +193,14 @@ export function wireBirthPlace(root) {
   syncUnknown();
 }
 
-export function openBirthModal() {
+export function openBirthModal(target = 'main') {
+  _target = target;
   /* A first visit holds only the sample chart, so the form starts empty: the
      reader should not be offered Alex Rivera's details as their own. */
-  const p = state.profile.sample
-    ? { ...state.profile, name: '', date: '', time: '', offset: '', lat: '', lon: '', place: '', timezone: '' }
-    : state.profile;
+  const base = target === 'b' ? (state.synastryB || state.profile) : state.profile;
+  const p = base.sample
+    ? { ...base, name: '', date: '', time: '', offset: '', lat: '', lon: '', place: '', timezone: '' }
+    : base;
   openModal(`
   <div class="modal-back" data-close-modal>
     <div class="modal">
@@ -316,7 +319,7 @@ export function openBirthModal() {
       root.querySelector('#manual-place').open = true;
       return;
     }
-    castProfile({
+    const nextProfile = {
       name: String(fd.get('name') || '').trim() || 'Unnamed',
       date,
       time,
@@ -328,7 +331,22 @@ export function openBirthModal() {
       houseSystem: String(fd.get('houseSystem')),
       timeUnknown: unknown,
       sample: false,
-    });
+    };
+    if (_target === 'a') {
+      castProfile(nextProfile);
+      state.view = 'synastry';
+      if (_render) _render({ scroll: false });
+      return;
+    }
+    if (_target === 'b') {
+      state.synastryB = nextProfile;
+      try { localStorage.setItem('cosmoryth.synastryB.v1', JSON.stringify(nextProfile)); } catch (e) { /* ignore */ }
+      closeModal();
+      state.view = 'synastry';
+      if (_render) _render({ scroll: false });
+    } else {
+      castProfile(nextProfile);
+    }
   });
 }
 

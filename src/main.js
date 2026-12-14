@@ -1,4 +1,4 @@
-import { buildNatalChart } from './astro/chart.js';
+import { buildNatalChart, interAspects, houseOverlays } from './astro/chart.js';
 import { positionsAt, inSignParts, norm360, houseOf, deltaTSeconds } from './astro/astronomy.js';
 import { ACCURACY } from './data/accuracy.js';
 import * as F from './astro/forecast.js';
@@ -11,7 +11,7 @@ import {
 import { dignityReport } from './astro/dignity.js';
 import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
 import { defaultElection } from './lib/election-default.js';
-import { renderWheel, moonDisc } from './ui/wheel.js';
+import { renderWheel, renderBiWheel, moonDisc } from './ui/wheel.js';
 import { searchPlaces, placeMeta } from './ui/place-search.js';
 import {
   offsetForLocal, zoneAbbr, isValidZone, todayIn, dayZone, dayZoneNote,
@@ -53,6 +53,10 @@ resetState();
 resetMonthCache();
 resetEventsCache();
 state.profile = loadProfile();
+try {
+  const rawB = localStorage.getItem('cosmoryth.synastryB.v1');
+  if (rawB) state.synastryB = { ...DEFAULT_PROFILE, ...JSON.parse(rawB) };
+} catch (e) { /* ignore */ }
 setRender(render);
 setRender(render);
 
@@ -193,6 +197,62 @@ async function saveChartImage(button) {
     if (button) button.disabled = false;
   }
 }
+
+function renderSynastry() {
+  const profileA = state.profile;
+  const profileB = state.synastryB;
+  const dateA = birthUTC(profileA);
+  const natalA = buildNatalChart({ name: profileA.name, dateUTC: dateA, lat: Number(profileA.lat), lon: Number(profileA.lon), offset: Number(profileA.offset), place: profileA.place, houseSystem: profileA.houseSystem || 'placidus' });
+  natalA.approx = !!profileA.timeUnknown;
+
+  if (!profileB) {
+    return `
+      <div class="chart-head"><h1 class="who">Synastry</h1></div>
+      <div class="card" style="margin-top:18px">
+        <p class="small muted">Choose a second chart to compare with ${esc(profileA.name || 'Person A')}.</p>
+        <button class="btn primary" data-open-synastry-b>Add Person B</button>
+      </div>`;
+  }
+
+  const dateB = birthUTC(profileB);
+  const natalB = buildNatalChart({ name: profileB.name, dateUTC: dateB, lat: Number(profileB.lat), lon: Number(profileB.lon), offset: Number(profileB.offset), place: profileB.place, houseSystem: profileB.houseSystem || 'placidus' });
+  natalB.approx = !!profileB.timeUnknown;
+
+  const aspects = interAspects(natalA, natalB);
+  const houses = houseOverlays(natalA, natalB);
+
+  const bInA = houses.bInA.map((r) => `<li>${esc(r.label)} in house ${r.house == null ? 'n/a' : r.house}</li>`).join('');
+  const aInB = houses.aInB.map((r) => `<li>${esc(r.label)} in house ${r.house == null ? 'n/a' : r.house}</li>`).join('');
+
+  return `
+  <div class="chart-head">
+    <div>
+      <p class="eyebrow">Synastry | ${natalA.approx || natalB.approx ? 'some angles approximate' : 'full charts'}</p>
+      <h1 class="who">${esc(profileA.name || 'Person A')} and ${esc(profileB.name || 'Person B')}</h1>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" data-open-synastry-a>Edit Person A</button>
+      <button class="btn" data-open-synastry-b>Edit Person B</button>
+    </div>
+  </div>
+  ${natalA.approx ? '<p class="small muted">Person A birth time unknown: houses and Ascendant skipped for A.</p>' : ''}
+  ${natalB.approx ? '<p class="small muted">Person B birth time unknown: houses and Ascendant skipped for B.</p>' : ''}
+  <div class="card wheel-wrap">${renderBiWheel(natalA, natalB, aspects)}</div>
+  <div class="card" style="margin-top:18px">
+    <div class="card-head"><div class="card-title">Inter-aspects<small>tightest orb first</small></div></div>
+    <ul class="aspect-list">
+      ${aspects.slice(0, 24).map((a) => `<li>${esc(a.oneLine)} (${a.orb.toFixed(1)} deg)</li>`).join('') || '<li class="muted small">No inter-aspects within orb.</li>'}
+    </ul>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <div class="card-head"><div class="card-title">House overlays</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div><p class="small muted">B's planets in A's houses</p><ul>${bInA}</ul></div>
+      <div><p class="small muted">A's planets in B's houses</p><ul>${aInB}</ul></div>
+    </div>
+  </div>`;
+}
+
 
 function renderChart() {
   const natal = state.natal;
@@ -465,6 +525,7 @@ function render({ scroll = true } = {}) {
     playbook: renderPlaybook,
     numerology: renderNumerology,
     journal: renderJournal,
+    synastry: renderSynastry,
     settings: () => settingsView({ theme: themeChoice() }),
   }[state.view];
 
@@ -708,6 +769,8 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.dataset.openBirth !== undefined) { openBirthModal(); return; }
+  if (t.hasAttribute('data-open-synastry-a')) { openBirthModal('a'); return; }
+  if (t.hasAttribute('data-open-synastry-b')) { openBirthModal('b'); return; }
   if (t.dataset.copyFacts !== undefined) {
     const pre = document.getElementById('chart-facts-text');
     const status = document.getElementById('facts-status');
@@ -859,6 +922,7 @@ if (!bootShared && bootPage >= 0) state.dbPage = bootPage;
 /* /settings is served by the app shell, so a link and a refresh both land on
    the settings view instead of the dashboard. */
 if (!bootShared && window.location.pathname.replace(/\/+$/, '') === '/settings') state.view = 'settings';
+if (!bootShared && window.location.pathname.replace(/\/+$/, '') === '/synastry') state.view = 'synastry';
 /* Paint the chrome and a loader in the first frame, then cast the chart. The
    ephemeris work is heavy enough that waiting for it leaves the page blank. */
 state.booting = true;
