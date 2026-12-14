@@ -29,3 +29,10 @@ test('module B has at least 10 remedies', () => {
 test('module C has at least 10 remedies', () => {
   assert.ok(ALL_REMEDIES.filter((r) => r.module === 'C').length >= 10);
 });
+
+test('module D has at least 8 remedies per tradition', () => {
+  for (const t of ['islamic', 'christian', 'yoruba', 'igbo']) {
+    const n = ALL_REMEDIES.filter((r) => r.module === 'D' && r.tradition === t).length;
+    assert.ok(n >= 8, `${t} has ${n}`);
+  }
+});
