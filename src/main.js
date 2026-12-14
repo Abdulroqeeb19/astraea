@@ -17,7 +17,7 @@ import {
   offsetForLocal, zoneAbbr, isValidZone, todayIn, dayZone, dayZoneNote,
 } from './lib/timezone.js';
 import { profileFromHash } from './lib/share.js';
-import { chartImageSvg, chartImageBlob, chartImageName, symbolFontDataUrl } from './lib/chart-image.js';
+import { chartImageSvg, chartImageBlob, chartImageName, symbolFontDataUrl, shareImageBlob } from './lib/chart-image.js';
 import { subscribeCard, wireSubscribe, gateSubscribe } from './ui/subscribe.js';
 import { journalCard, wireJournal, entriesFor, journalView, wireJournalView, clearAll } from './ui/journal.js';
 import { buildPlaybook } from './lib/playbook.js';
@@ -200,6 +200,37 @@ async function saveChartImage(button) {
   }
 }
 
+async function shareChartImage(button) {
+  const status = document.getElementById('share-status');
+  const label = button?.textContent || 'Share image';
+  if (button) { button.disabled = true; button.textContent = 'Preparing...'; }
+  try {
+    const wheel = document.querySelector('.wheel-wrap svg');
+    if (!wheel) throw new Error('no wheel on screen');
+    const font = await symbolFontDataUrl().catch(() => '');
+    const blob = await chartImageBlob(chartImageSvg(wheel.outerHTML, font));
+    const result = await shareImageBlob(blob, chartImageName(state.profile));
+    if (status) {
+      status.textContent = result === 'shared'
+        ? 'Image shared. It is the wheel only: no name, date or place is printed on it.'
+        : 'Image saved. It is the wheel only: no name, date or place is printed on it.';
+      status.classList.remove('bad');
+    }
+    if (button) {
+      button.textContent = result === 'shared' ? 'Shared' : 'Saved';
+      setTimeout(() => { if (button.isConnected) button.textContent = label; }, 2400);
+    }
+  } catch {
+    if (status) {
+      status.textContent = 'This browser could not share the image. Save image works instead.';
+      status.classList.add('bad');
+    }
+    if (button) button.textContent = label;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 function renderSynastry() {
   const profileA = state.profile;
   const profileB = state.synastryB;
@@ -292,6 +323,7 @@ function renderChart() {
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         ${profile.sample ? `<span class="sample-flag">Sample chart - enter your own data</span>` : ''}
         <button class="btn" data-save-image>Save image</button>
+        <button class="btn" data-share-image data-share-chart data-share-chart-image>Share image</button>
         <button class="btn" data-open-birth>Edit birth data</button>
       </div>
       <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
@@ -722,6 +754,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.hasAttribute('data-save-image')) { e.preventDefault(); saveChartImage(t); return; }
+  if (t.hasAttribute('data-share-image') || t.hasAttribute('data-share-chart') || t.hasAttribute('data-share-chart-image')) { e.preventDefault(); shareChartImage(t); return; }
   if (t.hasAttribute('data-install-app') || t.hasAttribute('data-pwa-install-button')) { e.preventDefault(); PWA.installApp(); return; }
   if (t.hasAttribute('data-update-app') || t.hasAttribute('data-pwa-update-button')) { e.preventDefault(); PWA.updateApp(); return; }
   if (t.hasAttribute('data-dismiss-pwa') || t.hasAttribute('data-pwa-dismiss')) { e.preventDefault(); PWA.dismissPwa(); return; }
