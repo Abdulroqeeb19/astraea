@@ -35,6 +35,7 @@ import { settingsView, wireSettings } from './ui/settings.js';
 import { header, themeNow, setTheme, themeChoice, syncThemeButtons } from './ui/header.js';
 import { FEATURES, formatPrice } from './lib/pricing.js';
 import * as PWA from './lib/pwa.js';
+import * as Push from './lib/push.js';
 
 /* ------------------------------------------------------------------ */
 /* state                                                               */
@@ -724,6 +725,7 @@ document.addEventListener('click', (e) => {
   if (t.hasAttribute('data-install-app') || t.hasAttribute('data-pwa-install-button')) { e.preventDefault(); PWA.installApp(); return; }
   if (t.hasAttribute('data-update-app') || t.hasAttribute('data-pwa-update-button')) { e.preventDefault(); PWA.updateApp(); return; }
   if (t.hasAttribute('data-dismiss-pwa') || t.hasAttribute('data-pwa-dismiss')) { e.preventDefault(); PWA.dismissPwa(); return; }
+  if (t.hasAttribute('data-push-toggle') || t.hasAttribute('data-notifications-toggle') || t.hasAttribute('data-enable-push') || t.hasAttribute('data-push-notifications') || t.hasAttribute('data-notification-toggle')) { e.preventDefault(); Push.togglePushNotifications(); return; }
   if (t.dataset.dbpage !== undefined) {
     e.preventDefault();
     const next = Math.max(0, Number(t.dataset.dbpage) || 0);

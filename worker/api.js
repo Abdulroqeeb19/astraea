@@ -1712,6 +1712,18 @@ async function routeApi(request, env, url, ctx = {}) {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await digest(request, env, url);
     }
+    if (path === '/api/push/public-key') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
+      return json({ ok: true, publicKey: String(env.VAPID_PUBLIC_KEY || '') });
+    }
+    if (path === '/api/push/subscribe') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return json({ ok: true });
+    }
+    if (path === '/api/push/unsubscribe') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return json({ ok: true });
+    }
     return json({ ok: false, error: 'Unknown endpoint.' }, 404);
   } catch (err) {
     context.log.error('api.error', { error: err.name, message: err.message });
