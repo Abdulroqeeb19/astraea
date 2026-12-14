@@ -57,6 +57,12 @@ export function header() {
   /* The chrome paints before the sky is computed, so the moon chip waits. */
   const phaseGlyph = sky ? moonDisc(sky.mp.angle, sky.mp.illumination) : '';
   return `
+  <div id="pwa-banner" class="pwa-banner pwa-install-banner" hidden data-pwa-banner data-pwa-install data-pwa-update aria-live="polite">
+    <span class="pwa-banner-text" data-pwa-text>Install Cosmoryth for offline use</span>
+    <button type="button" class="btn sm" data-install-app data-pwa-install-button>Install</button>
+    <button type="button" class="btn sm" data-update-app data-pwa-update-button hidden>Update</button>
+    <button type="button" class="btn ghost sm" data-dismiss-pwa data-pwa-dismiss aria-label="Dismiss">Dismiss</button>
+  </div>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="topbar">
     <div class="topbar-inner">
