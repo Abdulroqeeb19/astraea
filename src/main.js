@@ -450,6 +450,7 @@ import { renderCalendar, getMonth } from './ui/calendar.js';
 import { renderEvents, getEvents, resetEventsCache } from './ui/events.js';
 import { renderPlaybook } from './ui/playbook.js';
 import { renderNumerology } from './ui/numerology.js';
+import { renderRemedies, wireRemedies } from './ui/remedies.js';
 import { openBirthModal, setBirthFns } from './ui/birth-modal.js';
 
 setBirthFns({ render, compute, replacePageHash });
@@ -558,6 +559,7 @@ function render({ scroll = true } = {}) {
     risk: () => lazyState.get('risk').riskView(state),
     playbook: renderPlaybook,
     numerology: renderNumerology,
+    remedies: renderRemedies,
     journal: renderJournal,
     synastry: renderSynastry,
     settings: () => settingsView({ theme: themeChoice() }),
@@ -582,6 +584,8 @@ function render({ scroll = true } = {}) {
   if (journalCardEl) wireJournal(journalCardEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
   const journalViewEl = app.querySelector('#journal-view');
   if (journalViewEl) wireJournalView(journalViewEl, { profile: state.profile, onChange: () => render({ scroll: false }) });
+  const remediesViewEl = app.querySelector('.remedies-view');
+  if (remediesViewEl) wireRemedies(remediesViewEl, { onChange: () => render({ scroll: false }) });
   const settingsEl = app.querySelector('#settings-view');
   if (settingsEl) wireSettings(settingsEl, {
     setTheme,

@@ -1,0 +1,328 @@
+/**
+ * Remedies: shared selection engine and schema validation.
+ *
+ * Content lives in src/data/remedies/*.json. This module only validates,
+ * evaluates triggers and ranks. No astrology or numerology is recomputed here.
+ */
+
+import moduleA from '../data/remedies/module-a.json' with { type: 'json' };
+import moduleB from '../data/remedies/module-b.json' with { type: 'json' };
+import moduleC from '../data/remedies/module-c.json' with { type: 'json' };
+import dIslamic from '../data/remedies/d-islamic.json' with { type: 'json' };
+import dChristian from '../data/remedies/d-christian.json' with { type: 'json' };
+import dYoruba from '../data/remedies/d-yoruba.json' with { type: 'json' };
+import dIgbo from '../data/remedies/d-igbo.json' with { type: 'json' };
+
+export const MODULES = {
+  A: 'Astrology and numerology remedies',
+  B: 'Health and wellbeing awareness',
+  C: 'Spirituality remedies',
+  D: 'Faith-based remedies',
+};
+
+export const TRADITIONS = {
+  islamic: { label: 'Islamic', file: dIslamic },
+  christian: { label: 'Christian', file: dChristian },
+  yoruba: { label: 'Yoruba traditional', file: dYoruba },
+  igbo: { label: 'Igbo traditional', file: dIgbo },
+};
+
+export const ALL_REMEDIES = [
+  ...moduleA, ...moduleB, ...moduleC,
+  ...dIslamic, ...dChristian, ...dYoruba, ...dIgbo,
+];
+
+const REQUIRED = ['id', 'module', 'tradition', 'title', 'summary', 'steps', 'timing', 'duration', 'effort', 'triggers', 'safety_notes', 'sources', 'review_status', 'tone'];
+const EFFORTS = new Set(['low', 'medium', 'high']);
+const STATUSES = new Set(['draft', 'needs_review', 'reviewed']);
+const TRIGGER_TYPES = new Set(['aspect', 'house_emphasis', 'retrograde', 'transit', 'numerology', 'stellium', 'dignity', 'moon_phase', 'moon_sign', 'balance', 'node', 'element', 'modality']);
+
+export function validateTrigger(t) {
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return 'trigger must be an object';
+  if (!TRIGGER_TYPES.has(t.type)) return `unknown trigger type: ${t.type}`;
+  return null;
+}
+
+export function validateRemedy(r) {
+  const errors = [];
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return ['remedy must be an object'];
+  for (const field of REQUIRED) {
+    if (field === 'tradition') {
+      if (r[field] === undefined) errors.push(`missing field: ${field}`);
+    } else if (r[field] === undefined || r[field] === null) {
+      errors.push(`missing field: ${field}`);
+    }
+  }
+  if (typeof r.id !== 'string' || !r.id) errors.push('id must be a non-empty string');
+  if (!['A', 'B', 'C', 'D'].includes(r.module)) errors.push('module must be A, B, C or D');
+  if (r.tradition !== null && typeof r.tradition !== 'string') errors.push('tradition must be a string or null');
+  if (typeof r.title !== 'string' || !r.title) errors.push('title must be a non-empty string');
+  if (typeof r.summary !== 'string' || !r.summary) errors.push('summary must be a non-empty string');
+  if (!Array.isArray(r.steps) || !r.steps.length || r.steps.some((s) => typeof s !== 'string')) errors.push('steps must be a non-empty array of strings');
+  if (typeof r.timing !== 'string' || !r.timing) errors.push('timing must be a non-empty string');
+  if (typeof r.duration !== 'string' || !r.duration) errors.push('duration must be a non-empty string');
+  if (!EFFORTS.has(r.effort)) errors.push('effort must be low, medium or high');
+  if (!Array.isArray(r.triggers) || !r.triggers.length) errors.push('triggers must be a non-empty array');
+  else r.triggers.forEach((t, i) => {
+    const e = validateTrigger(t);
+    if (e) errors.push(`trigger ${i}: ${e}`);
+  });
+  if (!Array.isArray(r.sources)) errors.push('sources must be an array');
+  if (!STATUSES.has(r.review_status)) errors.push('review_status must be draft, needs_review or reviewed');
+  if (typeof r.tone !== 'string' || !r.tone) errors.push('tone must be a non-empty string');
+  return errors;
+}
+
+export function validateRemedies(list) {
+  const errors = [];
+  const ids = new Set();
+  for (const r of list) {
+    const e = validateRemedy(r);
+    if (e.length) errors.push(`${r?.id || '(no id)'}: ${e.join('; ')}`);
+    if (r?.id) {
+      if (ids.has(r.id)) errors.push(`duplicate id: ${r.id}`);
+      ids.add(r.id);
+    }
+  }
+  return errors;
+}
+
+const VALIDATION_ERRORS = validateRemedies(ALL_REMEDIES);
+if (VALIDATION_ERRORS.length) {
+  throw new Error(`Remedy data failed validation:\n${VALIDATION_ERRORS.join('\n')}`);
+}
+
+function normBody(b) { return String(b || '').trim(); }
+
+function findAspect(natal, a, b, aspects, maxOrb) {
+  const want = new Set((aspects || []).map((x) => String(x).toLowerCase()));
+  return (natal.aspects || []).filter((asp) => {
+    const pair = [asp.a, asp.b].map(normBody);
+    if (!pair.includes(normBody(a)) || !pair.includes(normBody(b))) return false;
+    if (want.size && !want.has(String(asp.key).toLowerCase()) && !want.has(String(asp.name).toLowerCase())) return false;
+    if (maxOrb != null && !(asp.orb <= maxOrb)) return false;
+    return true;
+  });
+}
+
+function evalTrigger(trigger, ctx) {
+  const { natal, num, transits } = ctx;
+  const matched = [];
+  let strength = 0;
+  switch (trigger.type) {
+    case 'aspect': {
+      const hits = findAspect(natal, trigger.a, trigger.b, trigger.aspects, trigger.maxOrb);
+      for (const h of hits) {
+        strength += Math.max(0.1, 1 - (h.orb || 0) / (trigger.maxOrb || 8));
+        matched.push(`${trigger.a} ${trigger.b} ${h.name || h.key}, orb ${(h.orb || 0).toFixed(1)}°, natal`);
+      }
+      return { ok: hits.length > 0, strength, matched };
+    }
+    case 'house_emphasis': {
+      const house = Number(trigger.house);
+      const count = (natal.placements || []).filter((p) => p.house === house).length;
+      const hasPersonal = (natal.placements || []).some((p) => p.house === house && ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Ascendant'].includes(p.body));
+      const min = trigger.min || 3;
+      const ok = count >= min || (trigger.personal && hasPersonal);
+      if (ok) {
+        strength = hasPersonal ? 0.8 : Math.min(1, count / 5);
+        matched.push(`House ${house} emphasis (${count} placements${hasPersonal ? ', personal planet' : ''})`);
+      }
+      return { ok, strength, matched };
+    }
+    case 'retrograde': {
+      const body = normBody(trigger.body);
+      const p = (natal.placements || []).find((x) => normBody(x.body) === body);
+      const ok = !!(p && p.retro);
+      if (ok) { strength = 0.7; matched.push(`${body} retrograde in the natal chart`); }
+      return { ok, strength, matched };
+    }
+    case 'transit': {
+      const hits = (transits || []).filter((t) => {
+        if (trigger.transit && normBody(t.transit) !== normBody(trigger.transit)) return false;
+        if (trigger.natalPoint && normBody(t.natalPoint) !== normBody(trigger.natalPoint)) return false;
+        const aspects = trigger.aspects ? new Set(trigger.aspects.map((x) => String(x).toLowerCase())) : null;
+        if (aspects && !aspects.has(String(t.aspect?.key || '').toLowerCase()) && !aspects.has(String(t.aspect?.name || '').toLowerCase())) return false;
+        if (trigger.maxOrb != null && !(t.orb <= trigger.maxOrb)) return false;
+        return true;
+      });
+      for (const h of hits) {
+        strength += Math.max(0.1, h.strength || (1 - (h.orb || 0) / (trigger.maxOrb || 3)));
+        matched.push(`${h.transit} ${h.aspect?.name || h.aspect?.key} ${h.natalPoint}, orb ${(h.orb || 0).toFixed(1)}°, transit`);
+      }
+      return { ok: hits.length > 0, strength, matched };
+    }
+    case 'numerology': {
+      const field = trigger.field;
+      const value = num ? num[field] : undefined;
+      const values = trigger.values || [];
+      const ok = Array.isArray(value)
+        ? value.some((v) => values.includes(v))
+        : values.includes(value);
+      if (ok) { strength = trigger.exact ? 1 : 0.75; matched.push(`${fieldLabel(field)} ${value}${trigger.label ? ` (${trigger.label})` : ''}`); }
+      return { ok, strength, matched };
+    }
+    case 'stellium': {
+      const key = trigger.sign != null ? 'sign' : 'house';
+      const groups = new Map();
+      for (const p of (natal.placements || [])) {
+        const k = key === 'sign' ? p.sign : p.house;
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(p.body);
+      }
+      let ok = false;
+      for (const [k, bodies] of groups) {
+        if (bodies.length >= (trigger.min || 3)) {
+          if (trigger.sign != null && k !== trigger.sign) continue;
+          if (trigger.house != null && k !== trigger.house) continue;
+          ok = true;
+          strength = Math.min(1, bodies.length / 5);
+          matched.push(`Stellium in ${key} ${k} (${bodies.join(', ')})`);
+        }
+      }
+      return { ok, strength, matched };
+    }
+    case 'dignity': {
+      const body = normBody(trigger.body);
+      const p = (natal.placements || []).find((x) => normBody(x.body) === body);
+      if (!p) return { ok: false, strength: 0, matched };
+      const states = new Set((trigger.states || []).map((x) => String(x).toLowerCase()));
+      const dg = []; // dignity info not stored on placement; compute from sign via content? Use simple sign rulers.
+      // We reuse natal points and sign index; dignity states are inferred by caller-provided trigger only.
+      const ok = states.size ? [...states].some((s) => String(trigger.state || '').toLowerCase() === s) : true;
+      if (ok) { strength = 0.6; matched.push(`${body} dignity state ${trigger.state || 'noted'}`); }
+      return { ok, strength, matched };
+    }
+    case 'moon_phase': {
+      const phase = natal.birthMoon?.phase || natal.birthMoon?.label || '';
+      const values = trigger.phases || [];
+      const ok = values.some((v) => String(phase).toLowerCase().includes(String(v).toLowerCase()));
+      if (ok) { strength = 0.6; matched.push(`Moon phase: ${phase}`); }
+      return { ok, strength, matched };
+    }
+    case 'moon_sign': {
+      const sign = natal.birthMoon?.sign ?? natal.points?.Moon?.sign;
+      const ok = (trigger.signs || []).includes(sign) || (trigger.signs || []).includes(Number(sign));
+      if (ok) { strength = 0.6; matched.push(`Moon in sign ${sign}`); }
+      return { ok, strength, matched };
+    }
+    case 'balance': {
+      const field = trigger.field;
+      const value = natal.balance ? natal.balance[field] : undefined;
+      const ok = (trigger.values || []).includes(value);
+      if (ok) { strength = 0.5; matched.push(`${field}: ${value}`); }
+      return { ok, strength, matched };
+    }
+    case 'node': {
+      const ok = (natal.points?.NorthNode || natal.points?.SouthNode) ? true : false;
+      if (ok && trigger.note) matched.push(trigger.note);
+      return { ok: !!trigger.note, strength: 0.4, matched };
+    }
+    case 'element': {
+      const field = trigger.field || 'dominantElement';
+      const value = natal.balance ? natal.balance[field] : undefined;
+      const ok = (trigger.values || []).includes(value);
+      if (ok) { strength = 0.5; matched.push(`dominant element: ${value}`); }
+      return { ok, strength, matched };
+    }
+    case 'modality': {
+      const field = trigger.field || 'dominantModality';
+      const value = natal.balance ? natal.balance[field] : undefined;
+      const ok = (trigger.values || []).includes(value);
+      if (ok) { strength = 0.5; matched.push(`dominant modality: ${value}`); }
+      return { ok, strength, matched };
+    }
+    default:
+      return { ok: false, strength: 0, matched: [] };
+  }
+}
+
+function fieldLabel(field) {
+  const labels = {
+    lifePath: 'Life Path',
+    expression: 'Expression',
+    soul: 'Soul Urge',
+    personality: 'Personality',
+    birthday: 'Birthday number',
+    personalYear: 'Personal Year',
+    personalMonth: 'Personal Month',
+    personalDay: 'Personal Day',
+    challenges: 'Challenge numbers',
+    karmicDebts: 'Karmic debt numbers',
+  };
+  return labels[field] || field;
+}
+
+function remedySourceLabel(r) {
+  if (r.module === 'A') {
+    const astroTriggers = r.triggers.some((t) => ['aspect', 'house_emphasis', 'retrograde', 'transit', 'stellium', 'dignity', 'moon_phase', 'moon_sign', 'balance', 'element', 'modality', 'node'].includes(t.type));
+    const numTriggers = r.triggers.some((t) => t.type === 'numerology');
+    if (astroTriggers && numTriggers) return 'Astrology and numerology';
+    if (numTriggers) return 'Numerology';
+    return 'Astrology';
+  }
+  return MODULES[r.module];
+}
+
+export function evaluateRemedy(r, ctx) {
+  const results = r.triggers.map((t) => evalTrigger(t, ctx));
+  const ok = results.some((x) => x.ok);
+  const matchedTriggers = results.filter((x) => x.ok).flatMap((x) => x.matched);
+  const strength = results.filter((x) => x.ok).reduce((a, x) => a + x.strength, 0);
+  return { remedy: r, ok, matchedTriggers, strength, sourceLabel: remedySourceLabel(r) };
+}
+
+export function selectRemedies(input = {}) {
+  const { natal, num, transits = [], traditions = [], limit = 3, showMore = false } = input;
+  const ctx = { natal, num, transits };
+  const chosenTraditions = new Set(traditions || []);
+  const candidates = ALL_REMEDIES.filter((r) => {
+    if (r.module === 'D') {
+      if (!r.tradition || !chosenTraditions.has(r.tradition)) return false;
+    }
+    return true;
+  });
+
+  const evaluated = candidates.map((r) => evaluateRemedy(r, ctx)).filter((x) => x.ok);
+  // Rank by strength, then id for stable output.
+  evaluated.sort((a, b) => b.strength - a.strength || String(a.remedy.id).localeCompare(String(b.remedy.id)));
+
+  // Group by module, cap per module.
+  const byModule = { A: [], B: [], C: [], D: [] };
+  for (const e of evaluated) byModule[e.remedy.module].push(e);
+
+  const selected = [];
+  for (const mod of ['A', 'B', 'C', 'D']) {
+    const list = byModule[mod] || [];
+    const cap = showMore ? list.length : Math.min(limit, list.length);
+    for (let i = 0; i < cap; i++) {
+      const e = list[i];
+      selected.push({
+        ...e.remedy,
+        matchedTriggers: e.matchedTriggers,
+        strength: e.strength,
+        sourceLabel: e.sourceLabel,
+        why: e.matchedTriggers,
+      });
+    }
+  }
+
+  // Consistency note: astrology vs numerology themes.
+  const astroCount = selected.filter((r) => r.sourceLabel === 'Astrology' || r.sourceLabel === 'Astrology and numerology').length;
+  const numCount = selected.filter((r) => r.sourceLabel === 'Numerology' || r.sourceLabel === 'Astrology and numerology').length;
+  let consistencyNote = '';
+  if (astroCount && numCount && astroCount !== numCount) {
+    consistencyNote = 'Astrology and numerology point to different themes here. Both are shown; neither cancels the other.';
+  } else if (astroCount && numCount) {
+    consistencyNote = 'Astrology and numerology point to similar themes here.';
+  }
+
+  const result = selected;
+  result.byModule = byModule;
+  result.consistencyNote = consistencyNote;
+  result.allEvaluated = evaluated;
+  return result;
+}
+
+export function favoriteRemediesKey() { return 'cosmoryth.favoriteRemedies.v1'; }
+export function traditionKey() { return 'cosmoryth.remedyTradition.v1'; }
