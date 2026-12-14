@@ -47,6 +47,7 @@ export async function subscribeToPush(publicKey = VAPID_PUBLIC_KEY) {
     : { userVisibleOnly: true };
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe(options);
+  try { localStorage.setItem('cosmoryth.pushSubscription', JSON.stringify(sub)); } catch (e) { /* storage blocked */ }
   // Best effort: tell the server. Never block on it.
   try {
     await fetch('/api/push/subscribe', {
@@ -61,6 +62,7 @@ export async function subscribeToPush(publicKey = VAPID_PUBLIC_KEY) {
 export async function unsubscribeFromPush() {
   const sub = await getPushSubscription();
   if (sub) {
+    try { localStorage.removeItem('cosmoryth.pushSubscription'); } catch (e) { /* ignore */ }
     try { await sub.unsubscribe(); } catch (e) { /* ignore */ }
     try {
       await fetch('/api/push/unsubscribe', {
