@@ -189,3 +189,65 @@ export function moonDisc(angleDeg, illum) {
     <circle cx="50" cy="50" r="50" fill="none" stroke="rgba(232,213,168,0.22)" stroke-width="0.8" />
   </svg>`;
 }
+
+
+export function renderBiWheel(natalA, natalB, aspects = []) {
+  const SIZE = 660;
+  const C = SIZE / 2;
+  const R = {
+    outerZodiac: 300,
+    outerPlanet: 272,
+    innerZodiacOuter: 244,
+    innerZodiacInner: 188,
+    innerPlanet: 160,
+    aspect: 136,
+  };
+  const ang = (lon) => 180 + (norm360(lon) - natalA.asc);
+
+  let s = '';
+  s += `<svg viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="Synastry bi-wheel"><title>Synastry bi-wheel</title>`;
+  s += `<circle cx="${C}" cy="${C}" r="${R.outerZodiac}" fill="#0b0913" stroke="rgba(255,255,255,0.20)" stroke-width="0.8" />`;
+  s += `<circle cx="${C}" cy="${C}" r="${R.innerZodiacOuter}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.8" />`;
+  s += `<circle cx="${C}" cy="${C}" r="${R.innerZodiacInner}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.8" />`;
+
+  for (let i = 0; i < 12; i++) {
+    const startLon = i * 30;
+    const a1 = ang(startLon);
+    const a2 = ang(startLon + 30);
+    s += `<path d="${arcPath(C, C, R.innerZodiacInner, R.outerZodiac, a2, a1)}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.6" />`;
+  }
+
+  if (!natalA.approx && natalA.cusps) {
+    for (let h = 1; h <= 12; h++) {
+      const cuspLon = natalA.cusps[h];
+      const a = ang(cuspLon);
+      const [x1, y1] = polar(C, C, R.innerZodiacInner, a);
+      const [x2, y2] = polar(C, C, R.innerPlanet - 8, a);
+      s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,0.18)" stroke-width="0.7" />`;
+    }
+  }
+
+  for (const asp of aspects) {
+    const la = natalA.points?.[asp.a]?.lon;
+    const lb = natalB.points?.[asp.b]?.lon;
+    if (la == null || lb == null) continue;
+    const a1 = ang(la), a2 = ang(lb);
+    const [x1, y1] = polar(C, C, R.innerPlanet, a1);
+    const [x2, y2] = polar(C, C, R.outerPlanet, a2);
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,0.35)" stroke-width="0.8" />`;
+  }
+
+  for (const p of (natalA.placements || [])) {
+    const [gx, gy] = polar(C, C, R.innerPlanet, ang(p.lon));
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="18" fill="#f4eee1">${p.body}</text>`;
+  }
+  for (const p of (natalB.placements || [])) {
+    const [gx, gy] = polar(C, C, R.outerPlanet, ang(p.lon));
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="18" fill="#f4eee1">${p.body}</text>`;
+  }
+
+  s += `</svg>`;
+  return s;
+}
+
+export const renderSynastryWheel = renderBiWheel;

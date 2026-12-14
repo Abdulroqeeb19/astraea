@@ -2,6 +2,7 @@ import {
   BODIES, positionsAt, houseCusps, wholeSignCusps, houseOf, moonPhase, meanNode,
   norm360, norm180, signIndex, longitudeAt, inSignParts, Astronomy,
 } from './astronomy.js';
+import { bodyName, ASPECT_MEANING } from '../data/content.js';
 
 export const ASPECTS = [
   { key: 'conjunction', name: 'Conjunction', glyph: '☌', angle: 0, tone: 'fusion', orb: 8, orbLight: 10, color: '#e8d6a8' },
@@ -258,4 +259,102 @@ export function findAspectExact(bodyLonFnA, bodyLonFnB, angle, fromUTC, days = 1
     prev = cur;
   }
   return null;
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Synastry / relationship charts                                      */
+/* ------------------------------------------------------------------ */
+
+const SYNASTRY_BODIES = [...BODIES, 'Ascendant', 'Midheaven', 'NorthNode', 'Fortune'];
+
+function synastryBodiesFor(natal) {
+  const points = natal?.points || {};
+  return SYNASTRY_BODIES.filter((body) => {
+    if (!points[body]) return false;
+    // A birth time is needed for the angles and for the Part of Fortune.
+    if (natal?.approx && (body === 'Ascendant' || body === 'Midheaven' || body === 'Fortune')) return false;
+    return true;
+  });
+}
+
+export function interAspects(natalA, natalB, options = {}) {
+  const includeMinor = options.includeMinor !== false;
+  const bodiesA = synastryBodiesFor(natalA);
+  const bodiesB = synastryBodiesFor(natalB);
+  const out = [];
+  for (const a of bodiesA) {
+    const pa = natalA.points[a];
+    for (const b of bodiesB) {
+      const pb = natalB.points[b];
+      if (!pa || !pb) continue;
+      const light = a === 'Sun' || a === 'Moon' || b === 'Sun' || b === 'Moon';
+      const asp = aspectBetween(pa.lon, pb.lon, light ? 1.2 : 1, includeMinor);
+      if (!asp) continue;
+      const meaning = (ASPECT_MEANING[asp.key] || ASPECT_MEANING.conjunction).gift;
+      out.push({
+        a,
+        b,
+        bodyA: a,
+        bodyB: b,
+        labelA: bodyName(a),
+        labelB: bodyName(b),
+        nameA: bodyName(a),
+        nameB: bodyName(b),
+        oneLine: `${bodyName(a)} ${asp.name.toLowerCase()} ${bodyName(b)}: ${meaning}.`,
+        meaning,
+        ...asp,
+      });
+    }
+  }
+  out.sort((x, y) => x.orb - y.orb || y.exactness - x.exactness);
+  return out;
+}
+
+// Aliases for callers that use a different name for the same thing.
+export const synastryAspects = interAspects;
+export const synastryInterAspects = interAspects;
+
+export function houseOverlays(natalA, natalB) {
+  const bodiesA = synastryBodiesFor(natalA);
+  const bodiesB = synastryBodiesFor(natalB);
+  const bInA = bodiesB.map((body) => ({
+    body,
+    label: bodyName(body),
+    house: natalA?.approx ? null : houseOf(natalB.points[body].lon, natalA.cusps),
+  }));
+  const aInB = bodiesA.map((body) => ({
+    body,
+    label: bodyName(body),
+    house: natalB?.approx ? null : houseOf(natalA.points[body].lon, natalB.cusps),
+  }));
+  return { bInA, aInB, bInAHouses: bInA, aInBHouses: aInB };
+}
+
+export const houseOverlay = houseOverlays;
+
+export function buildSynastry(profileA, profileB, buildChart = buildNatalChart, birthUTC) {
+  // Accept profiles or already-built charts. Charts are recognised by their
+  // `points` property.
+  const toChart = (input) => {
+    if (input && input.points) return input;
+    const utc = birthUTC ? birthUTC(input) : null;
+    return buildChart({ name: input.name, dateUTC: utc, lat: Number(input.lat), lon: Number(input.lon), offset: Number(input.offset), place: input.place, houseSystem: input.houseSystem || 'placidus' });
+  };
+  const chartA = toChart(profileA);
+  const chartB = toChart(profileB);
+  if (profileA?.timeUnknown) chartA.approx = true;
+  if (profileB?.timeUnknown) chartB.approx = true;
+  return {
+    a: chartA,
+    b: chartB,
+    chartA,
+    chartB,
+    natalA: chartA,
+    natalB: chartB,
+    aspects: interAspects(chartA, chartB),
+    interAspects: interAspects(chartA, chartB),
+    houses: houseOverlays(chartA, chartB),
+    houseOverlays: houseOverlays(chartA, chartB),
+  };
 }
