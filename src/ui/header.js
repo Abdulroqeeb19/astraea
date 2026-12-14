@@ -74,7 +74,7 @@ export function header() {
         </span>
       </a>
       <nav class="tabs" role="tablist" aria-label="Views">
-        ${[['today', 'Dashboard'], ['chart', 'Chart'], ['analysis', 'Analysis'], ['vocation', 'Money and work'], ['calendar', 'Calendar'], ['risk', 'Risk'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['journal', 'Journal']]
+        ${[['today', 'Dashboard'], ['chart', 'Chart'], ['synastry', 'Synastry'], ['analysis', 'Analysis'], ['vocation', 'Money and work'], ['calendar', 'Calendar'], ['risk', 'Risk'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['journal', 'Journal']]
           .map(([k, label]) => `<button class="tab ${state.view === k ? 'active' : ''}" role="tab" id="tab-${k}" tabindex="${state.view === k ? '0' : '-1'}" aria-selected="${state.view === k}" data-view="${k}">${label}</button>`).join('')}
       </nav>
       <div class="topbar-right">
