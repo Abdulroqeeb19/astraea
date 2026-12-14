@@ -322,8 +322,8 @@ function renderChart() {
     <div class="chart-side">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         ${profile.sample ? `<span class="sample-flag">Sample chart - enter your own data</span>` : ''}
-        <button class="btn" data-save-image>Save image</button>
-        <button class="btn" data-share-image data-share-chart data-share-chart-image>Share image</button>
+        <button class="btn" data-save-image aria-label="Save chart image">Save image</button>
+        <button class="btn" data-share-image data-share-chart data-share-chart-image aria-label="Share chart image">Share image</button>
         <button class="btn" data-open-birth>Edit birth data</button>
       </div>
       <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
@@ -658,6 +658,8 @@ function render({ scroll = true } = {}) {
       pdfBtn.textContent = label;
     }
   });
+  const mainEl = app.querySelector('#main-content');
+  if (mainEl && !mainEl.contains(document.activeElement)) mainEl.focus({ preventScroll: true });
   window.scrollTo(0, scroll ? 0 : y);
   measureTopbar();
 }
