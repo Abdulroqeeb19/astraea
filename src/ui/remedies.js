@@ -3,7 +3,7 @@ import { transitsToNatal } from '../astro/chart.js';
 import { selectRemedies, traditionKey, favoriteRemediesKey, MODULES, TRADITIONS, ALL_REMEDIES } from '../lib/remedies.js';
 import { esc } from '../lib/format.js';
 
-const FOCUS_KEY = 'cosmoryth.remedyFocus.v1';
+const FOCUS_STORE = 'cosmoryth.remedyFocus.v1';
 const FOCUS_CHOICES = [
   ['general', 'General wellbeing'],
   ['stress', 'Stress and calm'],
@@ -23,7 +23,7 @@ function selectedTradition() {
   return localStorage.getItem(traditionKey()) || '';
 }
 function selectedFocus() {
-  return localStorage.getItem(FOCUS_KEY) || 'general';
+  return localStorage.getItem(FOCUS_STORE) || 'general';
 }
 
 function favorites() {
@@ -157,7 +157,7 @@ export function wireRemedies(root, { onChange } = {}) {
   const focusSelect = root.querySelector('#remedy-focus');
   if (focusSelect) {
     focusSelect.addEventListener('change', () => {
-      try { localStorage.setItem(FOCUS_KEY, focusSelect.value); } catch (e) { /* ignore */ }
+      try { localStorage.setItem(FOCUS_STORE, focusSelect.value); } catch (e) { /* ignore */ }
       if (onChange) onChange();
     });
   }
