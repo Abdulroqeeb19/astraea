@@ -15,6 +15,7 @@ on:
 
 jobs:
   wheel:
+    name: Chart wheel
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
