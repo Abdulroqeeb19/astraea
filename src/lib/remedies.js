@@ -5,6 +5,7 @@
  * evaluates triggers and ranks. No astrology or numerology is recomputed here.
  */
 
+import { essentialDignities } from '../astro/dignity.js';
 import moduleA from '../data/remedies/module-a.json' with { type: 'json' };
 import moduleB from '../data/remedies/module-b.json' with { type: 'json' };
 import moduleC from '../data/remedies/module-c.json' with { type: 'json' };
@@ -156,10 +157,19 @@ function evalTrigger(trigger, ctx) {
       const field = trigger.field;
       const value = num ? num[field] : undefined;
       const values = trigger.values || [];
-      const ok = Array.isArray(value)
-        ? value.some((v) => values.includes(v))
-        : values.includes(value);
-      if (ok) { strength = trigger.exact ? 1 : 0.75; matched.push(`${fieldLabel(field)} ${value}${trigger.label ? ` (${trigger.label})` : ''}`); }
+      let ok = false;
+      if (field === 'challenges' || field === 'challengeNumbers') {
+        const ch = value || {};
+        const nums = [ch.first, ch.second, ch.third, ch.main].filter((n) => n !== undefined && n !== null);
+        ok = nums.some((n) => values.includes(n));
+        if (ok) { strength = trigger.exact ? 1 : 0.75; matched.push(`Challenge numbers ${nums.join(', ')}`); }
+      } else if (Array.isArray(value)) {
+        ok = value.some((v) => values.includes(v));
+        if (ok) { strength = trigger.exact ? 1 : 0.75; matched.push(`${fieldLabel(field)} ${value}${trigger.label ? ` (${trigger.label})` : ''}`); }
+      } else {
+        ok = values.includes(value);
+        if (ok) { strength = trigger.exact ? 1 : 0.75; matched.push(`${fieldLabel(field)} ${value}${trigger.label ? ` (${trigger.label})` : ''}`); }
+      }
       return { ok, strength, matched };
     }
     case 'stellium': {
@@ -185,12 +195,18 @@ function evalTrigger(trigger, ctx) {
     case 'dignity': {
       const body = normBody(trigger.body);
       const p = (natal.placements || []).find((x) => normBody(x.body) === body);
-      if (!p) return { ok: false, strength: 0, matched };
-      const states = new Set((trigger.states || []).map((x) => String(x).toLowerCase()));
-      const dg = []; // dignity info not stored on placement; compute from sign via content? Use simple sign rulers.
-      // We reuse natal points and sign index; dignity states are inferred by caller-provided trigger only.
-      const ok = states.size ? [...states].some((s) => String(trigger.state || '').toLowerCase() === s) : true;
-      if (ok) { strength = 0.6; matched.push(`${body} dignity state ${trigger.state || 'noted'}`); }
+      const sign = trigger.sign != null ? Number(trigger.sign) : (p ? p.sign : null);
+      if (sign == null) return { ok: false, strength: 0, matched };
+      const digs = essentialDignities(body, sign);
+      const wanted = new Set([...(trigger.states || []), ...(trigger.state ? [trigger.state] : []), ...(trigger.kinds || [])].map((x) => String(x).toLowerCase()));
+      const ok = wanted.size
+        ? digs.some((d) => wanted.has(String(d.kind).toLowerCase()) || wanted.has(String(d.label).toLowerCase()))
+        : digs.length > 0;
+      if (ok) {
+        strength = 0.6;
+        const labels = digs.map((d) => d.label).join(', ') || 'none';
+        matched.push(`${body} in sign ${sign}: ${labels}`);
+      }
       return { ok, strength, matched };
     }
     case 'moon_phase': {
