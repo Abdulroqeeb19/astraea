@@ -25,3 +25,7 @@ test('module B data has no forbidden medical terms', () => {
 test('module B has at least 10 remedies', () => {
   assert.ok(ALL_REMEDIES.filter((r) => r.module === 'B').length >= 10);
 });
+
+test('module C has at least 10 remedies', () => {
+  assert.ok(ALL_REMEDIES.filter((r) => r.module === 'C').length >= 10);
+});
