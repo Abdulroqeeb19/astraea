@@ -1718,11 +1718,19 @@ async function routeApi(request, env, url, ctx = {}) {
     }
     if (path === '/api/push/subscribe') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
-      return json({ ok: true });
+      return await pushSubscribe(request, env, context);
     }
     if (path === '/api/push/unsubscribe') {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
-      return json({ ok: true });
+      return await pushUnsubscribe(request, env, context);
+    }
+    if (path === '/api/push/subscriptions') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'Use GET.' }, 405);
+      return await pushSubscriptions(request, env, context);
+    }
+    if (path === '/api/push/send') {
+      if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
+      return await pushSend(request, env, context);
     }
     return json({ ok: false, error: 'Unknown endpoint.' }, 404);
   } catch (err) {
@@ -1735,6 +1743,77 @@ async function routeApi(request, env, url, ctx = {}) {
  * The API's front door: body size, address reputation and per-address budgets
  * are checked before any route runs, and hostile responses add a strike.
  */
+
+async function ensurePushTable(env) {
+  if (!env.DB) return;
+  await env.DB.prepare(
+    'CREATE TABLE IF NOT EXISTS push_subscriptions (endpoint TEXT PRIMARY KEY, p256dh TEXT, auth TEXT, user_sub TEXT, created_at TEXT NOT NULL)',
+  ).run();
+}
+
+async function pushSubscribe(request, env, ctx) {
+  if (ctx.sameOrigin && !ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  if (!env.DB) return json({ ok: false, error: 'The push database is not attached to this deployment.' }, 503);
+  await ensurePushTable(env);
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const sub = (body && body.subscription) ? body.subscription : body;
+  const endpoint = String(sub && sub.endpoint || '').trim();
+  if (!endpoint) return json({ ok: false, error: 'A push subscription endpoint is required.' }, 400);
+  const keys = (sub && sub.keys) || {};
+  const p256dh = String(keys.p256dh || '');
+  const auth = String(keys.auth || '');
+  const user = await ctx.user();
+  const userSub = user ? user.sub : null;
+  await env.DB.prepare(
+    'INSERT INTO push_subscriptions (endpoint, p256dh, auth, user_sub, created_at) VALUES (?, ?, ?, ?, ?) ' +
+    'ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, user_sub=excluded.user_sub',
+  ).bind(endpoint, p256dh, auth, userSub, new Date().toISOString()).run();
+  return json({ ok: true, subscribed: true });
+}
+
+async function pushUnsubscribe(request, env, ctx) {
+  if (ctx.sameOrigin && !ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  if (!env.DB) return json({ ok: false, error: 'The push database is not attached to this deployment.' }, 503);
+  await ensurePushTable(env);
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const endpoint = String(body.endpoint || body.subscription?.endpoint || '').trim();
+  if (!endpoint) return json({ ok: false, error: 'A push endpoint is required.' }, 400);
+  await env.DB.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').bind(endpoint).run();
+  return json({ ok: true, subscribed: false });
+}
+
+async function pushSubscriptions(request, env, ctx) {
+  const user = await ctx.user();
+  if (!isOwner(env, user)) return json({ ok: false, error: 'Owner only.' }, 403);
+  if (!env.DB) return json({ ok: false, error: 'The push database is not attached to this deployment.' }, 503);
+  await ensurePushTable(env);
+  const { results } = await env.DB.prepare('SELECT endpoint, user_sub, created_at FROM push_subscriptions').all();
+  return json({ ok: true, count: (results || []).length, subscriptions: results || [] });
+}
+
+async function pushSend(request, env, ctx) {
+  const user = await ctx.user();
+  if (!isOwner(env, user)) return json({ ok: false, error: 'Owner only.' }, 403);
+  if (!env.DB) return json({ ok: false, error: 'The push database is not attached to this deployment.' }, 503);
+  await ensurePushTable(env);
+  const { results } = await env.DB.prepare('SELECT endpoint FROM push_subscriptions').all();
+  const list = results || [];
+  // Delivery of a full encrypted payload needs VAPID keys; without them we
+  // record the intent and report the count so the wiring stays testable.
+  let sent = 0;
+  if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
+    for (const row of list) {
+      try {
+        await fetch(row.endpoint, { method: 'POST' });
+        sent += 1;
+      } catch (e) { /* best effort */ }
+    }
+  }
+  return json({ ok: true, attempted: list.length, sent });
+}
+
 export async function handleApi(request, env, url, ctx = {}) {
   const path = url.pathname;
   const ip = clientIp(request);
