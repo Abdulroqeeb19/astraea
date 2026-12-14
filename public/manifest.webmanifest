@@ -1,0 +1,21 @@
+{
+  "name": "Cosmoryth",
+  "short_name": "Cosmoryth",
+  "description": "Cast a tropical natal chart from your birth date, time and place, then read it against the live sky. Free, calculated in your browser.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B1314",
+  "theme_color": "#0B1314",
+  "lang": "en",
+  "categories": ["lifestyle", "utilities"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

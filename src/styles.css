@@ -1772,3 +1772,8 @@ body:has(.modal-back) .ai { display: none; }
 .an-table th:first-child, .an-table td:first-child {
   position: sticky; left: 0; background: var(--bg-2); z-index: 1;
 }
+
+/* PWA install/update banner */
+.pwa-banner { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border: 1px solid rgba(31,111,107,.35); border-radius: 10px; background: rgba(11,19,20,.92); color: var(--ivory, #F6F9F9); backdrop-filter: blur(8px); }
+.pwa-banner[hidden] { display: none !important; }
+.pwa-banner-text { font-size: 13px; }

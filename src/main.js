@@ -34,6 +34,7 @@ import { openModal, closeModal } from './lib/modal.js';
 import { settingsView, wireSettings } from './ui/settings.js';
 import { header, themeNow, setTheme, themeChoice, syncThemeButtons } from './ui/header.js';
 import { FEATURES, formatPrice } from './lib/pricing.js';
+import * as PWA from './lib/pwa.js';
 
 /* ------------------------------------------------------------------ */
 /* state                                                               */
@@ -720,6 +721,9 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.hasAttribute('data-save-image')) { e.preventDefault(); saveChartImage(t); return; }
+  if (t.hasAttribute('data-install-app') || t.hasAttribute('data-pwa-install-button')) { e.preventDefault(); PWA.installApp(); return; }
+  if (t.hasAttribute('data-update-app') || t.hasAttribute('data-pwa-update-button')) { e.preventDefault(); PWA.updateApp(); return; }
+  if (t.hasAttribute('data-dismiss-pwa') || t.hasAttribute('data-pwa-dismiss')) { e.preventDefault(); PWA.dismissPwa(); return; }
   if (t.dataset.dbpage !== undefined) {
     e.preventDefault();
     const next = Math.max(0, Number(t.dataset.dbpage) || 0);
