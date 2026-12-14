@@ -176,3 +176,19 @@ test('the Ascendant label sits at the Ascendant longitude', () => {
   assert.ok(diff <= 1,
     `the Ascendant label is ${diff.toFixed(2)} degrees from ${expected.toFixed(2)}`);
 });
+
+test('the MC and DSC labels sit at their own longitudes', () => {
+  /* The same check as the Ascendant label, for the other two labelled axes. */
+  for (const [name, lon] of [['MC', mc], ['DSC', asc + 180]]) {
+    const label = SVG.match(new RegExp(`<text\\b[^>]*>${name}</text>`));
+    assert.ok(label, `the ${name} axis is labelled`);
+    const at = attrs(label[0]);
+
+    const drawn = angleAt(Number(at.x), Number(at.y));
+    const expected = mod360(lonAngle(lon));
+    const diff = Math.min(mod360(drawn - expected), mod360(expected - drawn));
+
+    assert.ok(diff <= 1,
+      `the ${name} label is ${diff.toFixed(2)} degrees from ${expected.toFixed(2)}`);
+  }
+});
