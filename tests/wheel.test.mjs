@@ -85,6 +85,38 @@ function degreeTicks() {
   return [...rings.values()].reduce((a, b) => (b.length > a.length ? b : a));
 }
 
+const mod360 = (deg) => ((deg % 360) + 360) % 360;
+
+/**
+ * The wheel draws a tick every five degrees, from 0 degrees round to 355, in
+ * that order. Read those marks back and unwind them into one running value, so
+ * the step from one tick to the next is a signed turn on screen: positive is
+ * counter-clockwise. `angleAt` already turns the SVG y-axis the right way up,
+ * so these are screen angles.
+ */
+function tickTurns() {
+  const marks = degreeTicks();
+  const turns = [angleOf(marks[0])];
+  for (const el of marks.slice(1)) {
+    const last = turns[turns.length - 1];
+    turns.push(last + (((angleOf(el) - last + 540) % 360) - 180));
+  }
+  return turns;
+}
+
+const TICKS = tickTurns();
+
+/**
+ * The wheel's longitude to screen angle mapping, rebuilt from the drawn ticks:
+ * tick i is longitude i x 5, so a straight line through them gives the angle
+ * for any longitude. The wheel keeps this function private, and the tests do
+ * not change the source, so the mapping comes from the picture itself.
+ */
+function lonAngle(lon) {
+  const step = (TICKS[TICKS.length - 1] - TICKS[0]) / (TICKS.length - 1);
+  return TICKS[0] + step * (mod360(lon) / 5);
+}
+
 test('degree ticks are only every five degrees, with a long tick every thirty', () => {
   const ticks = degreeTicks();
   assert.equal(ticks.length, 360 / 5, 'one tick every five degrees around the wheel');
@@ -117,4 +149,30 @@ test('the Ascendant sits on the left of the wheel', () => {
   assert.ok(label, 'the Ascendant is labelled');
   const at = attrs(label[0]);
   assert.ok(near(angleAt(Number(at.x), Number(at.y)), 180, 2), "the Ascendant label sits at 9 o'clock");
+});
+
+test('the zodiac runs counter-clockwise, one sign every thirty degrees', () => {
+  /* Ticks 0, 6 and 12 sit at longitude 0, 30 and 60 degrees: Aries, Taurus and
+     Gemini. A positive turn is counter-clockwise on screen. */
+  const signs = [0, 6, 12].map((i) => TICKS[i]);
+  signs.slice(1).forEach((deg, i) => {
+    const turn = deg - signs[i];
+    assert.ok(near(turn, 30, 0.3),
+      `sign ${i + 1} to sign ${i + 2} turns ${turn.toFixed(2)} degrees, not 30 counter-clockwise`);
+  });
+});
+
+test('the Ascendant label sits at the Ascendant longitude', () => {
+  const label = SVG.match(/<text\b[^>]*>ASC<\/text>/);
+  assert.ok(label, 'the Ascendant is labelled');
+  const at = attrs(label[0]);
+
+  const drawn = angleAt(Number(at.x), Number(at.y));
+  const expected = mod360(lonAngle(asc));
+  const diff = Math.min(mod360(drawn - expected), mod360(expected - drawn));
+
+  /* The label anchor sits a few pixels below its radial point, so allow one
+     degree. A label put at another angle is far further off than that. */
+  assert.ok(diff <= 1,
+    `the Ascendant label is ${diff.toFixed(2)} degrees from ${expected.toFixed(2)}`);
 });
