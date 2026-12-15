@@ -264,7 +264,7 @@ export function renderRemedies() {
   const tabs = mods.map((m) => {
     const label = moduleLabel(m, tradition);
     const active = m === activeMod;
-    return `<button type="button" class="remedy-tab ${active ? 'is-active' : ''}" role="tab" aria-selected="${active}" data-remedy-tab="${esc(m)}">${esc(label)}</button>`;
+    return `<button type="button" class="remedy-tab ${active ? 'is-active' : ''}" role="tab" aria-selected="${active}" aria-controls="main-content" tabindex="${active ? '0' : '-1'}" data-remedy-tab="${esc(m)}">${esc(label)}</button>`;
   }).join('');
 
   const intro = moduleIntro(activeMod, tradition);
@@ -361,10 +361,25 @@ export function wireRemedies(root, { onChange } = {}) {
     });
   }
 
-  root.querySelectorAll('[data-remedy-tab]').forEach((btn) => {
+  const tabButtons = [...root.querySelectorAll('[data-remedy-tab]')];
+  tabButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       setSelectedModule(btn.getAttribute('data-remedy-tab'));
       if (onChange) onChange();
+    });
+  });
+  tabButtons.forEach((btn, i) => {
+    btn.addEventListener('keydown', (e) => {
+      let next = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % tabButtons.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + tabButtons.length) % tabButtons.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabButtons.length - 1;
+      if (next >= 0) {
+        e.preventDefault();
+        tabButtons[next].focus();
+        tabButtons[next].click();
+      }
     });
   });
 
