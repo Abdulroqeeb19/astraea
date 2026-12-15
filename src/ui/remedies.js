@@ -147,8 +147,14 @@ function sourceList(refs, remedy) {
       backs = `Backs trigger: ${triggerLabel(t)}`;
     } else if (ref.supports === 'summary') backs = 'Backs summary';
     const note = ref.quote ? ` <span class="small">"${esc(ref.quote)}"</span>` : (ref.claim_note ? ` <span class="small muted">${esc(ref.claim_note)}</span>` : '');
+    const titleHtml = src.plain_summary
+      ? `<p class="small muted" style="margin:0">${esc(src.title)}</p>`
+      : '';
+    const summaryHtml = src.plain_summary ? `<p class="source-summary" style="margin:0">${esc(src.plain_summary)}</p>` : '';
     return `<li>
+      ${summaryHtml}
       <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.title)}<span class="sr-only"> (opens in new tab)</span></a>
+      ${titleHtml ? '' : ''}
       <span class="source-status source-status-${esc(src.status)}" aria-label="Status: ${esc(statusText)}">${statusIcon} ${esc(statusText)}</span>
       ${backs ? `<p class="small muted" style="margin:0">${esc(backs)}</p>` : ''}
       ${note}
@@ -237,6 +243,7 @@ export function renderRemedies() {
     const all = (result.byModule?.[mod] || []).map((e) => ({
       ...e.remedy,
       matchedTriggers: e.matchedTriggers,
+      matchedTriggerDetails: e.matchedTriggerDetails,
       strength: e.strength,
       sourceLabel: e.sourceLabel,
       why: e.matchedTriggers,
