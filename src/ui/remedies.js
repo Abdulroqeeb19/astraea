@@ -117,8 +117,13 @@ function sourceList(refs) {
   const items = (refs || []).map((ref) => {
     const src = SOURCES.find((s) => s.id === ref.source_id);
     if (!src) return '';
-    const label = src.title;
-    return `<li><a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(label)}<span class="sr-only"> (opens in new tab)</span></a></li>`;
+    const statusText = src.status === 'verified' ? 'Verified' : src.status === 'disputed' ? 'Disputed' : 'Needs review';
+    const statusIcon = src.status === 'verified' ? '\u2713' : src.status === 'disputed' ? '\u26A0' : '\u25CB';
+    const reviewed = (src.status === 'verified' || src.status === 'disputed') && src.reviewed_on ? ` <span class="small muted">Last reviewed ${esc(src.reviewed_on)}</span>` : '';
+    return `<li>
+      <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.title)}<span class="sr-only"> (opens in new tab)</span></a>
+      <span class="source-status source-status-${esc(src.status)}" aria-label="Status: ${esc(statusText)}">${statusIcon} ${esc(statusText)}</span>${reviewed}
+    </li>`;
   }).join('');
   return items ? `<div class="remedy-sources"><p class="remedy-sources-title">Sources</p><ul>${items}</ul></div>` : '';
 }
@@ -184,6 +189,8 @@ export function renderRemedies() {
       </select>
       <p class="small muted">Faith-based content is shown only after you choose a tradition. Your choice is stored in this browser.</p>
     </div>`;
+
+  html += `<details class="source-legend"><summary>What do these mean?</summary><p class="small">Verified means a reviewer checked on that date that the source supports the linked claim, not that the remedy works. Needs review means not yet checked. Disputed means the claim is contested or conflicts with other sources; the reviewer's note is shown.</p></details>`;
 
   if (result.consistencyNote) {
     html += `<p class="small muted" role="status">${esc(result.consistencyNote)}</p>`;
