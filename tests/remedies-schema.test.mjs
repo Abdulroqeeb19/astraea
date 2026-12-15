@@ -36,3 +36,9 @@ test('module D has at least 8 remedies per tradition', () => {
     assert.ok(n >= 8, `${t} has ${n}`);
   }
 });
+
+test('every remedy has at least one source', () => {
+  for (const r of ALL_REMEDIES) {
+    assert.ok(Array.isArray(r.sources) && r.sources.length > 0, r.id);
+  }
+});

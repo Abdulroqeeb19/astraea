@@ -155,7 +155,9 @@ function evalTrigger(trigger, ctx) {
     }
     case 'numerology': {
       const field = trigger.field;
-      const value = num ? num[field] : undefined;
+      const value = num
+        ? (num[field] ?? (field === 'challengeNumbers' ? num.challenges : field === 'challenges' ? num.challengeNumbers : undefined))
+        : undefined;
       const values = trigger.values || [];
       let ok = false;
       if (field === 'challenges' || field === 'challengeNumbers') {

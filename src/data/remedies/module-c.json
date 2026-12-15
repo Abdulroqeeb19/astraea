@@ -5,13 +5,38 @@
     "tradition": null,
     "title": "Moon sign meditation",
     "summary": "A short, faith-neutral meditation tuned to the Moon's sign.",
-    "steps": ["Sit for 8 minutes.", "Breathe slowly and evenly.", "Reflect on one feeling without fixing it."],
+    "steps": [
+      "Sit for 8 minutes.",
+      "Breathe slowly and evenly.",
+      "Reflect on one feeling without fixing it."
+    ],
     "timing": "Evening",
     "duration": "8 minutes",
     "effort": "low",
-    "triggers": [{"type": "moon_sign", "signs": [0,1,2,3,4,5,6,7,8,9,10,11]}],
+    "triggers": [
+      {
+        "type": "moon_sign",
+        "signs": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      }
+    ],
     "safety_notes": "Gentle practice. Stop if uncomfortable. Not medical advice.",
-    "sources": [],
+    "sources": [
+      "NHS, 'How to meditate for beginners', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-meditate-for-beginners/",
+      "Ptolemy, Tetrabiblos, trans. F. E. Robbins (Loeb Classical Library, 1940), https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/home.html"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -21,13 +46,39 @@
     "tradition": null,
     "title": "Grounding after sensitivity",
     "summary": "For Neptune emphasis, return to the body and the present moment.",
-    "steps": ["Feel your feet on the floor for 2 minutes.", "Name five things you see.", "Drink water and rest."],
+    "steps": [
+      "Feel your feet on the floor for 2 minutes.",
+      "Name five things you see.",
+      "Drink water and rest."
+    ],
     "timing": "Any day",
     "duration": "5 minutes",
     "effort": "low",
-    "triggers": [{"type": "transit", "transit": "Neptune", "natalPoint": "Moon", "aspects": ["conjunction", "square", "opposition"], "maxOrb": 2.5}, {"type": "balance", "field": "dominantElement", "values": ["water"]}],
+    "triggers": [
+      {
+        "type": "transit",
+        "transit": "Neptune",
+        "natalPoint": "Moon",
+        "aspects": [
+          "conjunction",
+          "square",
+          "opposition"
+        ],
+        "maxOrb": 2.5
+      },
+      {
+        "type": "balance",
+        "field": "dominantElement",
+        "values": [
+          "water"
+        ]
+      }
+    ],
     "safety_notes": "Gentle practice. Stop if uncomfortable. Not medical advice.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Mindfulness', https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness",
+      "Richard Tarnas, Cosmos and Psyche: Intimations of a New World View (2006)"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -37,13 +88,26 @@
     "tradition": null,
     "title": "Quiet retreat practice",
     "summary": "Twelfth-house emphasis suits silence, journaling and gentle withdrawal.",
-    "steps": ["Spend 10 minutes in silence.", "Write one page without editing.", "Rest without a screen."],
+    "steps": [
+      "Spend 10 minutes in silence.",
+      "Write one page without editing.",
+      "Rest without a screen."
+    ],
     "timing": "Evening or waning Moon",
     "duration": "20 minutes",
     "effort": "low",
-    "triggers": [{"type": "house_emphasis", "house": 12, "min": 3}],
+    "triggers": [
+      {
+        "type": "house_emphasis",
+        "house": 12,
+        "min": 3
+      }
+    ],
     "safety_notes": "Gentle practice. Stop if uncomfortable. Not medical advice.",
-    "sources": [],
+    "sources": [
+      "Ptolemy, Tetrabiblos, trans. F. E. Robbins (Loeb Classical Library, 1940), https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/home.html",
+      "William Lilly, Christian Astrology (1659), https://en.wikisource.org/wiki/Christian_Astrology"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -53,13 +117,29 @@
     "tradition": null,
     "title": "Contemplative study",
     "summary": "Life Path 7 suits study, solitude and reflection.",
-    "steps": ["Read a meaningful text for 15 minutes.", "Sit in silence for 5 minutes.", "Write one question, not an answer."],
+    "steps": [
+      "Read a meaningful text for 15 minutes.",
+      "Sit in silence for 5 minutes.",
+      "Write one question, not an answer."
+    ],
     "timing": "Personal Day 7",
     "duration": "20 minutes",
     "effort": "low",
-    "triggers": [{"type": "numerology", "field": "lifePath", "values": [7, 11]}],
+    "triggers": [
+      {
+        "type": "numerology",
+        "field": "lifePath",
+        "values": [
+          7,
+          11
+        ]
+      }
+    ],
     "safety_notes": "Gentle practice. Stop if uncomfortable. Not medical advice.",
-    "sources": [],
+    "sources": [
+      "Juno Jordan, Numerology: The Romance in Your Name (1978), https://archive.org/details/numerologyromanc00juno",
+      "NHS, 'Mindfulness', https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -69,13 +149,27 @@
     "tradition": null,
     "title": "Release ritual",
     "summary": "Personal Year 9 suits letting go and gratitude.",
-    "steps": ["Write what you are releasing.", "Say one thing you are grateful for.", "Archive or donate one item."],
+    "steps": [
+      "Write what you are releasing.",
+      "Say one thing you are grateful for.",
+      "Archive or donate one item."
+    ],
     "timing": "Personal Year 9",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "numerology", "field": "personalYear", "values": [9]}],
+    "triggers": [
+      {
+        "type": "numerology",
+        "field": "personalYear",
+        "values": [
+          9
+        ]
+      }
+    ],
     "safety_notes": "Gentle practice. Stop if uncomfortable. Not medical advice.",
-    "sources": [],
+    "sources": [
+      "Juno Jordan, Numerology: The Romance in Your Name (1978), https://archive.org/details/numerologyromanc00juno"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -85,13 +179,32 @@
     "tradition": null,
     "title": "Transformation meditation",
     "summary": "Pluto contacts suit honest reflection and slow change.",
-    "steps": ["Name one thing ending.", "Name one thing beginning.", "Take one small step toward the new."],
+    "steps": [
+      "Name one thing ending.",
+      "Name one thing beginning.",
+      "Take one small step toward the new."
+    ],
     "timing": "During a Pluto transit",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "transit", "transit": "Pluto", "natalPoint": "Sun", "aspects": ["conjunction", "square", "opposition"], "maxOrb": 2.5}],
+    "triggers": [
+      {
+        "type": "transit",
+        "transit": "Pluto",
+        "natalPoint": "Sun",
+        "aspects": [
+          "conjunction",
+          "square",
+          "opposition"
+        ],
+        "maxOrb": 2.5
+      }
+    ],
     "safety_notes": "Gentle practice. Stop if uncomfortable. Not medical advice.",
-    "sources": [],
+    "sources": [
+      "Richard Tarnas, Cosmos and Psyche: Intimations of a New World View (2006)",
+      "Ptolemy, Tetrabiblos, trans. F. E. Robbins (Loeb Classical Library, 1940), https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/home.html"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -101,13 +214,32 @@
     "tradition": null,
     "title": "Patience practice",
     "summary": "Saturn-Moon contacts suit steady patience and self-kindness.",
-    "steps": ["Breathe for 4 counts in and 6 out, five times.", "Name one thing you did well today.", "Plan one restful evening."],
+    "steps": [
+      "Breathe for 4 counts in and 6 out, five times.",
+      "Name one thing you did well today.",
+      "Plan one restful evening."
+    ],
     "timing": "Saturday",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "aspect", "a": "Saturn", "b": "Moon", "aspects": ["square", "opposition", "conjunction"], "maxOrb": 3}],
+    "triggers": [
+      {
+        "type": "aspect",
+        "a": "Saturn",
+        "b": "Moon",
+        "aspects": [
+          "square",
+          "opposition",
+          "conjunction"
+        ],
+        "maxOrb": 3
+      }
+    ],
     "safety_notes": "Gentle practice. Stop if uncomfortable. Not medical advice.",
-    "sources": [],
+    "sources": [
+      "Ptolemy, Tetrabiblos, trans. F. E. Robbins (Loeb Classical Library, 1940), https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/home.html",
+      "William Lilly, Christian Astrology (1659), https://en.wikisource.org/wiki/Christian_Astrology"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -117,13 +249,39 @@
     "tradition": null,
     "title": "Courage and restraint",
     "summary": "Mars emphasis suits mindful action and pausing before reacting.",
-    "steps": ["Pause for three breaths before acting.", "Move your body for 10 minutes.", "Write one intention for the day."],
+    "steps": [
+      "Pause for three breaths before acting.",
+      "Move your body for 10 minutes.",
+      "Write one intention for the day."
+    ],
     "timing": "Tuesday",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "aspect", "a": "Mars", "b": "Sun", "aspects": ["square", "opposition", "conjunction"], "maxOrb": 3}, {"type": "balance", "field": "dominantElement", "values": ["fire"]}],
+    "triggers": [
+      {
+        "type": "aspect",
+        "a": "Mars",
+        "b": "Sun",
+        "aspects": [
+          "square",
+          "opposition",
+          "conjunction"
+        ],
+        "maxOrb": 3
+      },
+      {
+        "type": "balance",
+        "field": "dominantElement",
+        "values": [
+          "fire"
+        ]
+      }
+    ],
     "safety_notes": "Gentle practice. Stop if uncomfortable. Not medical advice.",
-    "sources": [],
+    "sources": [
+      "Ptolemy, Tetrabiblos, trans. F. E. Robbins (Loeb Classical Library, 1940), https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/home.html",
+      "William Lilly, Christian Astrology (1659), https://en.wikisource.org/wiki/Christian_Astrology"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -133,13 +291,29 @@
     "tradition": null,
     "title": "Gratitude and beauty",
     "summary": "Venus emphasis suits gratitude, beauty and connection.",
-    "steps": ["Name three things you appreciate.", "Do one kind act.", "Spend 10 minutes in a pleasant space."],
+    "steps": [
+      "Name three things you appreciate.",
+      "Do one kind act.",
+      "Spend 10 minutes in a pleasant space."
+    ],
     "timing": "Friday",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "balance", "field": "dominantElement", "values": ["earth", "air"]}],
+    "triggers": [
+      {
+        "type": "balance",
+        "field": "dominantElement",
+        "values": [
+          "earth",
+          "air"
+        ]
+      }
+    ],
     "safety_notes": "Gentle practice. Stop if uncomfortable. Not medical advice.",
-    "sources": [],
+    "sources": [
+      "Ptolemy, Tetrabiblos, trans. F. E. Robbins (Loeb Classical Library, 1940), https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/home.html",
+      "William Lilly, Christian Astrology (1659), https://en.wikisource.org/wiki/Christian_Astrology"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -149,13 +323,30 @@
     "tradition": null,
     "title": "Service and kindness",
     "summary": "A simple practice of service can settle a restless mind.",
-    "steps": ["Help one person today.", "Offer a sincere compliment.", "Reflect on the effect."],
+    "steps": [
+      "Help one person today.",
+      "Offer a sincere compliment.",
+      "Reflect on the effect."
+    ],
     "timing": "Any day",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "numerology", "field": "lifePath", "values": [9, 33, 6]}],
+    "triggers": [
+      {
+        "type": "numerology",
+        "field": "lifePath",
+        "values": [
+          9,
+          33,
+          6
+        ]
+      }
+    ],
     "safety_notes": "Gentle practice. Stop if uncomfortable. Not medical advice.",
-    "sources": [],
+    "sources": [
+      "Juno Jordan, Numerology: The Romance in Your Name (1978), https://archive.org/details/numerologyromanc00juno",
+      "NHS, 'Be active for your mental health', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/be-active-for-your-mental-health/"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   }

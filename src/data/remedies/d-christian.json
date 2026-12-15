@@ -6,13 +6,32 @@
     "subsection": "traditional",
     "title": "Prayer and scripture reading",
     "summary": "A short time of prayer and reading from a Psalm or Gospel passage.",
-    "steps": ["Read one short passage.", "Sit with it for 5 minutes.", "Pray in your own words."],
+    "steps": [
+      "Read one short passage.",
+      "Sit with it for 5 minutes.",
+      "Pray in your own words."
+    ],
     "timing": "Morning or evening",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "aspect", "a": "Saturn", "b": "Moon", "aspects": ["square", "opposition", "conjunction"], "maxOrb": 3}],
+    "triggers": [
+      {
+        "type": "aspect",
+        "a": "Saturn",
+        "b": "Moon",
+        "aspects": [
+          "square",
+          "opposition",
+          "conjunction"
+        ],
+        "maxOrb": 3
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a pastor or priest for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Psalm 23 (NRSVUE), https://www.biblegateway.com/passage/?search=Psalm%2023&version=NRSVUE",
+      "Matthew 6 (NRSVUE), https://www.biblegateway.com/passage/?search=Matthew%206&version=NRSVUE"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -23,13 +42,28 @@
     "subsection": "traditional",
     "title": "The Examen",
     "summary": "A brief review of the day with gratitude and gentle honesty.",
-    "steps": ["Recall two moments of gratitude.", "Notice one moment of tension.", "Ask for help tomorrow."],
+    "steps": [
+      "Recall two moments of gratitude.",
+      "Notice one moment of tension.",
+      "Ask for help tomorrow."
+    ],
     "timing": "Evening",
     "duration": "8 minutes",
     "effort": "low",
-    "triggers": [{"type": "numerology", "field": "personalYear", "values": [7, 9]}],
+    "triggers": [
+      {
+        "type": "numerology",
+        "field": "personalYear",
+        "values": [
+          7,
+          9
+        ]
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a pastor or priest for religious guidance.",
-    "sources": [],
+    "sources": [
+      "IgnatianSpirituality.com, 'The Daily Examen', https://www.ignatianspirituality.com/ignatian-prayer/the-examen/"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -40,13 +74,31 @@
     "subsection": "traditional",
     "title": "Act of service",
     "summary": "A small act of service or almsgiving as a response to a hard season.",
-    "steps": ["Choose one person to help.", "Do one concrete act.", "Pray for them."],
+    "steps": [
+      "Choose one person to help.",
+      "Do one concrete act.",
+      "Pray for them."
+    ],
     "timing": "Any day",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "aspect", "a": "Saturn", "b": "Venus", "aspects": ["square", "opposition", "conjunction"], "maxOrb": 3}],
+    "triggers": [
+      {
+        "type": "aspect",
+        "a": "Saturn",
+        "b": "Venus",
+        "aspects": [
+          "square",
+          "opposition",
+          "conjunction"
+        ],
+        "maxOrb": 3
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a pastor or priest for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Matthew 25:35-40 (NRSVUE), https://www.biblegateway.com/passage/?search=Matthew%2025%3A35-40&version=NRSVUE"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -57,13 +109,29 @@
     "subsection": "traditional",
     "title": "Sabbath rest",
     "summary": "A health-conscious rest practice, optional and gentle.",
-    "steps": ["Set aside a few hours of rest.", "Avoid unnecessary work.", "Share a simple meal."],
+    "steps": [
+      "Set aside a few hours of rest.",
+      "Avoid unnecessary work.",
+      "Share a simple meal."
+    ],
     "timing": "Weekend",
     "duration": "2 hours",
     "effort": "low",
-    "triggers": [{"type": "house_emphasis", "house": 12, "min": 3}, {"type": "retrograde", "body": "Mercury"}],
+    "triggers": [
+      {
+        "type": "house_emphasis",
+        "house": 12,
+        "min": 3
+      },
+      {
+        "type": "retrograde",
+        "body": "Mercury"
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a pastor or priest for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Exodus 20:8-11 (NRSVUE), https://www.biblegateway.com/passage/?search=Exodus%2020%3A8-11&version=NRSVUE"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -74,13 +142,35 @@
     "subsection": "esoteric",
     "title": "Lectio divina",
     "summary": "A contemplative reading practice: read, meditate, pray and rest.",
-    "steps": ["Read a short passage.", "Meditate on one word.", "Rest in silence for 5 minutes."],
+    "steps": [
+      "Read a short passage.",
+      "Meditate on one word.",
+      "Rest in silence for 5 minutes."
+    ],
     "timing": "Morning",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "balance", "field": "dominantElement", "values": ["water", "earth"]}, {"type": "moon_phase", "phases": ["new", "full"]}],
+    "triggers": [
+      {
+        "type": "balance",
+        "field": "dominantElement",
+        "values": [
+          "water",
+          "earth"
+        ]
+      },
+      {
+        "type": "moon_phase",
+        "phases": [
+          "new",
+          "full"
+        ]
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a pastor or priest for religious guidance.",
-    "sources": [],
+    "sources": [
+      "USCCB, 'Ever Ancient, Ever New: The Art and Practice of Lectio Divina', https://www.usccb.org/resources/lectio-divina.pdf"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -91,13 +181,29 @@
     "subsection": "esoteric",
     "title": "Centering prayer",
     "summary": "A quiet contemplative practice using a simple word.",
-    "steps": ["Choose a short sacred word.", "Sit silently for 10 minutes.", "Return gently when distracted."],
+    "steps": [
+      "Choose a short sacred word.",
+      "Sit silently for 10 minutes.",
+      "Return gently when distracted."
+    ],
     "timing": "Morning or evening",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "numerology", "field": "lifePath", "values": [7, 11, 9]}],
+    "triggers": [
+      {
+        "type": "numerology",
+        "field": "lifePath",
+        "values": [
+          7,
+          11,
+          9
+        ]
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a pastor or priest for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Contemplative Outreach, 'Centering Prayer', https://www.contemplativeoutreach.org/centering-prayer-method"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -108,13 +214,31 @@
     "subsection": "esoteric",
     "title": "The Jesus Prayer",
     "summary": "A short repeated prayer practice from the Christian contemplative tradition.",
-    "steps": ["Repeat the prayer slowly.", "Match it to your breath.", "Rest for 2 minutes afterwards."],
+    "steps": [
+      "Repeat the prayer slowly.",
+      "Match it to your breath.",
+      "Rest for 2 minutes afterwards."
+    ],
     "timing": "Any day",
     "duration": "8 minutes",
     "effort": "low",
-    "triggers": [{"type": "transit", "transit": "Neptune", "natalPoint": "Sun", "aspects": ["conjunction", "square", "opposition"], "maxOrb": 2.5}],
+    "triggers": [
+      {
+        "type": "transit",
+        "transit": "Neptune",
+        "natalPoint": "Sun",
+        "aspects": [
+          "conjunction",
+          "square",
+          "opposition"
+        ],
+        "maxOrb": 2.5
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a pastor or priest for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Orthodox Church in America, 'The Jesus Prayer', https://www.oca.org/orthodoxy/the-orthodox-faith/spirituality/prayer-fasting-and-almsgiving/the-jesus-prayer"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -125,13 +249,33 @@
     "subsection": "traditional",
     "title": "Optional gentle fasting",
     "summary": "An optional, health-conscious fasting practice; not for everyone.",
-    "steps": ["Skip one meal if safe for you.", "Drink water.", "Break the fast gently."],
+    "steps": [
+      "Skip one meal if safe for you.",
+      "Drink water.",
+      "Break the fast gently."
+    ],
     "timing": "As appropriate",
     "duration": "Half day",
     "effort": "medium",
-    "triggers": [{"type": "stellium", "min": 3}, {"type": "numerology", "field": "personalYear", "values": [4, 7]}],
+    "triggers": [
+      {
+        "type": "stellium",
+        "min": 3
+      },
+      {
+        "type": "numerology",
+        "field": "personalYear",
+        "values": [
+          4,
+          7
+        ]
+      }
+    ],
     "safety_notes": "Optional and health-conscious. Do not fast if it could harm you; consult a clinician or pastor.",
-    "sources": [],
+    "sources": [
+      "Matthew 6 (NRSVUE), https://www.biblegateway.com/passage/?search=Matthew%206&version=NRSVUE",
+      "Orthodox Church in America, 'Fasting', https://www.oca.org/orthodoxy/the-orthodox-faith/spirituality/prayer-fasting-and-almsgiving/fasting"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   }

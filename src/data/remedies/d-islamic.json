@@ -5,13 +5,32 @@
     "tradition": "islamic",
     "title": "Sabr and tawakkul practice",
     "summary": "A reflective practice on patience and trust, offered as spiritual support.",
-    "steps": ["Recite a short dhikr slowly 33 times.", "Read a verse on patience.", "Make a du'a in your own words."],
+    "steps": [
+      "Recite a short dhikr slowly 33 times.",
+      "Read a verse on patience.",
+      "Make a du'a in your own words."
+    ],
     "timing": "After a prayer or on Friday",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "aspect", "a": "Saturn", "b": "Moon", "aspects": ["square", "opposition", "conjunction"], "maxOrb": 3}],
+    "triggers": [
+      {
+        "type": "aspect",
+        "a": "Saturn",
+        "b": "Moon",
+        "aspects": [
+          "square",
+          "opposition",
+          "conjunction"
+        ],
+        "maxOrb": 3
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Quran 2:153, https://quran.com/2/153",
+      "Sahih al-Bukhari 6470, https://sunnah.com/bukhari:6470"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -21,13 +40,43 @@
     "tradition": "islamic",
     "title": "Dhikr for a restless heart",
     "summary": "Gentle remembrance practice for times of inner pressure.",
-    "steps": ["Choose one of the Names of Allah for reflection.", "Repeat it calmly for 5 minutes.", "End with a short du'a."],
+    "steps": [
+      "Choose one of the Names of Allah for reflection.",
+      "Repeat it calmly for 5 minutes.",
+      "End with a short du'a."
+    ],
     "timing": "Evening",
     "duration": "8 minutes",
     "effort": "low",
-    "triggers": [{"type": "aspect", "a": "Mars", "b": "Moon", "aspects": ["square", "opposition", "conjunction"], "maxOrb": 3}, {"type": "transit", "transit": "Mars", "natalPoint": "Moon", "aspects": ["conjunction", "square", "opposition"], "maxOrb": 2.5}],
+    "triggers": [
+      {
+        "type": "aspect",
+        "a": "Mars",
+        "b": "Moon",
+        "aspects": [
+          "square",
+          "opposition",
+          "conjunction"
+        ],
+        "maxOrb": 3
+      },
+      {
+        "type": "transit",
+        "transit": "Mars",
+        "natalPoint": "Moon",
+        "aspects": [
+          "conjunction",
+          "square",
+          "opposition"
+        ],
+        "maxOrb": 2.5
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Quran 13:28, https://quran.com/13/28",
+      "Sahih al-Bukhari 843, https://sunnah.com/bukhari:843"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -37,13 +86,32 @@
     "tradition": "islamic",
     "title": "Charity as practice",
     "summary": "A small act of charity can accompany a difficult transit.",
-    "steps": ["Give a small amount to a trusted cause.", "Make the intention privately.", "Reflect on gratitude."],
+    "steps": [
+      "Give a small amount to a trusted cause.",
+      "Make the intention privately.",
+      "Reflect on gratitude."
+    ],
     "timing": "Any day",
     "duration": "5 minutes",
     "effort": "low",
-    "triggers": [{"type": "transit", "transit": "Saturn", "natalPoint": "Sun", "aspects": ["conjunction", "square", "opposition"], "maxOrb": 2.5}],
+    "triggers": [
+      {
+        "type": "transit",
+        "transit": "Saturn",
+        "natalPoint": "Sun",
+        "aspects": [
+          "conjunction",
+          "square",
+          "opposition"
+        ],
+        "maxOrb": 2.5
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Quran 2:261, https://quran.com/2/261",
+      "Sahih Muslim 1009, https://sunnah.com/muslim:1009"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -53,13 +121,33 @@
     "tradition": "islamic",
     "title": "Selected recitation",
     "summary": "A short recitation and reflection from well-known verses.",
-    "steps": ["Read a short sura slowly.", "Reflect on one line.", "Close with du'a."],
+    "steps": [
+      "Read a short sura slowly.",
+      "Reflect on one line.",
+      "Close with du'a."
+    ],
     "timing": "Morning or evening",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "house_emphasis", "house": 12, "min": 3}, {"type": "moon_phase", "phases": ["new", "full"]}],
+    "triggers": [
+      {
+        "type": "house_emphasis",
+        "house": 12,
+        "min": 3
+      },
+      {
+        "type": "moon_phase",
+        "phases": [
+          "new",
+          "full"
+        ]
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Quran 17:82, https://quran.com/17/82",
+      "Quran 2:153, https://quran.com/2/153"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -69,13 +157,29 @@
     "tradition": "islamic",
     "title": "Reflection on the Names",
     "summary": "Reflect on one Name of Allah suited to the theme of patience or mercy.",
-    "steps": ["Choose one Name.", "Reflect on its meaning for 5 minutes.", "Write one way to embody it today."],
+    "steps": [
+      "Choose one Name.",
+      "Reflect on its meaning for 5 minutes.",
+      "Write one way to embody it today."
+    ],
     "timing": "Any day",
     "duration": "8 minutes",
     "effort": "low",
-    "triggers": [{"type": "numerology", "field": "lifePath", "values": [7, 9, 11]}],
+    "triggers": [
+      {
+        "type": "numerology",
+        "field": "lifePath",
+        "values": [
+          7,
+          9,
+          11
+        ]
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Quran 7:180, https://quran.com/7/180"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -85,13 +189,32 @@
     "tradition": "islamic",
     "title": "Ruqyah as understood in mainstream practice",
     "summary": "A gentle recitation practice; full ruqyah should be guided by a qualified practitioner.",
-    "steps": ["Recite well-known protective verses.", "Keep the intention calm and non-fearful.", "Seek a qualified practitioner if distress continues."],
+    "steps": [
+      "Recite well-known protective verses.",
+      "Keep the intention calm and non-fearful.",
+      "Seek a qualified practitioner if distress continues."
+    ],
     "timing": "As needed",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "transit", "transit": "Neptune", "natalPoint": "Moon", "aspects": ["conjunction", "square", "opposition"], "maxOrb": 2.5}],
+    "triggers": [
+      {
+        "type": "transit",
+        "transit": "Neptune",
+        "natalPoint": "Moon",
+        "aspects": [
+          "conjunction",
+          "square",
+          "opposition"
+        ],
+        "maxOrb": 2.5
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Quran 17:82, https://quran.com/17/82",
+      "Sahih al-Bukhari 5735, https://sunnah.com/bukhari:5735"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -101,13 +224,33 @@
     "tradition": "islamic",
     "title": "Personal du'a for clarity",
     "summary": "A short personal supplication for clarity and steadiness.",
-    "steps": ["Sit quietly for 2 minutes.", "Ask for clarity and ease.", "End with gratitude."],
+    "steps": [
+      "Sit quietly for 2 minutes.",
+      "Ask for clarity and ease.",
+      "End with gratitude."
+    ],
     "timing": "Any day",
     "duration": "5 minutes",
     "effort": "low",
-    "triggers": [{"type": "stellium", "min": 3}, {"type": "balance", "field": "dominantElement", "values": ["water", "earth"]}],
+    "triggers": [
+      {
+        "type": "stellium",
+        "min": 3
+      },
+      {
+        "type": "balance",
+        "field": "dominantElement",
+        "values": [
+          "water",
+          "earth"
+        ]
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Quran 13:28, https://quran.com/13/28",
+      "Quran 2:153, https://quran.com/2/153"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -117,13 +260,28 @@
     "tradition": "islamic",
     "title": "Family reconciliation",
     "summary": "A practice of repair and kindness within the family.",
-    "steps": ["Contact one family member kindly.", "Offer help without being asked.", "Reflect on forgiveness."],
+    "steps": [
+      "Contact one family member kindly.",
+      "Offer help without being asked.",
+      "Reflect on forgiveness."
+    ],
     "timing": "Friday",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "numerology", "field": "personalYear", "values": [6, 9]}],
+    "triggers": [
+      {
+        "type": "numerology",
+        "field": "personalYear",
+        "values": [
+          6,
+          9
+        ]
+      }
+    ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [],
+    "sources": [
+      "Quran 17:23-24, https://quran.com/17/23-24"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   }
