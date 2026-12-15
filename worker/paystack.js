@@ -74,7 +74,7 @@ function channels(env) {
 
 /** Create a hosted checkout and return its URL and our reference. */
 export async function initializePayment(env, { email, amount, sub, feature, chartKey, origin }) {
-  const reference = `ASTRAEA-${feature}-${crypto.randomUUID()}`;
+  const reference = `COSMORYTH-${feature}-${crypto.randomUUID()}`;
   /* Paystack needs an absolute address to hand the browser back to, so the
      return URL is the deployment's public origin (APP_URL) and never a relative
      path. With no origin at all the field is left out and Paystack uses its
