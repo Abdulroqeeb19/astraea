@@ -1,9 +1,11 @@
 import { state } from '../state.js';
 import { transitsToNatal } from '../astro/chart.js';
-import { selectRemedies, traditionKey, favoriteRemediesKey, MODULES, TRADITIONS, ALL_REMEDIES, SOURCES } from '../lib/remedies.js';
+import { selectRemedies, traditionKey, favoriteRemediesKey, MODULES, TRADITIONS, ALL_REMEDIES, SOURCES, filterSources, groupSources } from '../lib/remedies.js';
 import { esc } from '../lib/format.js';
 
 const FOCUS_STORE = 'cosmoryth.remedyFocus.v1';
+const FILTER_STORE = 'cosmoryth.sourceFilters.v1';
+const GROUP_STORE = 'cosmoryth.sourceGroupBy.v1';
 const FOCUS_CHOICES = [
   ['general', 'General wellbeing'],
   ['stress', 'Stress and calm'],
@@ -244,6 +246,56 @@ export function renderRemedies() {
 
   html += `<details class="source-legend"><summary>What do these mean?</summary><p class="small">Verified means a reviewer checked on that date that the source supports the linked claim, not that the remedy works. Needs review means not yet checked. Disputed means the claim is contested or conflicts with other sources; the reviewer's note is shown.</p></details>`;
 
+  // Sources browser with filters and grouping.
+  const savedFilters = loadJson(FILTER_STORE, {});
+  const groupBy = localStorage.getItem(GROUP_STORE) || 'tradition';
+  const filteredSources = filterSources(SOURCES, savedFilters);
+  const groupedSources = groupSources(filteredSources, groupBy);
+  const sourceTraditions = [...new Set(SOURCES.map((s) => s.tradition).filter(Boolean))];
+  const sourceTypes = [...new Set(SOURCES.map((s) => s.source_type))];
+  const statuses = [...new Set(SOURCES.map((s) => s.status))];
+  const sourceModules = ['A', 'B', 'C', 'D'];
+  html += `<details class="remedy-sources-browser">
+    <summary>Sources (${filteredSources.length} of ${SOURCES.length})</summary>
+    <div class="source-filters-wrap">
+      <details class="source-filters">
+        <summary>Filter sources</summary>
+        <div class="source-filters-grid">
+          <label>Tradition <select data-source-filter="tradition">
+            <option value="" ${!savedFilters.tradition ? 'selected' : ''}>All</option>
+            ${sourceTraditions.map((t) => `<option value="${esc(t)}" ${savedFilters.tradition === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+          </select></label>
+          <label>Module <select data-source-filter="module">
+            <option value="" ${!savedFilters.module ? 'selected' : ''}>All</option>
+            ${sourceModules.map((m) => `<option value="${esc(m)}" ${savedFilters.module === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+          </select></label>
+          <label>Type <select data-source-filter="source_type">
+            <option value="" ${!savedFilters.source_type ? 'selected' : ''}>All</option>
+            ${sourceTypes.map((t) => `<option value="${esc(t)}" ${savedFilters.source_type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+          </select></label>
+          <label>Status <select data-source-filter="status">
+            <option value="" ${!savedFilters.status ? 'selected' : ''}>All</option>
+            ${statuses.map((s) => `<option value="${esc(s)}" ${savedFilters.status === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+          </select></label>
+          <label>Group by <select data-source-group>
+            <option value="tradition" ${groupBy === 'tradition' ? 'selected' : ''}>Tradition</option>
+            <option value="module" ${groupBy === 'module' ? 'selected' : ''}>Module</option>
+          </select></label>
+        </div>
+        <button type="button" class="btn ghost sm" data-source-reset>Reset filters</button>
+      </details>
+      <p class="small muted" role="status" aria-live="polite">${filteredSources.length} sources shown</p>
+    </div>
+    ${groupedSources.map((g) => `
+      <details class="source-group" open>
+        <summary>${esc(g.key)} (${g.items.length})</summary>
+        <ul>
+          ${g.items.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a> <span class="source-status source-status-${esc(s.status)}">${esc(s.status)}</span></li>`).join('')}
+        </ul>
+      </details>
+    `).join('')}
+  </details>`;
+
   if (result.consistencyNote) {
     html += `<p class="small muted" role="status">${esc(result.consistencyNote)}</p>`;
   }
@@ -323,4 +375,29 @@ export function wireRemedies(root, { onChange } = {}) {
       if (onChange) onChange();
     });
   });
+
+  const filterSelects = root.querySelectorAll('[data-source-filter]');
+  filterSelects.forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const key = sel.getAttribute('data-source-filter');
+      const current = loadJson(FILTER_STORE, {});
+      if (sel.value) current[key] = sel.value; else delete current[key];
+      saveJson(FILTER_STORE, current);
+      if (onChange) onChange();
+    });
+  });
+  const groupSelect = root.querySelector('[data-source-group]');
+  if (groupSelect) {
+    groupSelect.addEventListener('change', () => {
+      try { localStorage.setItem(GROUP_STORE, groupSelect.value); } catch (e) { /* ignore */ }
+      if (onChange) onChange();
+    });
+  }
+  const resetBtn = root.querySelector('[data-source-reset]');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      try { localStorage.removeItem(FILTER_STORE); } catch (e) { /* ignore */ }
+      if (onChange) onChange();
+    });
+  }
 }
