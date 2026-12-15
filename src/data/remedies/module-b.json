@@ -5,13 +5,32 @@
     "tradition": null,
     "title": "Steady routines for a heavy week",
     "summary": "Traditionally associated with Saturn-Moon contacts: structure and rest support steadiness.",
-    "steps": ["Keep a regular sleep and wake time for three days.", "Drink water with meals.", "Take a 10-minute walk outdoors."],
+    "steps": [
+      "Keep a regular sleep and wake time for three days.",
+      "Drink water with meals.",
+      "Take a 10-minute walk outdoors."
+    ],
     "timing": "Saturday or during a waning Moon",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "aspect", "a": "Saturn", "b": "Moon", "aspects": ["square", "opposition", "conjunction"], "maxOrb": 3}],
+    "triggers": [
+      {
+        "type": "aspect",
+        "a": "Saturn",
+        "b": "Moon",
+        "aspects": [
+          "square",
+          "opposition",
+          "conjunction"
+        ],
+        "maxOrb": 3
+      }
+    ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Fall asleep faster and sleep better', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+      "NHS, 'Physical activity guidelines for adults aged 19 to 64', https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -21,13 +40,32 @@
     "tradition": null,
     "title": "Channel energy safely",
     "summary": "Traditionally associated with Mars-Sun contacts: movement and pacing support balance.",
-    "steps": ["Do 15 minutes of gentle movement.", "Pause before reacting to a trigger.", "Plan one rest block today."],
+    "steps": [
+      "Do 15 minutes of gentle movement.",
+      "Pause before reacting to a trigger.",
+      "Plan one rest block today."
+    ],
     "timing": "Tuesday",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "aspect", "a": "Mars", "b": "Sun", "aspects": ["square", "opposition", "conjunction"], "maxOrb": 3}],
+    "triggers": [
+      {
+        "type": "aspect",
+        "a": "Mars",
+        "b": "Sun",
+        "aspects": [
+          "square",
+          "opposition",
+          "conjunction"
+        ],
+        "maxOrb": 3
+      }
+    ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Physical activity guidelines for adults aged 19 to 64', https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/",
+      "NHS, 'Be active for your mental health', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/be-active-for-your-mental-health/"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -37,13 +75,31 @@
     "tradition": null,
     "title": "Daily care checklist",
     "summary": "Sixth-house emphasis is traditionally linked to daily routines and small habits.",
-    "steps": ["Check sleep, hydration and movement.", "Schedule one overdue check-up.", "Write one question for your clinician."],
+    "steps": [
+      "Check sleep, hydration and movement.",
+      "Schedule one overdue check-up.",
+      "Write one question for your clinician."
+    ],
     "timing": "Any day",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "house_emphasis", "house": 6, "min": 3}, {"type": "house_emphasis", "house": 6, "personal": true}],
+    "triggers": [
+      {
+        "type": "house_emphasis",
+        "house": 6,
+        "min": 3
+      },
+      {
+        "type": "house_emphasis",
+        "house": 6,
+        "personal": true
+      }
+    ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Fall asleep faster and sleep better', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+      "NHS, 'Physical activity guidelines for adults aged 19 to 64', https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -53,13 +109,25 @@
     "tradition": null,
     "title": "Reduce overload",
     "summary": "During Mercury retrograde, lower input and protect rest.",
-    "steps": ["Limit one source of noise for a day.", "Take two short breaks.", "Write down one worry to review later."],
+    "steps": [
+      "Limit one source of noise for a day.",
+      "Take two short breaks.",
+      "Write down one worry to review later."
+    ],
     "timing": "Mercury retrograde period",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "retrograde", "body": "Mercury"}],
+    "triggers": [
+      {
+        "type": "retrograde",
+        "body": "Mercury"
+      }
+    ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Mindfulness', https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness",
+      "NHS, 'Fall asleep faster and sleep better', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -69,13 +137,32 @@
     "tradition": null,
     "title": "Gentle grounding",
     "summary": "Neptune contacts are traditionally associated with sensitivity and the need to ground.",
-    "steps": ["Spend 10 minutes in nature.", "Eat a regular meal.", "Write one boundary you will keep today."],
+    "steps": [
+      "Spend 10 minutes in nature.",
+      "Eat a regular meal.",
+      "Write one boundary you will keep today."
+    ],
     "timing": "Thursday or a quiet evening",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "transit", "transit": "Neptune", "natalPoint": "Moon", "aspects": ["conjunction", "square", "opposition"], "maxOrb": 2.5}],
+    "triggers": [
+      {
+        "type": "transit",
+        "transit": "Neptune",
+        "natalPoint": "Moon",
+        "aspects": [
+          "conjunction",
+          "square",
+          "opposition"
+        ],
+        "maxOrb": 2.5
+      }
+    ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Mindfulness', https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness",
+      "NHS, 'Be active for your mental health', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/be-active-for-your-mental-health/"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -85,13 +172,32 @@
     "tradition": null,
     "title": "Steady through change",
     "summary": "Pluto contacts are traditionally associated with deep change and the need for support.",
-    "steps": ["Keep one routine unchanged this week.", "Talk to a trusted person.", "Note one thing you can control today."],
+    "steps": [
+      "Keep one routine unchanged this week.",
+      "Talk to a trusted person.",
+      "Note one thing you can control today."
+    ],
     "timing": "During a Pluto transit",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "transit", "transit": "Pluto", "natalPoint": "Sun", "aspects": ["conjunction", "square", "opposition"], "maxOrb": 2.5}],
+    "triggers": [
+      {
+        "type": "transit",
+        "transit": "Pluto",
+        "natalPoint": "Sun",
+        "aspects": [
+          "conjunction",
+          "square",
+          "opposition"
+        ],
+        "maxOrb": 2.5
+      }
+    ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Mindfulness', https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness",
+      "NHS, 'Be active for your mental health', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/be-active-for-your-mental-health/"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -101,13 +207,28 @@
     "tradition": null,
     "title": "Build a sustainable routine",
     "summary": "Life Path 4 favours structure, rest and steady habits.",
-    "steps": ["Set a fixed bedtime for one week.", "Prepare one simple meal plan.", "Take a short walk after lunch."],
+    "steps": [
+      "Set a fixed bedtime for one week.",
+      "Prepare one simple meal plan.",
+      "Take a short walk after lunch."
+    ],
     "timing": "Personal Year 4",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "numerology", "field": "lifePath", "values": [4]}],
+    "triggers": [
+      {
+        "type": "numerology",
+        "field": "lifePath",
+        "values": [
+          4
+        ]
+      }
+    ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Fall asleep faster and sleep better', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+      "NHS, 'Physical activity guidelines for adults aged 19 to 64', https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -117,13 +238,28 @@
     "tradition": null,
     "title": "Rest and reflection",
     "summary": "Personal Year 7 favours rest, study and quiet recovery.",
-    "steps": ["Take one screen-free evening.", "Read or listen to something calm.", "Write one question for your clinician if needed."],
+    "steps": [
+      "Take one screen-free evening.",
+      "Read or listen to something calm.",
+      "Write one question for your clinician if needed."
+    ],
     "timing": "Personal Year 7",
     "duration": "20 minutes",
     "effort": "low",
-    "triggers": [{"type": "numerology", "field": "personalYear", "values": [7]}],
+    "triggers": [
+      {
+        "type": "numerology",
+        "field": "personalYear",
+        "values": [
+          7
+        ]
+      }
+    ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Fall asleep faster and sleep better', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+      "NHS, 'Mindfulness', https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -133,13 +269,25 @@
     "tradition": null,
     "title": "Pace concentrated energy",
     "summary": "A stellium can feel intense; pacing protects energy.",
-    "steps": ["Choose one priority for the day.", "Schedule two short breaks.", "Say no to one extra task."],
+    "steps": [
+      "Choose one priority for the day.",
+      "Schedule two short breaks.",
+      "Say no to one extra task."
+    ],
     "timing": "Any day",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "stellium", "min": 3}],
+    "triggers": [
+      {
+        "type": "stellium",
+        "min": 3
+      }
+    ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Be active for your mental health', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/be-active-for-your-mental-health/",
+      "NHS, 'Mindfulness', https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   },
@@ -149,13 +297,28 @@
     "tradition": null,
     "title": "Match effort to the cycle",
     "summary": "Use the lunar cycle to pace effort and rest.",
-    "steps": ["Note the current Moon phase.", "Start demanding tasks after a new Moon.", "Rest more near a full Moon."],
+    "steps": [
+      "Note the current Moon phase.",
+      "Start demanding tasks after a new Moon.",
+      "Rest more near a full Moon."
+    ],
     "timing": "New Moon and Full Moon",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "moon_phase", "phases": ["new", "full"]}],
+    "triggers": [
+      {
+        "type": "moon_phase",
+        "phases": [
+          "new",
+          "full"
+        ]
+      }
+    ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [],
+    "sources": [
+      "NHS, 'Fall asleep faster and sleep better', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
+      "NHS, 'Mindfulness', https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness"
+    ],
     "review_status": "needs_review",
     "tone": "supportive"
   }

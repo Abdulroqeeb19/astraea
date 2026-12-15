@@ -5,13 +5,31 @@
     "tradition": "igbo",
     "title": "Chi reflection",
     "summary": "A reflective practice on Chi, personal destiny and responsibility.",
-    "steps": ["Sit quietly for 5 minutes.", "Reflect on one choice you are making.", "State one intention."],
+    "steps": [
+      "Sit quietly for 5 minutes.",
+      "Reflect on one choice you are making.",
+      "State one intention."
+    ],
     "timing": "Morning",
     "duration": "8 minutes",
     "effort": "low",
-    "triggers": [{"type": "transit", "transit": "Saturn", "natalPoint": "Sun", "aspects": ["conjunction", "square", "opposition"], "maxOrb": 2.5}],
+    "triggers": [
+      {
+        "type": "transit",
+        "transit": "Saturn",
+        "natalPoint": "Sun",
+        "aspects": [
+          "conjunction",
+          "square",
+          "opposition"
+        ],
+        "maxOrb": 2.5
+      }
+    ],
     "safety_notes": "Reflective practice only. Consult a qualified elder or dibia for full rites.",
-    "sources": [],
+    "sources": [
+      "eHRAF World Cultures, 'Igbo', https://ehrafworldcultures.yale.edu/cultures/ff26/summary"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -21,13 +39,31 @@
     "tradition": "igbo",
     "title": "Ikenga: achievement and courage",
     "summary": "A practice of focus and courage, resonating with Mars themes.",
-    "steps": ["Name one goal you are pursuing.", "Take one concrete step.", "Acknowledge your effort."],
+    "steps": [
+      "Name one goal you are pursuing.",
+      "Take one concrete step.",
+      "Acknowledge your effort."
+    ],
     "timing": "Tuesday",
     "duration": "15 minutes",
     "effort": "low",
-    "triggers": [{"type": "aspect", "a": "Mars", "b": "Sun", "aspects": ["conjunction", "square", "opposition"], "maxOrb": 3}],
+    "triggers": [
+      {
+        "type": "aspect",
+        "a": "Mars",
+        "b": "Sun",
+        "aspects": [
+          "conjunction",
+          "square",
+          "opposition"
+        ],
+        "maxOrb": 3
+      }
+    ],
     "safety_notes": "Reflective practice only. Consult a qualified elder or dibia for full rites.",
-    "sources": [],
+    "sources": [
+      "Khan Academy, 'Ikenga (Igbo peoples)', https://en.khanacademy.org/humanities/art-africa/west-africa/nigeria/a/ikenga-igbo-peoples"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -37,13 +73,33 @@
     "tradition": "igbo",
     "title": "Ala and grounding",
     "summary": "A grounding practice connected to earth and place, resonating with earth emphasis.",
-    "steps": ["Stand or sit with feet on the ground.", "Breathe slowly for 5 minutes.", "Give thanks for one thing from the earth."],
+    "steps": [
+      "Stand or sit with feet on the ground.",
+      "Breathe slowly for 5 minutes.",
+      "Give thanks for one thing from the earth."
+    ],
     "timing": "Any day",
     "duration": "8 minutes",
     "effort": "low",
-    "triggers": [{"type": "balance", "field": "dominantElement", "values": ["earth"]}, {"type": "house_emphasis", "house": 4, "min": 3}],
+    "triggers": [
+      {
+        "type": "balance",
+        "field": "dominantElement",
+        "values": [
+          "earth"
+        ]
+      },
+      {
+        "type": "house_emphasis",
+        "house": 4,
+        "min": 3
+      }
+    ],
     "safety_notes": "Reflective practice only. Consult a qualified elder or dibia for full rites.",
-    "sources": [],
+    "sources": [
+      "Ikechukwu Anthony Kanu, 'The Igbo Pantheon: A Hermeneutic of Selected Igbo-African Deities', http://journals.ezenwaohaetorc.org/index.php/IJAH/article/viewFile/673/637",
+      "eHRAF World Cultures, 'Igbo', https://ehrafworldcultures.yale.edu/cultures/ff26/summary"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -53,13 +109,33 @@
     "tradition": "igbo",
     "title": "Ancestral remembrance",
     "summary": "A respectful remembrance practice, kept symbolic.",
-    "steps": ["Pour water respectfully.", "Name one ancestor with gratitude.", "Reflect on one inherited value."],
+    "steps": [
+      "Pour water respectfully.",
+      "Name one ancestor with gratitude.",
+      "Reflect on one inherited value."
+    ],
     "timing": "Evening",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "house_emphasis", "house": 4, "min": 3}, {"type": "numerology", "field": "personalYear", "values": [9]}],
+    "triggers": [
+      {
+        "type": "house_emphasis",
+        "house": 4,
+        "min": 3
+      },
+      {
+        "type": "numerology",
+        "field": "personalYear",
+        "values": [
+          9
+        ]
+      }
+    ],
     "safety_notes": "Symbolic practice only. Consult a qualified elder or dibia for full rites.",
-    "sources": [],
+    "sources": [
+      "eHRAF World Cultures, 'Igbo', https://ehrafworldcultures.yale.edu/cultures/ff26/summary",
+      "Ikechukwu Anthony Kanu, 'The Igbo Pantheon: A Hermeneutic of Selected Igbo-African Deities', http://journals.ezenwaohaetorc.org/index.php/IJAH/article/viewFile/673/637"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -69,13 +145,29 @@
     "tradition": "igbo",
     "title": "Kola nut sharing as symbolic practice",
     "summary": "A respectful, symbolic sharing practice; full rites belong with elders.",
-    "steps": ["Share food or drink with someone.", "Offer a word of peace.", "Reflect on community."],
+    "steps": [
+      "Share food or drink with someone.",
+      "Offer a word of peace.",
+      "Reflect on community."
+    ],
     "timing": "When meeting family or friends",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "numerology", "field": "lifePath", "values": [6, 2, 9]}],
+    "triggers": [
+      {
+        "type": "numerology",
+        "field": "lifePath",
+        "values": [
+          6,
+          2,
+          9
+        ]
+      }
+    ],
     "safety_notes": "Symbolic practice only. Consult a qualified elder or dibia for full rites.",
-    "sources": [],
+    "sources": [
+      "Ikenna Ukpabi Unya, 'The Historical Significance and Role of the Kola Nut among the Igbo of Southeastern Nigeria' (2021), https://www.ajol.info/index.php/jrhr/article/view/211105"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -85,13 +177,39 @@
     "tradition": "igbo",
     "title": "Igba ndu: reconciliation",
     "summary": "A practice of repair and peace within family or community.",
-    "steps": ["Reach out to one person.", "Speak calmly and listen.", "Agree on one small next step."],
+    "steps": [
+      "Reach out to one person.",
+      "Speak calmly and listen.",
+      "Agree on one small next step."
+    ],
     "timing": "Any day",
     "duration": "20 minutes",
     "effort": "medium",
-    "triggers": [{"type": "aspect", "a": "Venus", "b": "Saturn", "aspects": ["square", "opposition", "conjunction"], "maxOrb": 3}, {"type": "numerology", "field": "personalYear", "values": [6]}],
+    "triggers": [
+      {
+        "type": "aspect",
+        "a": "Venus",
+        "b": "Saturn",
+        "aspects": [
+          "square",
+          "opposition",
+          "conjunction"
+        ],
+        "maxOrb": 3
+      },
+      {
+        "type": "numerology",
+        "field": "personalYear",
+        "values": [
+          6
+        ]
+      }
+    ],
     "safety_notes": "Reflective practice only. Consult a qualified elder or dibia for full rites.",
-    "sources": [],
+    "sources": [
+      "IJIH, 'Deities in a Changing Igbo Society: Ndi Nsukka, 1960-2016' (2018), https://www.ijih.org/retrieve/volumeDtl/703",
+      "Ikenna Ukpabi Unya, 'The Historical Significance and Role of the Kola Nut among the Igbo of Southeastern Nigeria' (2021), https://www.ajol.info/index.php/jrhr/article/view/211105"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -101,13 +219,36 @@
     "tradition": "igbo",
     "title": "Ofo na Ogu: truth and justice",
     "summary": "A reflection on truth, fairness and right action.",
-    "steps": ["Name one unfair situation you can influence.", "Take one fair action.", "Reflect on integrity."],
+    "steps": [
+      "Name one unfair situation you can influence.",
+      "Take one fair action.",
+      "Reflect on integrity."
+    ],
     "timing": "Any day",
     "duration": "10 minutes",
     "effort": "low",
-    "triggers": [{"type": "balance", "field": "dominantModality", "values": ["cardinal", "fixed"]}, {"type": "numerology", "field": "lifePath", "values": [8, 4]}],
+    "triggers": [
+      {
+        "type": "balance",
+        "field": "dominantModality",
+        "values": [
+          "cardinal",
+          "fixed"
+        ]
+      },
+      {
+        "type": "numerology",
+        "field": "lifePath",
+        "values": [
+          8,
+          4
+        ]
+      }
+    ],
     "safety_notes": "Reflective practice only. Consult a qualified elder or dibia for full rites.",
-    "sources": [],
+    "sources": [
+      "Nnamdi C. Ajaebili et al., 'Ofo: the tangible and intangible heritage of the Igbo of South-eastern Nigeria' (2020), https://www.ijih.org/volumes/article/946"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   },
@@ -117,13 +258,35 @@
     "tradition": "igbo",
     "title": "Moon and water reflection",
     "summary": "A quiet reflection by water or moonlight.",
-    "steps": ["Spend 10 minutes near water or moonlight.", "Breathe slowly.", "Write one insight."],
+    "steps": [
+      "Spend 10 minutes near water or moonlight.",
+      "Breathe slowly.",
+      "Write one insight."
+    ],
     "timing": "Evening or Full Moon",
     "duration": "12 minutes",
     "effort": "low",
-    "triggers": [{"type": "moon_phase", "phases": ["full", "new"]}, {"type": "balance", "field": "dominantElement", "values": ["water"]}],
+    "triggers": [
+      {
+        "type": "moon_phase",
+        "phases": [
+          "full",
+          "new"
+        ]
+      },
+      {
+        "type": "balance",
+        "field": "dominantElement",
+        "values": [
+          "water"
+        ]
+      }
+    ],
     "safety_notes": "Reflective practice only. Consult a qualified elder or dibia for full rites.",
-    "sources": [],
+    "sources": [
+      "Kate Hamburger Kolleg CURE, 'Igbo Rituals', https://cure.uni-saarland.de/en/media-library/glossary/igbo-rituals",
+      "eHRAF World Cultures, 'Igbo', https://ehrafworldcultures.yale.edu/cultures/ff26/summary"
+    ],
     "review_status": "needs_review",
     "tone": "respectful"
   }
