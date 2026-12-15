@@ -45,10 +45,88 @@ function emergencyMessage() {
     </div>`;
 }
 
+function quotedTitle(text) {
+  const close = text.search(/'(?=,|$)/);
+  return (close >= 0 ? text.slice(0, close) : text).trim();
+}
+
+function shortAuthor(author) {
+  const clean = String(author || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const parts = clean.replace(/\s+and\s+/gi, ',').split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length === 1) return clean;
+  const surname = (p) => {
+    const words = p.split(/\s+/).filter(Boolean);
+    while (words.length > 1 && /^(?:III|II|Jr\.?|Sr\.?)$/i.test(words[words.length - 1])) words.pop();
+    return words[words.length - 1] || p;
+  };
+  return parts.length === 2
+    ? `${surname(parts[0])} and ${surname(parts[1])}`
+    : `${surname(parts[0])} et al.`;
+}
+
+function shorten(text, max = 68) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 3);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 20 ? cut.slice(0, space) : cut).trimEnd()}...`;
+}
+
+export function sourceDisplay(raw) {
+  const text = String(raw ?? '').trim();
+  const match = text.match(/https?:\/\/\S+/);
+  const url = match ? match[0].replace(/[),.;]+$/, '') : '';
+  const rest = (match ? text.replace(match[0], '') : text).replace(/[,\s]+$/, '').trim();
+  let author = '';
+  let title = rest;
+  if (rest) {
+    const comma = rest.indexOf(',');
+    if (comma === -1) {
+      title = rest;
+    } else {
+      const first = rest.slice(0, comma).trim();
+      const after = rest.slice(comma + 1).trim();
+      if (after.startsWith("'")) {
+        author = first;
+        title = quotedTitle(after.slice(1));
+      } else {
+        const open = rest.indexOf(", '");
+        const beforeOpen = open === -1 ? '' : rest.slice(0, open);
+        const afterFirst = beforeOpen.slice(comma + 1);
+        const hasLocator = /\b(?:ch\.|book|part|vol\.|pp?\.\s*\d|§|trans\.)/i.test(afterFirst);
+        if (open !== -1 && !hasLocator && /\band\b/i.test(beforeOpen)) {
+          author = beforeOpen;
+          title = quotedTitle(rest.slice(open + 3));
+        } else {
+          author = first;
+          title = after.split(',')[0].trim();
+        }
+      }
+    }
+  }
+  const cleaned = title
+    .replace(/\s*\(\d{4}(?:[-\u2013]\d{4})?\)\s*$/, '')
+    .split(/:\s+|\s+\|\s+/)[0]
+    .trim();
+  const label = [shortAuthor(author), cleaned].filter(Boolean).join(': ') || url;
+  return { label: shorten(label), url };
+}
+
+function sourceList(sources) {
+  const items = (sources || []).map((raw) => {
+    const { label, url } = sourceDisplay(raw);
+    if (!url) return `<li title="${esc(raw)}">${esc(label)}</li>`;
+    return `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(raw)}">${esc(label)}<span class="sr-only"> (opens in new tab)</span></a></li>`;
+  }).join('');
+  return items ? `<div class="remedy-sources"><p class="remedy-sources-title">Sources</p><ul>${items}</ul></div>` : '';
+}
+
 function remedyCard(r) {
   const fav = favorites().has(r.id);
   const why = (r.matchedTriggers || r.why || []).map((t) => `<li>${esc(t)}</li>`).join('');
   const steps = (r.steps || []).map((s) => `<li>${esc(s)}</li>`).join('');
+  const sources = sourceList(r.sources);
   return `
     <article class="remedy-card" data-remedy-id="${esc(r.id)}">
       <div class="remedy-head">
@@ -64,6 +142,7 @@ function remedyCard(r) {
       <ol class="remedy-steps">${steps}</ol>
       <p class="small"><strong>Timing:</strong> ${esc(r.timing)} | <strong>Duration:</strong> ${esc(r.duration)} | <strong>Effort:</strong> ${esc(r.effort)}</p>
       <p class="small muted">${esc(r.safety_notes)}</p>
+      ${sources}
     </article>`;
 }
 
