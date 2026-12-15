@@ -166,7 +166,19 @@ function sourceList(refs, remedy) {
 
 function remedyCard(r) {
   const fav = favorites().has(r.id);
-  const why = (r.matchedTriggers || r.why || []).map((t) => `<li>${esc(t)}</li>`).join('');
+  const details = r.matchedTriggerDetails || [];
+  const why = details.length ? details.map((d) => {
+    const values = (d.values || []).join('; ');
+    const srcs = (d.sources || []).map((ref) => {
+      const src = SOURCES.find((s) => s.id === ref.source_id);
+      if (!src) return '';
+      const statusText = src.status === 'verified' ? 'Verified' : src.status === 'disputed' ? 'Disputed' : 'Needs review';
+      const note = ref.quote ? ` "${esc(ref.quote)}"` : (ref.claim_note ? ` ${esc(ref.claim_note)}` : '');
+      return `<span class="source-status source-status-${esc(src.status)}">${esc(statusText)}</span> <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.title)}</a>${note}`;
+    }).filter(Boolean).join('<br>');
+    const noSrc = (d.sources || []).length ? '' : 'No source linked yet';
+    return `<li><strong>${esc(values)}</strong>${srcs ? `<div class="small muted">${srcs}</div>` : ''}${noSrc ? `<div class="small muted">${esc(noSrc)}</div>` : ''}</li>`;
+  }).join('') : (r.matchedTriggers || r.why || []).map((t) => `<li>${esc(t)}</li>`).join('');
   const steps = (r.steps || []).map((s, i) => {
     const has = (r.source_refs || []).some((ref) => ref.supports === 'step' && ref.step_index === i);
     const noSrc = has ? '' : ' <span class="small muted">No source linked yet</span>';
