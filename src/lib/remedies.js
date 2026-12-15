@@ -374,12 +374,23 @@ function remedySourceLabel(r) {
   return MODULES[r.module];
 }
 
+function triggerIdMatches(refId, index) {
+  if (typeof refId === 'number') return refId === index;
+  if (typeof refId === 'string') return refId === String(index);
+  return false;
+}
+
 export function evaluateRemedy(r, ctx) {
   const results = r.triggers.map((t) => evalTrigger(t, ctx));
   const ok = results.some((x) => x.ok);
   const matchedTriggers = results.filter((x) => x.ok).flatMap((x) => x.matched);
+  const matchedTriggerDetails = results.map((res, i) => {
+    if (!res.ok) return null;
+    const sources = (r.source_refs || []).filter((ref) => ref.supports === 'trigger' && triggerIdMatches(ref.trigger_id, i));
+    return { index: i, trigger: r.triggers[i], values: res.matched, sources };
+  }).filter(Boolean);
   const strength = results.filter((x) => x.ok).reduce((a, x) => a + x.strength, 0);
-  return { remedy: r, ok, matchedTriggers, strength, sourceLabel: remedySourceLabel(r) };
+  return { remedy: r, ok, matchedTriggers, matchedTriggerDetails, strength, sourceLabel: remedySourceLabel(r) };
 }
 
 export function selectRemedies(input = {}) {
@@ -410,6 +421,7 @@ export function selectRemedies(input = {}) {
       selected.push({
         ...e.remedy,
         matchedTriggers: e.matchedTriggers,
+        matchedTriggerDetails: e.matchedTriggerDetails,
         strength: e.strength,
         sourceLabel: e.sourceLabel,
         why: e.matchedTriggers,

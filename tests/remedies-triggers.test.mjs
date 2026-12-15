@@ -63,3 +63,34 @@ test('karmic debt array trigger still matches', () => {
   });
   assert.equal(r.ok, true);
 });
+
+test('matched trigger details expose trigger index, value and source', () => {
+  const remedy = {
+    ...base,
+    triggers: [{ type: 'aspect', a: 'Saturn', b: 'Moon', aspects: ['square'], maxOrb: 3 }],
+    source_refs: [{ source_id: 'src-x', supports: 'trigger', step_index: null, trigger_id: 0, claim_note: null, quote: null }],
+  };
+  const r = evaluateRemedy(remedy, {
+    natal: { aspects: [{ a: 'Saturn', b: 'Moon', key: 'square', name: 'square', orb: 1.2 }], placements: [] },
+    num: {}, transits: [],
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.matchedTriggerDetails.length, 1);
+  assert.equal(r.matchedTriggerDetails[0].index, 0);
+  assert.equal(r.matchedTriggerDetails[0].sources.length, 1);
+  assert.equal(r.matchedTriggerDetails[0].sources[0].source_id, 'src-x');
+});
+
+test('matched trigger with no source reports none', () => {
+  const remedy = {
+    ...base,
+    triggers: [{ type: 'aspect', a: 'Saturn', b: 'Moon', aspects: ['square'], maxOrb: 3 }],
+    source_refs: [],
+  };
+  const r = evaluateRemedy(remedy, {
+    natal: { aspects: [{ a: 'Saturn', b: 'Moon', key: 'square', name: 'square', orb: 1.2 }], placements: [] },
+    num: {}, transits: [],
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.matchedTriggerDetails[0].sources.length, 0);
+});
