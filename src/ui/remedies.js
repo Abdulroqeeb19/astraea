@@ -113,16 +113,46 @@ export function sourceDisplay(raw) {
   return { label: shorten(label), url };
 }
 
-function sourceList(refs) {
+function triggerLabel(t) {
+  if (!t) return 'trigger';
+  const fieldLabels = { lifePath: 'Life Path', expression: 'Expression', soul: 'Soul Urge', personality: 'Personality', birthday: 'Birthday number', personalYear: 'Personal Year', personalMonth: 'Personal Month', personalDay: 'Personal Day', challenges: 'Challenge numbers', karmicDebts: 'Karmic debt numbers', challengeNumbers: 'Challenge numbers' };
+  if (t.type === 'aspect') return `${t.a} ${(t.aspects || [])[0] || ''} ${t.b}`.trim();
+  if (t.type === 'numerology') return `${fieldLabels[t.field] || t.field} ${(t.values || []).join(', ')}`.trim();
+  if (t.type === 'house_emphasis') return `House ${t.house} emphasis`;
+  if (t.type === 'transit') return `${t.transit} ${(t.aspects || [])[0] || ''} ${t.natalPoint}`.trim();
+  if (t.type === 'stellium') return `Stellium${t.sign != null ? ' in ' + t.sign : t.house != null ? ' in house ' + t.house : ''}`;
+  if (t.type === 'retrograde') return `${t.body} retrograde`;
+  if (t.type === 'dignity') return `${t.body} dignity`;
+  if (t.type === 'moon_phase') return 'Moon phase';
+  if (t.type === 'moon_sign') return 'Moon sign';
+  if (t.type === 'balance') return `${t.field}: ${(t.values || []).join(', ')}`;
+  if (t.type === 'element') return `Element: ${(t.values || []).join(', ')}`;
+  if (t.type === 'modality') return `Modality: ${(t.values || []).join(', ')}`;
+  if (t.type === 'node') return 'Node';
+  return t.type;
+}
+
+function sourceList(refs, remedy) {
   const items = (refs || []).map((ref) => {
     const src = SOURCES.find((s) => s.id === ref.source_id);
     if (!src) return '';
     const statusText = src.status === 'verified' ? 'Verified' : src.status === 'disputed' ? 'Disputed' : 'Needs review';
     const statusIcon = src.status === 'verified' ? '\u2713' : src.status === 'disputed' ? '\u26A0' : '\u25CB';
     const reviewed = (src.status === 'verified' || src.status === 'disputed') && src.reviewed_on ? ` <span class="small muted">Last reviewed ${esc(src.reviewed_on)}</span>` : '';
+    let backs = '';
+    if (ref.supports === 'step' && typeof ref.step_index === 'number') backs = `Backs step ${ref.step_index + 1}`;
+    else if (ref.supports === 'trigger' && ref.trigger_id != null) {
+      const idx = typeof ref.trigger_id === 'number' ? ref.trigger_id : (remedy?.triggers || []).findIndex((t, i) => (t.id != null ? t.id === ref.trigger_id : String(i) === String(ref.trigger_id)));
+      const t = (remedy?.triggers || [])[idx];
+      backs = `Backs trigger: ${triggerLabel(t)}`;
+    } else if (ref.supports === 'summary') backs = 'Backs summary';
+    const note = ref.quote ? ` <span class="small">"${esc(ref.quote)}"</span>` : (ref.claim_note ? ` <span class="small muted">${esc(ref.claim_note)}</span>` : '');
     return `<li>
       <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.title)}<span class="sr-only"> (opens in new tab)</span></a>
-      <span class="source-status source-status-${esc(src.status)}" aria-label="Status: ${esc(statusText)}">${statusIcon} ${esc(statusText)}</span>${reviewed}
+      <span class="source-status source-status-${esc(src.status)}" aria-label="Status: ${esc(statusText)}">${statusIcon} ${esc(statusText)}</span>
+      ${backs ? `<p class="small muted" style="margin:0">${esc(backs)}</p>` : ''}
+      ${note}
+      ${reviewed}
     </li>`;
   }).join('');
   return items ? `<div class="remedy-sources"><p class="remedy-sources-title">Sources</p><ul>${items}</ul></div>` : '';
@@ -131,8 +161,12 @@ function sourceList(refs) {
 function remedyCard(r) {
   const fav = favorites().has(r.id);
   const why = (r.matchedTriggers || r.why || []).map((t) => `<li>${esc(t)}</li>`).join('');
-  const steps = (r.steps || []).map((s) => `<li>${esc(s)}</li>`).join('');
-  const sources = sourceList(r.sources);
+  const steps = (r.steps || []).map((s, i) => {
+    const has = (r.source_refs || []).some((ref) => ref.supports === 'step' && ref.step_index === i);
+    const noSrc = has ? '' : ' <span class="small muted">No source linked yet</span>';
+    return `<li>${esc(s)}${noSrc}</li>`;
+  }).join('');
+  const sources = sourceList(r.source_refs, r);
   return `
     <article class="remedy-card" data-remedy-id="${esc(r.id)}">
       <div class="remedy-head">
