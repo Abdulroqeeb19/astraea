@@ -448,3 +448,26 @@ export function selectRemedies(input = {}) {
 
 export function favoriteRemediesKey() { return 'cosmoryth.favoriteRemedies.v1'; }
 export function traditionKey() { return 'cosmoryth.remedyTradition.v1'; }
+
+export function filterSources(sources, filters = {}) {
+  const f = filters || {};
+  return (sources || []).filter((s) => {
+    if (f.tradition && (s.tradition || '') !== f.tradition) return false;
+    if (f.module && !(s.modules || []).includes(f.module)) return false;
+    if (f.source_type && s.source_type !== f.source_type) return false;
+    if (f.status && s.status !== f.status) return false;
+    return true;
+  });
+}
+
+export function groupSources(sources, groupBy = 'tradition') {
+  const groups = new Map();
+  for (const s of (sources || [])) {
+    const key = groupBy === 'module'
+      ? ((s.modules || []).join(', ') || '(none)')
+      : (s.tradition || '(none)');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(s);
+  }
+  return [...groups.entries()].map(([key, items]) => ({ key, items }));
+}
