@@ -446,6 +446,42 @@ export function selectRemedies(input = {}) {
   return result;
 }
 
+export function formatRemedyExport(remedy, options = {}) {
+  const { includeChartDetails = false, chartDetails = null, now = new Date() } = options || {};
+  const lines = [];
+  lines.push(`# ${remedy?.title || ''}`);
+  lines.push('');
+  lines.push(remedy?.summary || '');
+  lines.push('');
+  lines.push('## Steps');
+  for (const [i, s] of (remedy?.steps || []).entries()) lines.push(`${i + 1}. ${s}`);
+  lines.push('');
+  lines.push('## Sources');
+  for (const ref of (remedy?.source_refs || [])) {
+    const src = SOURCES.find((x) => x.id === ref.source_id);
+    if (!src) continue;
+    lines.push(`- ${src.title}`);
+    lines.push(`  URL: ${src.url}`);
+    lines.push(`  Status: ${src.status}`);
+    if (src.reviewed_on) lines.push(`  Last reviewed: ${src.reviewed_on}`);
+    if (src.plain_summary) lines.push(`  Plain summary: ${src.plain_summary}`);
+    if (ref.claim_note) lines.push(`  Claim note: ${ref.claim_note}`);
+    if (ref.quote) lines.push(`  Quote: "${ref.quote}"`);
+  }
+  lines.push('');
+  lines.push('## Safety notice');
+  lines.push(remedy?.safety_notes || '');
+  lines.push('');
+  lines.push(`App: Cosmoryth`);
+  lines.push(`Export date: ${new Date(now).toISOString().slice(0, 10)}`);
+  if (includeChartDetails && chartDetails) {
+    lines.push('');
+    lines.push('## Chart details');
+    lines.push(String(chartDetails));
+  }
+  return lines.join('\n');
+}
+
 export function favoriteRemediesKey() { return 'cosmoryth.favoriteRemedies.v1'; }
 export function traditionKey() { return 'cosmoryth.remedyTradition.v1'; }
 

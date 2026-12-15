@@ -1,6 +1,6 @@
 import { state } from '../state.js';
 import { transitsToNatal } from '../astro/chart.js';
-import { selectRemedies, traditionKey, favoriteRemediesKey, MODULES, TRADITIONS, ALL_REMEDIES, SOURCES, filterSources, groupSources } from '../lib/remedies.js';
+import { selectRemedies, traditionKey, favoriteRemediesKey, MODULES, TRADITIONS, ALL_REMEDIES, SOURCES, filterSources, groupSources, formatRemedyExport } from '../lib/remedies.js';
 import { esc } from '../lib/format.js';
 
 const FOCUS_STORE = 'cosmoryth.remedyFocus.v1';
@@ -203,6 +203,11 @@ function remedyCard(r) {
       <p class="small"><strong>Timing:</strong> ${esc(r.timing)} | <strong>Duration:</strong> ${esc(r.duration)} | <strong>Effort:</strong> ${esc(r.effort)}</p>
       <p class="small muted">${esc(r.safety_notes)}</p>
       ${sources}
+      <div class="remedy-actions">
+        <button type="button" class="btn ghost sm" data-export-copy="${esc(r.id)}">Copy</button>
+        <button type="button" class="btn ghost sm" data-export-save="${esc(r.id)}">Save</button>
+        <label class="small"><input type="checkbox" data-export-include-chart="${esc(r.id)}"> Include my chart details</label>
+      </div>
     </article>`;
 }
 
@@ -224,6 +229,7 @@ export function renderRemedies() {
 
   let html = `<div class="remedies-view">
     <h1>Remedies</h1>
+    <div class="sr-only" aria-live="polite" data-export-status></div>
     <p class="small muted">Each remedy traces back to a computed value in your chart or numbers. Nothing here is a prediction or professional advice.</p>
 
     <section class="card">
@@ -345,6 +351,26 @@ export function renderRemedies() {
   return html;
 }
 
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* fall back */ }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'absolute';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
 export function wireRemedies(root, { onChange } = {}) {
   const focusSelect = root.querySelector('#remedy-focus');
   if (focusSelect) {
@@ -373,6 +399,45 @@ export function wireRemedies(root, { onChange } = {}) {
     btn.addEventListener('click', () => {
       toggleFavorite(btn.getAttribute('data-favorite-remedy'));
       if (onChange) onChange();
+    });
+  });
+
+  const setStatus = (msg) => {
+    const el = root.querySelector('[data-export-status]');
+    if (el) el.textContent = msg;
+  };
+
+  root.querySelectorAll('[data-export-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-export-copy');
+      const r = ALL_REMEDIES.find((x) => x.id === id);
+      const include = !!(root.querySelector(`[data-export-include-chart="${id}"]`)?.checked);
+      const text = formatRemedyExport(r, { includeChartDetails: include, chartDetails: include ? 'Chart details included by user.' : null });
+      const ok = await copyText(text);
+      setStatus(ok ? 'Copied remedy to clipboard.' : 'Copy failed.');
+    });
+  });
+
+  root.querySelectorAll('[data-export-save]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-export-save');
+      const r = ALL_REMEDIES.find((x) => x.id === id);
+      const include = !!(root.querySelector(`[data-export-include-chart="${id}"]`)?.checked);
+      const text = formatRemedyExport(r, { includeChartDetails: include, chartDetails: include ? 'Chart details included by user.' : null });
+      try {
+        const blob = new Blob([text], { type: 'text/markdown' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${id}.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setStatus('Saved remedy as Markdown.');
+      } catch (e) {
+        setStatus('Save failed.');
+      }
     });
   });
 
