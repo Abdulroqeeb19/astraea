@@ -38,17 +38,17 @@
     "source_refs": [
       {
         "source_id": "src-68",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-77",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -94,17 +94,17 @@
     "source_refs": [
       {
         "source_id": "src-78",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-56",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -137,17 +137,17 @@
     "source_refs": [
       {
         "source_id": "src-59",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-54",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -183,17 +183,17 @@
     "source_refs": [
       {
         "source_id": "src-62",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-79",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -228,9 +228,9 @@
     "source_refs": [
       {
         "source_id": "src-63",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -269,9 +269,9 @@
     "source_refs": [
       {
         "source_id": "src-55",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -310,25 +310,25 @@
     "source_refs": [
       {
         "source_id": "src-53",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-54",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-54",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -374,17 +374,17 @@
     "source_refs": [
       {
         "source_id": "src-53",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-54",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -420,25 +420,25 @@
     "source_refs": [
       {
         "source_id": "src-53",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-80",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-54",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -475,25 +475,25 @@
     "source_refs": [
       {
         "source_id": "src-81",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-82",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-83",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }

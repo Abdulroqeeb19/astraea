@@ -33,17 +33,17 @@
     "source_refs": [
       {
         "source_id": "src-1",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-2",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -80,9 +80,9 @@
     "source_refs": [
       {
         "source_id": "src-3",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -122,9 +122,9 @@
     "source_refs": [
       {
         "source_id": "src-4",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -162,9 +162,9 @@
     "source_refs": [
       {
         "source_id": "src-5",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -208,9 +208,9 @@
     "source_refs": [
       {
         "source_id": "src-6",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -248,9 +248,9 @@
     "source_refs": [
       {
         "source_id": "src-7",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -290,9 +290,9 @@
     "source_refs": [
       {
         "source_id": "src-8",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
@@ -333,17 +333,17 @@
     "source_refs": [
       {
         "source_id": "src-9",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       },
       {
         "source_id": "src-10",
-        "supports": "summary",
+        "supports": "trigger",
         "step_index": null,
-        "trigger_id": null,
+        "trigger_id": 0,
         "claim_note": null,
         "quote": null
       }
