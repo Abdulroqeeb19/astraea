@@ -507,3 +507,235 @@ export function groupSources(sources, groupBy = 'tradition') {
   }
   return [...groups.entries()].map(([key, items]) => ({ key, items }));
 }
+
+export function triggerLabel(t) {
+  if (!t) return 'trigger';
+  const fieldLabels = { lifePath: 'Life Path', expression: 'Expression', soul: 'Soul Urge', personality: 'Personality', birthday: 'Birthday number', personalYear: 'Personal Year', personalMonth: 'Personal Month', personalDay: 'Personal Day', challenges: 'Challenge numbers', karmicDebts: 'Karmic debt numbers', challengeNumbers: 'Challenge numbers' };
+  if (t.type === 'aspect') return `${t.a} ${(t.aspects || [])[0] || ''} ${t.b}`.trim();
+  if (t.type === 'numerology') return `${fieldLabels[t.field] || t.field} ${(t.values || []).join(', ')}`.trim();
+  if (t.type === 'house_emphasis') return `House ${t.house} emphasis`;
+  if (t.type === 'transit') return `${t.transit} ${(t.aspects || [])[0] || ''} ${t.natalPoint}`.trim();
+  if (t.type === 'stellium') return `Stellium${t.sign != null ? ' in ' + t.sign : t.house != null ? ' in house ' + t.house : ''}`;
+  if (t.type === 'retrograde') return `${t.body} retrograde`;
+  if (t.type === 'dignity') return `${t.body} dignity`;
+  if (t.type === 'moon_phase') return 'Moon phase';
+  if (t.type === 'moon_sign') return 'Moon sign';
+  if (t.type === 'balance') return `${t.field}: ${(t.values || []).join(', ')}`;
+  if (t.type === 'element') return `Element: ${(t.values || []).join(', ')}`;
+  if (t.type === 'modality') return `Modality: ${(t.values || []).join(', ')}`;
+  if (t.type === 'node') return 'Node';
+  return t.type;
+}
+
+const PLANET_GLYPHS = {
+  Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃',
+  Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇', Node: '☊', 'North Node': '☊',
+  'South Node': '☋', Ascendant: 'Asc', Midheaven: 'MC',
+};
+
+const ASPECT_GLYPHS = {
+  conjunction: '☌', opposition: '☍', square: '□', trine: '△', sextile: '✶',
+};
+
+export function triggerChip(trigger, matched = '') {
+  if (!trigger) return { compact: 'trigger', label: 'trigger' };
+  const text = String(matched || '');
+  if (trigger.type === 'aspect') {
+    const aspectName = (trigger.aspects || [])[0] || (text.match(/conjunction|opposition|square|trine|sextile/i)?.[0] || 'aspect');
+    const orbMatch = text.match(/orb ([\d.]+)°/);
+    const orb = orbMatch ? `${orbMatch[1]}°` : '';
+    const aspectGlyph = ASPECT_GLYPHS[String(aspectName).toLowerCase()] || aspectName;
+    const left = PLANET_GLYPHS[trigger.a] || trigger.a;
+    const right = PLANET_GLYPHS[trigger.b] || trigger.b;
+    const compact = `${left} ${aspectGlyph} ${right}${orb ? ' ' + orb : ''}`.trim();
+    const label = `${trigger.a} ${aspectName} ${trigger.b}${orbMatch ? ', orb ' + orbMatch[1] + ' degrees' : ''}`.trim();
+    return { compact, label };
+  }
+  if (trigger.type === 'numerology') {
+    const fieldLabels = { lifePath: 'Life Path', expression: 'Expression', soul: 'Soul Urge', personality: 'Personality', birthday: 'Birthday number', personalYear: 'Personal Year', personalMonth: 'Personal Month', personalDay: 'Personal Day', challenges: 'Challenge numbers', karmicDebts: 'Karmic debt numbers', challengeNumbers: 'Challenge numbers' };
+    const label = `${fieldLabels[trigger.field] || trigger.field} ${(trigger.values || []).join(', ')}`.trim();
+    return { compact: label, label, badge: true };
+  }
+  if (trigger.type === 'house_emphasis') {
+    const label = `House ${trigger.house} emphasis`;
+    return { compact: label, label };
+  }
+  if (trigger.type === 'transit') {
+    const orbMatch = text.match(/orb ([\d.]+)°/);
+    const orb = orbMatch ? `${orbMatch[1]}°` : '';
+    const aspect = (trigger.aspects || [])[0] || '';
+    const aspectGlyph = ASPECT_GLYPHS[String(aspect).toLowerCase()] || aspect;
+    const left = PLANET_GLYPHS[trigger.transit] || trigger.transit;
+    const right = PLANET_GLYPHS[trigger.natalPoint] || trigger.natalPoint;
+    const compact = `${left} ${aspectGlyph} ${right}${orb ? ' ' + orb : ''}`.trim();
+    const label = `${trigger.transit} ${aspect} ${trigger.natalPoint}${orbMatch ? ', orb ' + orbMatch[1] + ' degrees' : ''}`.trim();
+    return { compact, label };
+  }
+  if (trigger.type === 'stellium') {
+    const label = `Stellium${trigger.sign != null ? ' in ' + trigger.sign : trigger.house != null ? ' in house ' + trigger.house : ''}`;
+    return { compact: label, label };
+  }
+  if (trigger.type === 'retrograde') {
+    const label = `${trigger.body} retrograde`;
+    return { compact: label, label };
+  }
+  if (trigger.type === 'dignity') {
+    const label = `${trigger.body} dignity`;
+    return { compact: label, label };
+  }
+  if (trigger.type === 'moon_phase') return { compact: 'Moon phase', label: 'Moon phase' };
+  if (trigger.type === 'moon_sign') return { compact: 'Moon sign', label: 'Moon sign' };
+  if (trigger.type === 'balance') {
+    const label = `${trigger.field}: ${(trigger.values || []).join(', ')}`;
+    return { compact: label, label };
+  }
+  if (trigger.type === 'element') {
+    const label = `Element: ${(trigger.values || []).join(', ')}`;
+    return { compact: label, label };
+  }
+  if (trigger.type === 'modality') {
+    const label = `Modality: ${(trigger.values || []).join(', ')}`;
+    return { compact: label, label };
+  }
+  if (trigger.type === 'node') return { compact: 'Node', label: 'Node' };
+  const label = triggerLabel(trigger);
+  return { compact: label, label };
+}
+
+export function formatTriggerChip(trigger, matched = '') {
+  return triggerChip(trigger, matched).compact;
+}
+
+export function triggerToChip(trigger, matched = '') {
+  return formatTriggerChip(trigger, matched);
+}
+
+export function formatMetaRow(remedy) {
+  const r = remedy || {};
+  const effort = String(r.effort || '').trim();
+  const effortLabel = effort ? effort.charAt(0).toUpperCase() + effort.slice(1) + ' effort' : '';
+  return [r.duration, effortLabel, r.timing].filter(Boolean).join(' · ');
+}
+
+const shortAuthor = (author) => {
+  const clean = String(author || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const parts = clean.replace(/\s+and\s+/gi, ',').split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length === 1) return clean;
+  const surname = (p) => {
+    const words = p.split(/\s+/).filter(Boolean);
+    while (words.length > 1 && /^(?:III|II|Jr\.?|Sr\.?)$/i.test(words[words.length - 1])) words.pop();
+    return words[words.length - 1] || p;
+  };
+  return parts.length === 2
+    ? `${surname(parts[0])} and ${surname(parts[1])}`
+    : `${surname(parts[0])} et al.`;
+};
+
+function quotedTitle(text) {
+  const close = text.search(/'(?=,|$)/);
+  return (close >= 0 ? text.slice(0, close) : text).trim();
+}
+
+export function sourceDisplay(raw) {
+  const text = String(raw ?? '').trim()
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/,\s*[_A-Za-z0-9().\/-]*djvu\/\d+/gi, '')
+    .trim();
+  const match = text.match(/https?:\/\/\S+/);
+  const url = match ? match[0].replace(/[),.;]+$/, '') : '';
+  const rest = (match ? text.replace(match[0], '') : text).replace(/[,\\s]+$/, '').trim();
+  let author = '';
+  let title = rest;
+  if (rest) {
+    const comma = rest.indexOf(',');
+    if (comma === -1) {
+      title = rest;
+    } else {
+      const first = rest.slice(0, comma).trim();
+      const after = rest.slice(comma + 1).trim();
+      if (after.startsWith("'")) {
+        author = first;
+        title = quotedTitle(after.slice(1));
+      } else {
+        const open = rest.indexOf(", '");
+        const beforeOpen = open === -1 ? '' : rest.slice(0, open);
+        const afterFirst = beforeOpen.slice(comma + 1);
+        const hasLocator = /\b(?:ch\.|book|part|vol\.|pp?\.\\s*\\d|§|trans\.)/i.test(afterFirst);
+        if (open !== -1 && !hasLocator && /\band\b/i.test(beforeOpen)) {
+          author = beforeOpen;
+          title = quotedTitle(rest.slice(open + 3));
+        } else {
+          author = first;
+          title = after.split(',')[0].trim();
+        }
+      }
+    }
+  }
+  const cleaned = title
+    .replace(/\s*\(\d{4}(?:[-\u2013]\d{4})?\)\s*$/, '')
+    .split(/:\s+|\s+\|\s+/)[0]
+    .trim();
+  const label = [shortAuthor(author), cleaned].filter(Boolean).join(' · ') || url || text;
+  const max = 60;
+  if (label.length <= max) return { label, url };
+  const cut = label.slice(0, max - 3);
+  const space = cut.lastIndexOf(' ');
+  return { label: `${(space > 20 ? cut.slice(0, space) : cut).trimEnd()}...`, url };
+}
+
+export function sourceDisplayName(sourceOrTitle) {
+  const raw = typeof sourceOrTitle === 'string'
+    ? sourceOrTitle
+    : (sourceOrTitle?.title ?? sourceOrTitle?.name ?? '');
+  const { label } = sourceDisplay(raw);
+  return label;
+}
+
+export function sourceBacks(ref, remedy) {
+  if (!ref) return '';
+  if (ref.supports === 'step' && typeof ref.step_index === 'number') return `Backs step ${ref.step_index + 1}`;
+  if (ref.supports === 'trigger' && ref.trigger_id != null) {
+    const idx = typeof ref.trigger_id === 'number'
+      ? ref.trigger_id
+      : (remedy?.triggers || []).findIndex((t, i) => (t.id != null ? t.id === ref.trigger_id : String(i) === String(ref.trigger_id)));
+    const t = (remedy?.triggers || [])[idx];
+    return `Backs trigger: ${triggerLabel(t)}`;
+  }
+  if (ref.supports === 'summary') return 'Backs summary';
+  return '';
+}
+
+export function deduplicateSources(refs, remedy) {
+  const groups = new Map();
+  for (const ref of refs || []) {
+    if (!ref || typeof ref !== 'object') continue;
+    const locator = ref.supports === 'step' && typeof ref.step_index === 'number'
+      ? `step:${ref.step_index}`
+      : ref.supports === 'trigger'
+        ? `trigger:${ref.trigger_id}`
+        : 'summary';
+    const key = `${ref.source_id}::${locator}`;
+    if (!groups.has(key)) {
+      groups.set(key, { source_id: ref.source_id, locator, backs: new Set(), refs: [] });
+    }
+    const group = groups.get(key);
+    const back = sourceBacks(ref, remedy);
+    if (back) group.backs.add(back);
+    group.refs.push(ref);
+  }
+  return [...groups.values()].map((group) => ({
+    source_id: group.source_id,
+    locator: group.locator,
+    backs: [...group.backs],
+    refs: group.refs,
+  }));
+}
+
+// Aliases for tests and callers.
+export const deduplicateSourceRefs = deduplicateSources;
+export const dedupeSources = deduplicateSources;
+export const shortSourceName = sourceDisplayName;
+export const sourceShortName = sourceDisplayName;
+export const displaySourceName = sourceDisplayName;
+export const metaRow = formatMetaRow;
