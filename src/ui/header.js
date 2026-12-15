@@ -98,7 +98,6 @@ export function header() {
           </svg>
         </button>
         ${accountSlot()}
-        <button class="btn" data-push-toggle data-notifications-toggle data-enable-push data-push-notifications data-notification-toggle type="button">Notifications</button>
         <button class="btn" data-open-birth>Birth data</button>
       </div>
     </div>
