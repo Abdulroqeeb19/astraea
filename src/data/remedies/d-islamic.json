@@ -29,7 +29,8 @@
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
     "sources": [
       "Quran 2:153, https://quran.com/2/153",
-      "Sahih al-Bukhari 6470, https://sunnah.com/bukhari:6470"
+      "Sahih al-Bukhari 6470, https://sunnah.com/bukhari:6470",
+      "Sahih al-Bukhari 843, https://sunnah.com/bukhari:843"
     ],
     "review_status": "needs_review",
     "tone": "respectful"
@@ -75,7 +76,7 @@
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
     "sources": [
       "Quran 13:28, https://quran.com/13/28",
-      "Sahih al-Bukhari 843, https://sunnah.com/bukhari:843"
+      "Sahih al-Bukhari 6407, https://sunnah.com/bukhari:6407"
     ],
     "review_status": "needs_review",
     "tone": "respectful"
@@ -110,7 +111,7 @@
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
     "sources": [
       "Quran 2:261, https://quran.com/2/261",
-      "Sahih Muslim 1009, https://sunnah.com/muslim:1009"
+      "Quran 2:271, https://quran.com/2/271"
     ],
     "review_status": "needs_review",
     "tone": "respectful"
@@ -145,8 +146,10 @@
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
     "sources": [
-      "Quran 17:82, https://quran.com/17/82",
-      "Quran 2:153, https://quran.com/2/153"
+      "Quran 73:4, https://quran.com/73/4",
+      "Quran 73:20, https://quran.com/73/20",
+      "Quran 47:24, https://quran.com/47/24",
+      "Quran 17:82, https://quran.com/17/82"
     ],
     "review_status": "needs_review",
     "tone": "respectful"
@@ -178,7 +181,9 @@
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
     "sources": [
-      "Quran 7:180, https://quran.com/7/180"
+      "Quran 7:180, https://quran.com/7/180",
+      "Quran 59:22-24, https://quran.com/59/22-24",
+      "Sahih Muslim 2677a, https://sunnah.com/muslim:2677a"
     ],
     "review_status": "needs_review",
     "tone": "respectful"
@@ -213,6 +218,8 @@
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
     "sources": [
       "Quran 17:82, https://quran.com/17/82",
+      "Quran 113, https://quran.com/113",
+      "Quran 114, https://quran.com/114",
       "Sahih al-Bukhari 5735, https://sunnah.com/bukhari:5735"
     ],
     "review_status": "needs_review",
@@ -248,8 +255,9 @@
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
     "sources": [
-      "Quran 13:28, https://quran.com/13/28",
-      "Quran 2:153, https://quran.com/2/153"
+      "Quran 2:186, https://quran.com/2/186",
+      "Quran 40:60, https://quran.com/40/60",
+      "Sunan Abi Dawud 1479, https://sunnah.com/abudawud:1479"
     ],
     "review_status": "needs_review",
     "tone": "respectful"
@@ -280,7 +288,9 @@
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
     "sources": [
-      "Quran 17:23-24, https://quran.com/17/23-24"
+      "Quran 49:10, https://quran.com/49/10",
+      "Quran 4:35, https://quran.com/4/35",
+      "Sunan Abi Dawud 4919, https://sunnah.com/abudawud:4919"
     ],
     "review_status": "needs_review",
     "tone": "respectful"
