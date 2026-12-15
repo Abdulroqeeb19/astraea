@@ -27,13 +27,34 @@
       }
     ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [
-      "NHS, 'Fall asleep faster and sleep better', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
-      "NHS, 'Water, drinks and hydration', https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/",
-      "NHS, 'Walking for health', https://www.nhs.uk/live-well/exercise/walking-for-health/"
-    ],
     "review_status": "needs_review",
-    "tone": "supportive"
+    "tone": "supportive",
+    "source_refs": [
+      {
+        "source_id": "src-65",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-66",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-67",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "b-mars-sun",
@@ -63,13 +84,34 @@
       }
     ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [
-      "NHS, 'Walking for health', https://www.nhs.uk/live-well/exercise/walking-for-health/",
-      "NHS, 'How to meditate for beginners' (a measured response rather than reacting with emotions), https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-meditate-for-beginners/",
-      "NHS, 'Tips to reduce stress', section 'Have some me time', https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/tips-to-reduce-stress/"
-    ],
     "review_status": "needs_review",
-    "tone": "supportive"
+    "tone": "supportive",
+    "source_refs": [
+      {
+        "source_id": "src-67",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-68",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-69",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "b-house-6",
@@ -98,15 +140,50 @@
       }
     ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [
-      "NHS, 'Fall asleep faster and sleep better', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
-      "NHS, 'Water, drinks and hydration', https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/",
-      "NHS, 'Walking for health', https://www.nhs.uk/live-well/exercise/walking-for-health/",
-      "NHS, 'GP appointments and bookings', https://www.nhs.uk/nhs-services/gps/gp-appointments-and-bookings/",
-      "NHS, 'What to ask your doctor', https://www.nhs.uk/nhs-services/gps/what-to-ask-your-doctor/"
-    ],
     "review_status": "needs_review",
-    "tone": "supportive"
+    "tone": "supportive",
+    "source_refs": [
+      {
+        "source_id": "src-65",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-66",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-67",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-70",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-71",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "b-mercury-retrograde",
@@ -129,12 +206,26 @@
       }
     ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [
-      "NHS, 'Tackling your worries', sections 'Write them down' and 'Set aside worry time', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/tackling-your-worries/",
-      "NHS, 'Tips to reduce stress', sections 'Work smarter, not harder' and 'Have some me time', https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/tips-to-reduce-stress/"
-    ],
     "review_status": "needs_review",
-    "tone": "supportive"
+    "tone": "supportive",
+    "source_refs": [
+      {
+        "source_id": "src-72",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-69",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "b-neptune",
@@ -164,13 +255,34 @@
       }
     ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [
-      "NHS, 'Be active for your mental health', section 5 'Get outdoors or try a green gym', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/be-active-for-your-mental-health/",
-      "NHS, 'Eating a balanced diet', https://www.nhs.uk/live-well/eat-well/how-to-eat-a-balanced-diet/eating-a-balanced-diet/",
-      "NHS, 'Work-related stress', section 'How can I manage stress at work?' (set boundaries and say no when you already have too much to do), https://www.nhs.uk/every-mind-matters/lifes-challenges/work-related-stress/"
-    ],
     "review_status": "needs_review",
-    "tone": "supportive"
+    "tone": "supportive",
+    "source_refs": [
+      {
+        "source_id": "src-73",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-74",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-75",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "b-pluto",
@@ -200,12 +312,26 @@
       }
     ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [
-      "NHS, 'How to deal with change and uncertainty', section 5 'Find a new rhythm' (routine, structure and what you can control), https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-deal-with-change/",
-      "NHS, 'Tips to reduce stress', sections 'Connect with people' and 'Accept the things you cannot change', https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/tips-to-reduce-stress/"
-    ],
     "review_status": "needs_review",
-    "tone": "supportive"
+    "tone": "supportive",
+    "source_refs": [
+      {
+        "source_id": "src-76",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-69",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "b-life-path-4",
@@ -231,13 +357,34 @@
       }
     ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [
-      "NHS, 'Fall asleep faster and sleep better', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
-      "NHS, 'Eating a balanced diet', https://www.nhs.uk/live-well/eat-well/how-to-eat-a-balanced-diet/eating-a-balanced-diet/",
-      "NHS, 'Walking for health', https://www.nhs.uk/live-well/exercise/walking-for-health/"
-    ],
     "review_status": "needs_review",
-    "tone": "supportive"
+    "tone": "supportive",
+    "source_refs": [
+      {
+        "source_id": "src-65",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-74",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-67",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "b-personal-year-7",
@@ -263,12 +410,26 @@
       }
     ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [
-      "NHS, 'Fall asleep faster and sleep better' (wind down with reading or calming music), https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/",
-      "NHS, 'What to ask your doctor', https://www.nhs.uk/nhs-services/gps/what-to-ask-your-doctor/"
-    ],
     "review_status": "needs_review",
-    "tone": "supportive"
+    "tone": "supportive",
+    "source_refs": [
+      {
+        "source_id": "src-65",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-71",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "b-stellium",
@@ -291,12 +452,26 @@
       }
     ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [
-      "NHS, 'Tips to reduce stress', sections 'Work smarter, not harder' and 'Have some me time', https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/tips-to-reduce-stress/",
-      "NHS, 'Work-related stress', section 'How can I manage stress at work?' (take breaks, finish on time and say no when you already have too much to do), https://www.nhs.uk/every-mind-matters/lifes-challenges/work-related-stress/"
-    ],
     "review_status": "needs_review",
-    "tone": "supportive"
+    "tone": "supportive",
+    "source_refs": [
+      {
+        "source_id": "src-69",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-75",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "b-moon-phase",
@@ -322,12 +497,33 @@
       }
     ],
     "safety_notes": "Wellness awareness only. Not medical advice and not a replacement for a licensed clinician.",
-    "sources": [
-      "NASA Science, 'Moon Phases' (dates and cycle of the new Moon and full Moon), https://science.nasa.gov/moon/moon-phases/",
-      "The AstroTwins, 'New Moons and Full Moons in Astrology', Astrostyle (new moons mark beginnings; full moons favour completion), https://astrostyle.com/astrology/moons",
-      "NHS, 'Fall asleep faster and sleep better', https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/how-to-fall-asleep-faster-and-sleep-better/"
-    ],
     "review_status": "needs_review",
-    "tone": "supportive"
+    "tone": "supportive",
+    "source_refs": [
+      {
+        "source_id": "src-60",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-61",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-65",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   }
 ]

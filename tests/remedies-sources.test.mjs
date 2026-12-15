@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_REMEDIES } from '../src/lib/remedies.js';
+import { ALL_REMEDIES, SOURCES } from '../src/lib/remedies.js';
 
 const APPROVED_SOURCE_DOMAINS = [
   'abjournals.org',
@@ -42,23 +42,22 @@ function isApprovedHost(hostname) {
   return APPROVED_SOURCE_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
 }
 
-test('every remedy has at least one source with one approved URL', () => {
+test('every source record has an approved URL', () => {
+  assert.ok(Array.isArray(SOURCES) && SOURCES.length > 0);
+  for (const source of SOURCES) {
+    let url;
+    try { url = new URL(source.url); } catch (e) { assert.fail(`${source.id} has invalid URL`); }
+    assert.ok(url.protocol === 'http:' || url.protocol === 'https:', `${source.id} is not http(s)`);
+    assert.ok(isApprovedHost(url.hostname), `${source.id} uses unapproved domain ${url.hostname}`);
+  }
+});
+
+test('every remedy has at least one source ref pointing to an existing source', () => {
+  const ids = new Set(SOURCES.map((s) => s.id));
   for (const remedy of ALL_REMEDIES) {
-    assert.ok(Array.isArray(remedy.sources) && remedy.sources.length > 0, `${remedy.id} has no sources`);
-    for (const [index, source] of remedy.sources.entries()) {
-      const label = `${remedy.id} source ${index + 1}`;
-      assert.equal(typeof source, 'string', `${label} is not text`);
-      assert.ok(source.trim().length > 0, `${label} is empty`);
-      const urls = source.match(/https?:\/\/\S+/g) || [];
-      assert.equal(urls.length, 1, `${label} must contain exactly one http(s) URL`);
-      let url;
-      try {
-        url = new URL(urls[0].replace(/[),.;]+$/, ''));
-      } catch (error) {
-        assert.fail(`${label} has an invalid URL: ${urls[0]}`);
-      }
-      assert.ok(url.protocol === 'http:' || url.protocol === 'https:', `${label} is not an http(s) URL`);
-      assert.ok(isApprovedHost(url.hostname), `${label} uses unapproved domain ${url.hostname}`);
+    assert.ok(Array.isArray(remedy.source_refs) && remedy.source_refs.length > 0, `${remedy.id} has no source refs`);
+    for (const ref of remedy.source_refs) {
+      assert.ok(ids.has(ref.source_id), `${remedy.id} references missing source ${ref.source_id}`);
     }
   }
 });

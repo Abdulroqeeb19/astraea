@@ -1,6 +1,6 @@
 import { state } from '../state.js';
 import { transitsToNatal } from '../astro/chart.js';
-import { selectRemedies, traditionKey, favoriteRemediesKey, MODULES, TRADITIONS, ALL_REMEDIES } from '../lib/remedies.js';
+import { selectRemedies, traditionKey, favoriteRemediesKey, MODULES, TRADITIONS, ALL_REMEDIES, SOURCES } from '../lib/remedies.js';
 import { esc } from '../lib/format.js';
 
 const FOCUS_STORE = 'cosmoryth.remedyFocus.v1';
@@ -113,11 +113,12 @@ export function sourceDisplay(raw) {
   return { label: shorten(label), url };
 }
 
-function sourceList(sources) {
-  const items = (sources || []).map((raw) => {
-    const { label, url } = sourceDisplay(raw);
-    if (!url) return `<li title="${esc(raw)}">${esc(label)}</li>`;
-    return `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(raw)}">${esc(label)}<span class="sr-only"> (opens in new tab)</span></a></li>`;
+function sourceList(refs) {
+  const items = (refs || []).map((ref) => {
+    const src = SOURCES.find((s) => s.id === ref.source_id);
+    if (!src) return '';
+    const label = src.title;
+    return `<li><a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(label)}<span class="sr-only"> (opens in new tab)</span></a></li>`;
   }).join('');
   return items ? `<div class="remedy-sources"><p class="remedy-sources-title">Sources</p><ul>${items}</ul></div>` : '';
 }

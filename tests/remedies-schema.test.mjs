@@ -37,8 +37,8 @@ test('module D has at least 8 remedies per tradition', () => {
   }
 });
 
-test('every remedy has at least one source', () => {
+test('every remedy has at least one source ref', () => {
   for (const r of ALL_REMEDIES) {
-    assert.ok(Array.isArray(r.sources) && r.sources.length > 0, r.id);
+    assert.ok(Array.isArray(r.source_refs) && r.source_refs.length > 0, r.id);
   }
 });

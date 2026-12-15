@@ -13,6 +13,7 @@ import dIslamic from '../data/remedies/d-islamic.json' with { type: 'json' };
 import dChristian from '../data/remedies/d-christian.json' with { type: 'json' };
 import dYoruba from '../data/remedies/d-yoruba.json' with { type: 'json' };
 import dIgbo from '../data/remedies/d-igbo.json' with { type: 'json' };
+import sourcesData from '../data/sources.json' with { type: 'json' };
 
 export const MODULES = {
   A: 'Astrology and numerology remedies',
@@ -33,10 +34,16 @@ export const ALL_REMEDIES = [
   ...dIslamic, ...dChristian, ...dYoruba, ...dIgbo,
 ];
 
-const REQUIRED = ['id', 'module', 'tradition', 'title', 'summary', 'steps', 'timing', 'duration', 'effort', 'triggers', 'safety_notes', 'sources', 'review_status', 'tone'];
+export const SOURCES = sourcesData;
+
+const REQUIRED = ['id', 'module', 'tradition', 'title', 'summary', 'steps', 'timing', 'duration', 'effort', 'triggers', 'safety_notes', 'source_refs', 'review_status', 'tone'];
 const EFFORTS = new Set(['low', 'medium', 'high']);
 const STATUSES = new Set(['draft', 'needs_review', 'reviewed']);
 const TRIGGER_TYPES = new Set(['aspect', 'house_emphasis', 'retrograde', 'transit', 'numerology', 'stellium', 'dignity', 'moon_phase', 'moon_sign', 'balance', 'node', 'element', 'modality']);
+const SOURCE_TYPES = new Set(['primary_text', 'scholarly', 'book', 'reference', 'practitioner', 'other']);
+const SOURCE_STATUSES = new Set(['verified', 'needs_review', 'disputed']);
+const SUMMARY_STATUSES = new Set(['none', 'draft', 'approved']);
+const SOURCE_SUPPORTS = new Set(['step', 'trigger', 'summary']);
 
 export function validateTrigger(t) {
   if (!t || typeof t !== 'object' || Array.isArray(t)) return 'trigger must be an object';
@@ -68,15 +75,76 @@ export function validateRemedy(r) {
     const e = validateTrigger(t);
     if (e) errors.push(`trigger ${i}: ${e}`);
   });
-  if (!Array.isArray(r.sources)) errors.push('sources must be an array');
+  if (!Array.isArray(r.source_refs)) errors.push('source_refs must be an array');
+  else {
+    r.source_refs.forEach((ref, i) => {
+      if (!ref || typeof ref !== 'object' || Array.isArray(ref)) { errors.push(`source_ref ${i}: must be an object`); return; }
+      if (typeof ref.source_id !== 'string' || !ref.source_id) errors.push(`source_ref ${i}: source_id must be a non-empty string`);
+      if (!SOURCE_SUPPORTS.has(ref.supports)) errors.push(`source_ref ${i}: supports must be step, trigger or summary`);
+      if (ref.step_index !== null && ref.step_index !== undefined && (typeof ref.step_index !== 'number' || ref.step_index < 0)) errors.push(`source_ref ${i}: invalid step_index`);
+      if (ref.trigger_id !== null && ref.trigger_id !== undefined && typeof ref.trigger_id !== 'number' && typeof ref.trigger_id !== 'string') errors.push(`source_ref ${i}: invalid trigger_id`);
+      if (ref.claim_note !== null && ref.claim_note !== undefined && typeof ref.claim_note !== 'string') errors.push(`source_ref ${i}: claim_note must be string or null`);
+      if (ref.quote !== null && ref.quote !== undefined && typeof ref.quote !== 'string') errors.push(`source_ref ${i}: quote must be string or null`);
+      if (typeof ref.quote === 'string' && ref.quote.trim()) {
+        const words = ref.quote.trim().split(/\s+/).length;
+        if (words > 15) errors.push(`source_ref ${i}: quote must be at most 15 words`);
+      }
+    });
+  }
   if (!STATUSES.has(r.review_status)) errors.push('review_status must be draft, needs_review or reviewed');
   if (typeof r.tone !== 'string' || !r.tone) errors.push('tone must be a non-empty string');
   return errors;
 }
 
-export function validateRemedies(list) {
+export function validateSource(s) {
+  const errors = [];
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return ['source must be an object'];
+  if (typeof s.id !== 'string' || !s.id) errors.push('id must be a non-empty string');
+  if (typeof s.title !== 'string' || !s.title) errors.push('title must be a non-empty string');
+  if (typeof s.url !== 'string' || !s.url) errors.push('url must be a non-empty string');
+  else {
+    try { const u = new URL(s.url); if (u.protocol !== 'http:' && u.protocol !== 'https:') errors.push('url must be http(s)'); }
+    catch (e) { errors.push('url must be valid'); }
+  }
+  if (!SOURCE_TYPES.has(s.source_type)) errors.push('source_type must be one of primary_text, scholarly, book, reference, practitioner, other');
+  if (s.tradition !== null && typeof s.tradition !== 'string') errors.push('tradition must be a string or null');
+  if (!Array.isArray(s.modules)) errors.push('modules must be an array');
+  if (s.plain_summary !== null && typeof s.plain_summary !== 'string') errors.push('plain_summary must be string or null');
+  if (!SUMMARY_STATUSES.has(s.summary_status)) errors.push('summary_status must be none, draft or approved');
+  if (!SOURCE_STATUSES.has(s.status)) errors.push('status must be verified, needs_review or disputed');
+  if (s.reviewed_by !== null && s.reviewed_by !== undefined && typeof s.reviewed_by !== 'string') errors.push('reviewed_by must be string or null');
+  if (s.reviewed_on !== null && s.reviewed_on !== undefined && s.reviewed_on !== null) {
+    if (typeof s.reviewed_on !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.reviewed_on)) errors.push('reviewed_on must be ISO date (YYYY-MM-DD) or null');
+  }
+  if (s.review_note !== null && s.review_note !== undefined && typeof s.review_note !== 'string') errors.push('review_note must be string or null');
+  if (s.license_or_access_note !== undefined && s.license_or_access_note !== null && typeof s.license_or_access_note !== 'string') errors.push('license_or_access_note must be string or null');
+  if (s.status === 'disputed' && (typeof s.review_note !== 'string' || !s.review_note)) errors.push('disputed source requires review_note');
+  if (s.status === 'verified' && (typeof s.reviewed_by !== 'string' || !s.reviewed_by || typeof s.reviewed_on !== 'string' || !s.reviewed_on)) errors.push('verified source requires reviewed_by and reviewed_on');
+  if (typeof s.plain_summary === 'string' && s.plain_summary.trim()) {
+    const words = s.plain_summary.trim().split(/\s+/).length;
+    if (words > 25) errors.push('plain_summary must be at most 25 words');
+  }
+  return errors;
+}
+
+export function validateSources(list) {
   const errors = [];
   const ids = new Set();
+  for (const s of list) {
+    const e = validateSource(s);
+    if (e.length) errors.push(`${s?.id || '(no id)'}: ${e.join('; ')}`);
+    if (s?.id) {
+      if (ids.has(s.id)) errors.push(`duplicate source id: ${s.id}`);
+      ids.add(s.id);
+    }
+  }
+  return errors;
+}
+
+export function validateRemedies(list, sources = SOURCES) {
+  const errors = [];
+  const ids = new Set();
+  const sourceIds = new Set((sources || []).map((s) => s.id));
   for (const r of list) {
     const e = validateRemedy(r);
     if (e.length) errors.push(`${r?.id || '(no id)'}: ${e.join('; ')}`);
@@ -84,11 +152,35 @@ export function validateRemedies(list) {
       if (ids.has(r.id)) errors.push(`duplicate id: ${r.id}`);
       ids.add(r.id);
     }
+    // cross-check source_refs
+    if (Array.isArray(r?.source_refs)) {
+      r.source_refs.forEach((ref, i) => {
+        if (!ref || typeof ref !== 'object') return;
+        if (ref.source_id && !sourceIds.has(ref.source_id)) errors.push(`${r.id}: source_ref ${i} points to missing source ${ref.source_id}`);
+        if (ref.supports === 'step') {
+          if (typeof ref.step_index !== 'number' || ref.step_index < 0 || ref.step_index >= (r.steps || []).length) errors.push(`${r.id}: source_ref ${i} invalid step_index`);
+        }
+        if (ref.supports === 'trigger') {
+          const idx = ref.trigger_id;
+          let ok = false;
+          if (typeof idx === 'number') {
+            ok = idx >= 0 && idx < (r.triggers || []).length;
+          } else if (typeof idx === 'string') {
+            ok = (r.triggers || []).some((t, ti) => (t.id != null ? t.id === idx : String(ti) === idx));
+          }
+          if (!ok) errors.push(`${r.id}: source_ref ${i} invalid trigger_id`);
+        }
+      });
+    }
   }
   return errors;
 }
 
-const VALIDATION_ERRORS = validateRemedies(ALL_REMEDIES);
+const SOURCE_VALIDATION_ERRORS = validateSources(SOURCES);
+if (SOURCE_VALIDATION_ERRORS.length) {
+  throw new Error(`Source data failed validation:\n${SOURCE_VALIDATION_ERRORS.join('\n')}`);
+}
+const VALIDATION_ERRORS = validateRemedies(ALL_REMEDIES, SOURCES);
 if (VALIDATION_ERRORS.length) {
   throw new Error(`Remedy data failed validation:\n${VALIDATION_ERRORS.join('\n')}`);
 }
