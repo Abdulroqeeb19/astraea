@@ -30,7 +30,7 @@
   "dependencies": {
     "astronomy-engine": "^2.1.19",
     "jspdf": "^4.2.1",
-    "vite": "^6.4.6"
+    "vite": "^8.4.2"
   },
   "devDependencies": {
     "esbuild": "^0.25.12",
