@@ -1,4 +1,5 @@
 import { state } from '../state.js';
+import { chartFactsText } from '../lib/format.js';
 import { transitsToNatal } from '../astro/chart.js';
 import { selectRemedies, traditionKey, favoriteRemediesKey, MODULES, TRADITIONS, ALL_REMEDIES, SOURCES, filterSources, groupSources, formatRemedyExport } from '../lib/remedies.js';
 import { esc } from '../lib/format.js';
@@ -412,7 +413,8 @@ export function wireRemedies(root, { onChange } = {}) {
       const id = btn.getAttribute('data-export-copy');
       const r = ALL_REMEDIES.find((x) => x.id === id);
       const include = !!(root.querySelector(`[data-export-include-chart="${id}"]`)?.checked);
-      const text = formatRemedyExport(r, { includeChartDetails: include, chartDetails: include ? 'Chart details included by user.' : null });
+      const chartDetails = include && state.profile && state.natal ? chartFactsText(state.profile, state.natal) : null;
+      const text = formatRemedyExport(r, { includeChartDetails: include, chartDetails });
       const ok = await copyText(text);
       setStatus(ok ? 'Copied remedy to clipboard.' : 'Copy failed.');
     });
@@ -423,7 +425,8 @@ export function wireRemedies(root, { onChange } = {}) {
       const id = btn.getAttribute('data-export-save');
       const r = ALL_REMEDIES.find((x) => x.id === id);
       const include = !!(root.querySelector(`[data-export-include-chart="${id}"]`)?.checked);
-      const text = formatRemedyExport(r, { includeChartDetails: include, chartDetails: include ? 'Chart details included by user.' : null });
+      const chartDetails = include && state.profile && state.natal ? chartFactsText(state.profile, state.natal) : null;
+      const text = formatRemedyExport(r, { includeChartDetails: include, chartDetails });
       try {
         const blob = new Blob([text], { type: 'text/markdown' });
         const url = URL.createObjectURL(blob);
