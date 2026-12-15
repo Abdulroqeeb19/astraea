@@ -27,13 +27,34 @@
       }
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [
-      "Quran 2:153, https://quran.com/2/153",
-      "Sahih al-Bukhari 6470, https://sunnah.com/bukhari:6470",
-      "Sahih al-Bukhari 843, https://sunnah.com/bukhari:843"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-19",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-20",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-21",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-islamic-dhikr",
@@ -74,12 +95,26 @@
       }
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [
-      "Quran 13:28, https://quran.com/13/28",
-      "Sahih al-Bukhari 6407, https://sunnah.com/bukhari:6407"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-22",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-23",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-islamic-sadaqah",
@@ -109,12 +144,26 @@
       }
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [
-      "Quran 2:261, https://quran.com/2/261",
-      "Quran 2:271, https://quran.com/2/271"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-24",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-25",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-islamic-quran",
@@ -145,14 +194,42 @@
       }
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [
-      "Quran 73:4, https://quran.com/73/4",
-      "Quran 73:20, https://quran.com/73/20",
-      "Quran 47:24, https://quran.com/47/24",
-      "Quran 17:82, https://quran.com/17/82"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-26",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-27",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-28",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-29",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-islamic-asma",
@@ -180,13 +257,34 @@
       }
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [
-      "Quran 7:180, https://quran.com/7/180",
-      "Quran 59:22-24, https://quran.com/59/22-24",
-      "Sahih Muslim 2677a, https://sunnah.com/muslim:2677a"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-30",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-31",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-32",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-islamic-ruqyah",
@@ -216,14 +314,42 @@
       }
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [
-      "Quran 17:82, https://quran.com/17/82",
-      "Quran 113, https://quran.com/113",
-      "Quran 114, https://quran.com/114",
-      "Sahih al-Bukhari 5735, https://sunnah.com/bukhari:5735"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-29",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-33",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-34",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-35",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-islamic-dua",
@@ -254,13 +380,34 @@
       }
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [
-      "Quran 2:186, https://quran.com/2/186",
-      "Quran 40:60, https://quran.com/40/60",
-      "Sunan Abi Dawud 1479, https://sunnah.com/abudawud:1479"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-36",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-37",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-38",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-islamic-family",
@@ -287,12 +434,33 @@
       }
     ],
     "safety_notes": "Spiritual reflection only. Consult a qualified scholar or imam for religious guidance.",
-    "sources": [
-      "Quran 49:10, https://quran.com/49/10",
-      "Quran 4:35, https://quran.com/4/35",
-      "Sunan Abi Dawud 4919, https://sunnah.com/abudawud:4919"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-39",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-40",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-41",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   }
 ]

@@ -27,11 +27,18 @@
       }
     ],
     "safety_notes": "Reflective practice only. Consult a trained practitioner for ebo, initiation or consultation.",
-    "sources": [
-      "Ayodeji Ogunnaike, 'Ori', Global Critical Philosophy of Religion, §§ 'Conceptual Definition' and 'Historical Context', https://globalcritical.barefield.ua.edu/self-and-persistence/ori"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-42",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-yoruba-iwa-pele",
@@ -61,12 +68,26 @@
       }
     ],
     "safety_notes": "Reflective practice only. Consult a trained practitioner for ebo, initiation or consultation.",
-    "sources": [
-      "Ayodeji Ogunnaike, 'Ìwà', Global Critical Philosophy of Religion, §§ 'Conceptual Definition' and 'Historical Context', https://globalcritical.barefield.ua.edu/self-and-persistence/iwa",
-      "Oyebade Oyewole and Godwin Azenabor, 'A discourse on the fundamental principles of character in an African moral philosophy', African Journal of History and Culture 10(3) (2018): 41–50, § 'Virtues of Ìwà in Omolúàbí', https://academicjournals.org/journal/AJHC/article-full-text/5C25B3D56903"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-43",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-44",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-yoruba-osun",
@@ -103,12 +124,26 @@
       }
     ],
     "safety_notes": "Reflective practice only. Consult a trained practitioner for ebo, initiation or consultation.",
-    "sources": [
-      "Akinwumi Ogundiran, 'Nigeria's Ọ̀ṣun Òṣogbo festival celebrates the power of a Yoruba goddess', The Conversation (Ọ̀ṣun as a principal female deity associated with motherhood, purity, fertility and sensuality), https://theconversation.com/nigerias-un-o-ogbo-festival-celebrates-the-power-of-a-yoruba-goddess-243163",
-      "Velma E. Love, 'Oshun, Yemonja, and Oya', ch. 6 in Divining the Self: A Study in Yoruba Myth and Human Consciousness (Penn State University Press, 2012), pp. 88–106, https://doi.org/10.1515/9780271061450-009"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-45",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-46",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-yoruba-ogun",
@@ -138,12 +173,26 @@
       }
     ],
     "safety_notes": "Reflective practice only. Consult a trained practitioner for ebo, initiation or consultation.",
-    "sources": [
-      "J. O. Awolalu, Yoruba Beliefs and Sacrificial Rites (1979), ch. 2, 'Belief in Divinities and Spirits', § 'Ògún', pp. 31-33, https://archive.org/details/yorubabeliefssac0000awol",
-      "Olu-Osayomi Olusegun, 'Literary and Poetic Aspects of Ogun Deity: A Study of Ogun Festival in Ondoland', International Journal on Studies in English Language and Literature 5(5) (2017): 1-12, pp. 1-3 (Ogun as deity of iron and war), https://arcjournals.org/pdfs/ijsell/v5-i5/1.pdf"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-47",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-48",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-yoruba-ancestors",
@@ -174,12 +223,26 @@
       }
     ],
     "safety_notes": "Symbolic practice only. Consult a trained practitioner for full rites.",
-    "sources": [
-      "Abiodun Olasupo Akande, 'Ará Òrun Kìn-ìn Kin-in: Òyó-Yòrùbá Egúngún Masquerade in Communion and Maintenance of Ontological Balance', Genealogy 3(1) (2019): 7, §§ 1, 3, 4 and 6, https://doi.org/10.3390/genealogy3010007",
-      "J. O. Awolalu, Yoruba Beliefs and Sacrificial Rites (1979), ch. 3, 'Belief in the Ancestors', pp. 53-68, esp. pp. 65-66, https://archive.org/details/yorubabeliefssac0000awol"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-49",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-47",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-yoruba-ase",
@@ -211,11 +274,18 @@
       }
     ],
     "safety_notes": "Reflective practice only. Consult a trained practitioner for ebo, initiation or consultation.",
-    "sources": [
-      "John Pemberton III, 'Divination in Sub-Saharan Africa', in Alisa LaGamma, Art and Oracle: African Art and Rituals of Divination (Metropolitan Museum of Art, 2000), pp. 10–22, esp. pp. 16–18 (Yoruba concept of àṣẹ), https://resources.metmuseum.org/resources/metpublications/pdf/Art_and_Oracle_African_Art_and_Rituals_of_Divination.pdf"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-50",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-yoruba-libation",
@@ -248,12 +318,26 @@
       }
     ],
     "safety_notes": "Symbolic practice only. Consult a trained practitioner for full rites.",
-    "sources": [
-      "J. O. Awolalu, Yoruba Beliefs and Sacrificial Rites (1979), ch. 5, 'Elements of Worship', § 'Sacrifice', p. 108, § 'Sacred places' and 'Mood of worshippers', pp. 116-118, and ch. 9, 'Elements of Sacrificial Rites', § 'Invocation', p. 171, https://archive.org/details/yorubabeliefssac0000awol",
-      "Oluwafunminiyi Wasiu Raheem, 'Water in Yorùbá (Southwest Nigeria) religious belief and practices', Discover Global Society (2024), abstract and § 1 (reverence for water and ritual observance), https://link.springer.com/article/10.1007/s44282-024-00054-8"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-47",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-51",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   },
   {
     "id": "d-yoruba-service",
@@ -281,11 +365,25 @@
       }
     ],
     "safety_notes": "Reflective practice only. Consult a trained practitioner for ebo, initiation or consultation.",
-    "sources": [
-      "Rebecca Oluwatosin Banjo and Adebayo Ola Afolaranmi, 'Reconsidering the Yorùbá Concept of Omolúàbí and the Peaceful Coexistence in the Society', African Journal of Social Sciences and Humanities Research 6(5) (2023): 54–61, p. 54, https://abjournals.org/article-pdf/AJSSHR_5NZMTXUP.pdf",
-      "Oyebade Oyewole and Godwin Azenabor, 'A discourse on the fundamental principles of character in an African moral philosophy', African Journal of History and Culture 10(3) (2018): 41–50, https://academicjournals.org/journal/AJHC/article-full-text/5C25B3D56903"
-    ],
     "review_status": "needs_review",
-    "tone": "respectful"
+    "tone": "respectful",
+    "source_refs": [
+      {
+        "source_id": "src-52",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      },
+      {
+        "source_id": "src-44",
+        "supports": "summary",
+        "step_index": null,
+        "trigger_id": null,
+        "claim_note": null,
+        "quote": null
+      }
+    ]
   }
 ]
