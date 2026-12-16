@@ -1857,8 +1857,7 @@ body:has(.modal-back) .ai { display: none; }
   box-shadow: 0 16px 40px -24px rgba(var(--gold-rgb), .4);
 }
 .remedy-tabs {
-  display: flex; gap: var(--s2); overflow-x: auto; padding-bottom: var(--s1);
-  scrollbar-width: thin;
+  display: flex; flex-wrap: wrap; gap: var(--s2); padding-bottom: var(--s1);
 }
 .remedy-tab {
   flex: 0 0 auto; min-height: var(--control-h); padding: 0 var(--s4);
