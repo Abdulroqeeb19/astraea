@@ -671,17 +671,48 @@ function render({ scroll = true } = {}) {
 /* ------------------------------------------------------------------ */
 /* events / routing                                                    */
 /* ------------------------------------------------------------------ */
-/* Dashboard pages are linkable: #today, #transits, #guidance, #timing. */
-function pageFromHash() {
-  const slug = (window.location.hash || '').replace(/^#/, '').toLowerCase();
-  return DB_PAGES.findIndex((p) => p.slug === slug);
-}
+/* Dashboard pages and top-level views each have an address, so Back, Forward
+   and a refresh land on the page the reader was looking at. */
+const VIEW_KEYS = new Set(['today', 'chart', 'synastry', 'analysis', 'vocation', 'calendar', 'risk', 'events', 'election', 'playbook', 'numerology', 'remedies', 'journal', 'settings']);
 
 const pageUrl = (i) => {
   const page = DB_PAGES[i];
-  const { pathname, search } = window.location;
-  return page ? `#${page.slug}` : pathname + search;
+  return page ? `/#${page.slug}` : '/';
 };
+
+function currentPath() {
+  return window.location.pathname.replace(/\/+$/, '') || '/';
+}
+
+function urlForView(view) {
+  if (view === 'settings') return '/settings';
+  if (view === 'synastry') return '/synastry';
+  if (view === 'today') return pageUrl(state.dbPage);
+  /* The chart page keeps the hash empty, so it uses a query for its address. */
+  if (view === 'chart') return '/?view=chart';
+  return `/#${view}`;
+}
+
+/* Record the view change in history so Back returns to the previous page. */
+function pushViewUrl(view) {
+  const next = urlForView(view);
+  if (`${currentPath()}${window.location.search}${window.location.hash}` === next) return;
+  window.history.pushState(null, '', next);
+}
+
+/* Read the view the current address names. */
+function viewFromLocation() {
+  const path = currentPath().toLowerCase();
+  if (path === '/settings') return { view: 'settings' };
+  if (path === '/synastry') return { view: 'synastry' };
+  const queryView = path === '/' ? (window.location.search ? new URLSearchParams(window.location.search).get('view') : '') : '';
+  if (queryView && VIEW_KEYS.has(queryView.toLowerCase())) return { view: queryView.toLowerCase() };
+  const slug = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+  const page = DB_PAGES.findIndex((p) => p.slug === slug);
+  if (page >= 0) return { view: 'today', dbPage: page };
+  if (slug && VIEW_KEYS.has(slug)) return { view: slug };
+  return { view: 'today', dbPage: 0 };
+}
 
 /* Paging pushes a history entry, so Back and Forward walk the dashboard pages. */
 function pushPageHash(i) {
@@ -716,14 +747,21 @@ function openSharedChart(profile) {
 function pageFromHistory() {
   const sharedProfile = profileFromHash(window.location.hash);
   if (sharedProfile) { openSharedChart(sharedProfile); return; }
-  const i = Math.max(0, pageFromHash());
-  if (i === state.dbPage && state.view === 'today') return;
-  state.view = 'today';
-  state.dbPage = i;
+  const next = viewFromLocation();
+  if (next.view === state.view && (next.view !== 'today' || next.dbPage === state.dbPage)) return;
+  state.view = next.view;
+  if (next.view === 'today') state.dbPage = next.dbPage;
   render();
 }
 window.addEventListener('popstate', pageFromHistory);
 window.addEventListener('hashchange', pageFromHistory);
+/* A page restored from the back/forward cache keeps its old HTML. Ask who is
+   signed in again, so a sign-out followed by Back does not show the old
+   account. */
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  loadEntitlements(true).then(() => render({ scroll: false }));
+});
 
 /* The header is sticky, so the pager sits under its measured height. */
 function measureTopbar() {
@@ -798,12 +836,14 @@ document.addEventListener('click', (e) => {
       error: null,
       fromCalendar: null,
     };
+    pushViewUrl('election');
     state.view = 'election';
     render();
     return;
   }
   if (t.dataset.view) {
     e.preventDefault();
+    pushViewUrl(t.dataset.view);
     state.view = t.dataset.view;
     if (state.view === 'events' && !state.events) {
       render();
@@ -850,6 +890,7 @@ document.addEventListener('click', (e) => {
       error: null,
       fromCalendar: t.dataset.testDay,
     };
+    pushViewUrl('election');
     state.view = 'election';
     render();
     return;
@@ -889,6 +930,7 @@ document.addEventListener('keydown', (e) => {
   else return;
   e.preventDefault();
   const nextKey = tabs[next].dataset.view;
+  pushViewUrl(nextKey);
   state.view = nextKey;
   const focusNext = () => { const el = document.getElementById('tab-' + nextKey); if (el) el.focus(); };
   if (nextKey === 'events' && !state.events) {
@@ -962,12 +1004,13 @@ if (bootShared) {
   state.view = 'chart';
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
 }
-const bootPage = pageFromHash();
-if (!bootShared && bootPage >= 0) state.dbPage = bootPage;
-/* /settings is served by the app shell, so a link and a refresh both land on
-   the settings view instead of the dashboard. */
-if (!bootShared && window.location.pathname.replace(/\/+$/, '') === '/settings') state.view = 'settings';
-if (!bootShared && window.location.pathname.replace(/\/+$/, '') === '/synastry') state.view = 'synastry';
+/* A path or hash in the address bar opens that view. /settings and /synastry
+   are served by the app shell, so a link and a refresh both land on them. */
+if (!bootShared) {
+  const bootView = viewFromLocation();
+  state.view = bootView.view;
+  if (bootView.view === 'today') state.dbPage = bootView.dbPage;
+}
 /* Paint the chrome and a loader in the first frame, then cast the chart. The
    ephemeris work is heavy enough that waiting for it leaves the page blank. */
 state.booting = true;

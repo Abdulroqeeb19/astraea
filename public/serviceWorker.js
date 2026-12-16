@@ -1,5 +1,5 @@
 /* Cosmoryth service worker. Caches the app shell and answers offline. */
-const CACHE = 'cosmoryth-v1';
+const CACHE = 'cosmoryth-v2';
 const SHELL = [
   '/',
   '/index.html',
@@ -58,6 +58,12 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  /* Account and API answers are personal and must always come from the
+     network. Caching /api/entitlements made sign-out look broken: the header
+     kept showing the account from the old cached answer. */
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')
+    || url.pathname === '/auth' || url.pathname.startsWith('/auth/')) return;
 
   if (req.mode === 'navigate') {
     event.respondWith(
