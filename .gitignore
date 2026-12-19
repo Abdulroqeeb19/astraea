@@ -6,6 +6,7 @@ dist/
 .wrangler/
 freebuff-sites-build/
 artifacts/
+scratchpad/
 .freebuff-browser-*
 /freebuff-sites-build/
 
