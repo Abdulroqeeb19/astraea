@@ -14,6 +14,9 @@ const FILTER_STORE = 'cosmoryth.sourceFilters.v1';
 const GROUP_STORE = 'cosmoryth.sourceGroupBy.v1';
 const MODULE_STORE = 'cosmoryth.remedyModule.v1';
 const EXPANDED_STORE = 'cosmoryth.remedyExpanded.v1';
+/* Keep the Personalise panel open across a re-render so another option can be
+   chosen without opening it again. */
+let personaliseOpen = false;
 const FOCUS_CHOICES = [
   ['general', 'General wellbeing'],
   ['stress', 'Stress and calm'],
@@ -264,7 +267,7 @@ export function renderRemedies() {
   const tabs = mods.map((m) => {
     const label = moduleLabel(m, tradition);
     const active = m === activeMod;
-    return `<button type="button" class="remedy-tab ${active ? 'is-active' : ''}" role="tab" aria-selected="${active}" data-remedy-tab="${esc(m)}">${esc(label)}</button>`;
+    return `<button type="button" class="remedy-tab ${active ? 'is-active' : ''}" role="tab" aria-selected="${active}" aria-controls="main-content" tabindex="${active ? '0' : '-1'}" data-remedy-tab="${esc(m)}">${esc(label)}</button>`;
   }).join('');
 
   const intro = moduleIntro(activeMod, tradition);
@@ -279,7 +282,7 @@ export function renderRemedies() {
       </div>
       <div class="remedies-head-controls">
         <button type="button" class="btn ghost sm" data-remedies-saved>Saved (${favCount})</button>
-        <details class="remedies-personalise">
+        <details class="remedies-personalise"${personaliseOpen ? ' open' : ''}>
           <summary class="btn ghost sm">Personalise</summary>
           <div class="remedies-personalise-panel">
             <div class="field">
@@ -346,6 +349,10 @@ export function renderRemedies() {
 }
 
 export function wireRemedies(root, { onChange } = {}) {
+  const personalise = root.querySelector('.remedies-personalise');
+  if (personalise) {
+    personalise.addEventListener('toggle', () => { personaliseOpen = personalise.open; });
+  }
   const focusSelect = root.querySelector('#remedy-focus');
   if (focusSelect) {
     focusSelect.addEventListener('change', () => {
@@ -361,10 +368,28 @@ export function wireRemedies(root, { onChange } = {}) {
     });
   }
 
-  root.querySelectorAll('[data-remedy-tab]').forEach((btn) => {
+  const tabButtons = [...root.querySelectorAll('[data-remedy-tab]')];
+  tabButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       setSelectedModule(btn.getAttribute('data-remedy-tab'));
       if (onChange) onChange();
+      /* The render replaces this button, so put focus on the new selected tab. */
+      const active = document.querySelector('[data-remedy-tab][aria-selected="true"]');
+      if (active) active.focus();
+    });
+  });
+  tabButtons.forEach((btn, i) => {
+    btn.addEventListener('keydown', (e) => {
+      let next = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % tabButtons.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + tabButtons.length) % tabButtons.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabButtons.length - 1;
+      if (next >= 0) {
+        e.preventDefault();
+        tabButtons[next].focus();
+        tabButtons[next].click();
+      }
     });
   });
 
