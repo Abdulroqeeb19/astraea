@@ -34,10 +34,10 @@
     "vite": "^6.4.6"
   },
   "devDependencies": {
-    "esbuild": "^0.25.12",
-    "jsdom": "^31.0.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
     "swisseph-wasm": "^0.1.0",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.176.0"
   },
   "engines": {
     "node": ">=22"
