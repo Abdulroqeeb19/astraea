@@ -3,8 +3,8 @@ const iso = (d) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-export function defaultElection(profile) {
-  const today = new Date();
+export function defaultElection(profile, now = new Date()) {
+  const today = new Date(now.getTime());
   const to = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 21);
   return {
     activity: 'contract-signing',

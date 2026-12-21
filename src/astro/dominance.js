@@ -116,7 +116,7 @@ function findConfigurations(natal) {
 
 function findStelliums(natal) {
   const out = [];
-  const bodies = natal.placements.filter((p) => PLANETS.includes(p.body) || p.body === 'Chiron');
+  const bodies = natal.placements.filter((p) => PLANETS.includes(p.body));
   const bySign = new Map();
   const byHouse = new Map();
   for (const p of bodies) {
@@ -191,7 +191,14 @@ export function dominance(natal) {
     .map((r) => ({ ...r, weight: Math.round((Math.max(r.score, 0) / max) * 100) }))
     .sort((a, b) => b.score - a.score);
 
-  /* signs */
+  /* signs: population counts the ten planets only. The Ascendant and Midheaven
+     add weighted emphasis, and are never counted as occupants. */
+  const signPopulation = new Map();
+  for (const p of natal.placements) {
+    if (!PLANETS.includes(p.body)) continue;
+    if (!signPopulation.has(p.sign)) signPopulation.set(p.sign, []);
+    signPopulation.get(p.sign).push(bodyName(p.body));
+  }
   const signScore = new Map();
   const bump = (sign, w, why) => {
     if (!signScore.has(sign)) signScore.set(sign, { sign, score: 0, why: [] });
@@ -207,11 +214,16 @@ export function dominance(natal) {
   bump(ascSign, 3, 'the Ascendant falls here');
   bump(signOf(natal.mc), 2, 'the Midheaven falls here');
   const signs = [...signScore.values()].sort((a, b) => b.score - a.score);
+  const population = [...signPopulation.entries()]
+    .sort((a, b) => b[1].length - a[1].length || (signScore.get(b[0])?.score || 0) - (signScore.get(a[0])?.score || 0));
+  const mostPopulated = population[0] || [signs[0].sign, []];
+  const topCount = mostPopulated[1].length;
+  const populationTied = population.filter(([, list]) => list.length === topCount).length > 1;
 
   /* houses */
   const houseScore = new Map();
   for (const p of natal.placements) {
-    if (!PLANETS.includes(p.body) && p.body !== 'Chiron') continue;
+    if (!PLANETS.includes(p.body)) continue;
     const angular = [1, 4, 7, 10].includes(p.house);
     const w = (p.body === 'Sun' || p.body === 'Moon' ? 1.5 : 1) * (angular ? 1.35 : 1);
     houseScore.set(p.house, (houseScore.get(p.house) || 0) + w);
@@ -254,8 +266,11 @@ export function dominance(natal) {
       : 'They do not aspect each other tightly, so the chart runs on parallel tracks - you can be excellent in one mode while the other stalls, and the work is to translate between them.')
   );
 
+  const popLine = topCount
+    ? `${SIGNS[mostPopulated[0]].name} ${populationTied ? 'shares the largest planet count' : 'holds the most planets'} (${topCount} of 10: ${mostPopulated[1].join(', ')}${populationTied ? ', ranked first by weighted emphasis' : ''}). `
+    : '';
   paragraphs.push(
-    `${SIGNS[signs[0].sign].name} is the most heavily populated sign (${signs[0].why.join(', ')}), so the chart\'s default style is ${SIGNS[signs[0].sign].keyword}. ` +
+    `${popLine}Weighted emphasis, which adds the Ascendant and Midheaven, is highest in ${SIGNS[signs[0].sign].name} (${signs[0].why.join(', ')}), so the chart\'s default style is ${SIGNS[signs[0].sign].keyword}. ` +
     `The ${ordinal(houses[0].house)} house is the busiest department - ${HOUSES[houses[0].house - 1].theme} - and it keeps demanding attention whether or not you have chosen it. ` +
     `Its strongest element is ${ELEMENT_TEXT[elements[0][0]]}; the thinnest is ${elements[3][0]}${missing.length ? `, with no planets at all in ${missing.join(' or ')}` : ''}.`
   );

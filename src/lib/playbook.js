@@ -23,17 +23,13 @@ export function buildPlaybook(natal, sky) {
   const asc = SIGNS[Math.floor(natal.asc / 30)];
   const sun = natal.placements.find((p) => p.body === 'Sun');
   const saturn = natal.placements.find((p) => p.body === 'Saturn');
-  const chiron = natal.placements.find((p) => p.body === 'Chiron');
-  const lilith = natal.placements.find((p) => p.body === 'Lilith');
 
   const rules = [];
   rules.push(`Your ${asc.name} Ascendant means you are met first as ${asc.keyword}. Lead with it, then let the ${SIGNS[sun.sign].name} Sun do the deeper work.`);
   rules.push(`Saturn in ${SIGNS[saturn.sign].name}, ${ordinal(saturn.house)} house: the lesson is ${SIGNS[saturn.sign].keyword} inside ${HOUSES[saturn.house - 1].theme}. Say no to one thing there every week.`);
-  rules.push(`Chiron in ${SIGNS[chiron.sign].name}: the wound runs through ${SIGNS[chiron.sign].keyword}. Do not perform healed; teach from the scar instead.`);
-  rules.push(`Lilith in ${SIGNS[lilith.sign].name}, ${ordinal(lilith.house)} house: your refusal lives here. When you feel shame about ${SIGNS[lilith.sign].keyword}, check whose rule you swallowed.`);
   rules.push(`Dominant element ${natal.balance.dominantElement}, dominant mode ${natal.balance.dominantModality} - ${MODALITY_TEXT[natal.balance.dominantModality]}.`);
 
-  const placements = natal.placements.map((p) => {
+  const placements = natal.placements.filter((p) => p.body !== 'Chiron' && p.body !== 'Lilith').map((p) => {
     const r = placementReading(p.body, p.sign, p.house);
     const dig = dignityOf(p.body, p.sign);
     const hits = sky?.hits?.filter((h) => h.natalPoint === p.body) || [];

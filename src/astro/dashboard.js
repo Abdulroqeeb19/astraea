@@ -35,23 +35,23 @@ const ASPECT_LIST = [
   { key: 'opposition', name: 'opposition', angle: 180, tone: 'hard' },
 ];
 
-const NOW_BODIES = ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Chiron', 'Lilith'];
+const NOW_BODIES = ['Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
 const NATAL_TARGETS = [
   'Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn',
-  'Uranus', 'Neptune', 'Pluto', 'Chiron', 'Lilith', 'Ascendant', 'Midheaven',
+  'Uranus', 'Neptune', 'Pluto', 'Ascendant', 'Midheaven',
 ];
 const BENEFIC = new Set(['Venus', 'Jupiter']);
-const MALEFIC = new Set(['Mars', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Chiron', 'Lilith']);
+const MALEFIC = new Set(['Mars', 'Saturn', 'Uranus', 'Neptune', 'Pluto']);
 
 /* How loud a transiting body is against the whole chart. */
 const INFLUENCE = {
   Pluto: 1.3, Neptune: 1.1, Uranus: 1.15, Saturn: 1.2, Jupiter: 1.05,
-  Mars: 1.0, Sun: 0.9, Venus: 0.95, Mercury: 0.7, Chiron: 0.6, Lilith: 0.5,
+  Mars: 1.0, Sun: 0.9, Venus: 0.95, Mercury: 0.7,
 };
 const POINT_WEIGHT = {
   Sun: 1.4, Moon: 1.4, Ascendant: 1.3, Midheaven: 1.1, Venus: 1.0, Mars: 0.95,
   Jupiter: 0.95, Saturn: 0.9, Mercury: 0.7, Uranus: 0.55, Neptune: 0.55,
-  Pluto: 0.65, Chiron: 0.5, Lilith: 0.45,
+  Pluto: 0.65,
 };
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -203,7 +203,7 @@ export function upcomingExactAspects(natal, now, days = 45, limit = 6) {
    would give for the same question. */
 export const DOMAIN_ACTIVITIES = {
   career: 'job-application',
-  finance: 'investment',
+  finance: 'financial-negotiation',
   business: 'business-registration',
   communication: 'meeting',
   relationships: 'relationship-talk',
@@ -277,7 +277,7 @@ export function orbClosesAt(natal, hit, trans, now) {
 /* ------------------------------------------------------------------ */
 export function stationsSoon(now, days = 45) {
   const out = [];
-  for (const body of ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Chiron']) {
+  for (const body of ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']) {
     let found = [];
     try { found = findStations(body, now, 2); } catch { found = []; }
     for (const s of found) {
@@ -352,7 +352,7 @@ const COPY = {
       avoid: ['Resigning or demanding a promotion on impulse'],
     },
     hold: {
-      why: 'the career house is under pressure - protect the position rather than gamble it.',
+      why: 'the career house is under pressure - protect the position rather than force a move.',
       do: ['Document your results quietly', 'Repair one relationship at work'],
       avoid: ['Quitting, confronting or hard negotiating today'],
     },
@@ -366,7 +366,7 @@ const COPY = {
     mixed: {
       why: 'cash flow is workable but not inspired; the useful move is arithmetic, not risk.',
       do: ['Audit the subscriptions, fees and forgotten charges', 'Write down the number you actually need'],
-      avoid: ['New leverage or speculative positions'],
+      avoid: ['New leverage or large commitments'],
     },
     hold: {
       why: 'Venus and Jupiter are not helping - keep the wallet closed and the plan simple.',
@@ -770,14 +770,6 @@ export function personalCycles(natal, num, sky, now, offset, options = {}) {
     },
   ] : [];
 
-  if (includeRows && Math.abs(age - 50.8) <= 2) {
-    rows.push({
-      label: 'Chiron return',
-      headline: 'The 50-year turn',
-      detail: `Chiron returns to its natal place around 50 - the wound becomes the teaching, publicly.`,
-      active: true,
-    });
-  }
   if (includeRows && Math.abs(age - 41) <= 1.5) {
     rows.push({
       label: 'Uranus opposition',

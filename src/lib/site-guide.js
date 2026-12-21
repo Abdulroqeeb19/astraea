@@ -35,7 +35,6 @@ TABS
 - Calendar: a month grid. Every day is scored 0 to 100 and coloured. Click a day for its score, the reasons (positive and negative deltas), do and don't lists, transits, and the Moon's condition.
 - Sky events: lunations, eclipses, retrogrades, sign ingresses and outer-planet stations for the months ahead, each with what it touches in this chart, filterable by kind.
 - Best dates (one-time unlock): electional search. Choose an activity, a date range and a place; Cosmoryth scores the candidate moments from an event chart and returns the recommended window, the reasoning, and alternatives.
-- Risk calendar (one-time unlock): a month grid for money at risk. Investment, lottery and lotto, casino play and sports bets are scored day by day from the event chart at a chosen place, with each day's best hour and cleanest block, and the best day and best block of the month.
 - Playbook: a card per placement with a reading, what to do and what not to do, plus a "Download PDF" button that builds a client-ready A4 PDF with page numbers.
 - Numbers: numerology from the name and birth date, plus a nine-day strip.
 - Journal: record what you attempted on a day and later mark it a hit or a miss. The Journal page compares those verdicts with the calendar's colours.
@@ -75,14 +74,14 @@ A subscribe box takes an email address and sends one digest a day, in the visito
 
 ACCOUNTS AND ONE-TIME UNLOCKS
 - Reading the Dashboard, Chart, Calendar, Sky events, Playbook, Numbers and Journal is free.
-- Four views are paid, one time each, per chart: Detailed analysis NGN 6,500, Money and work NGN 7,000, Best dates NGN 8,000, Risk calendar NGN 6,000. The paywall always shows the live price.
+- Three views are paid, one time each, per chart: Detailed analysis NGN 6,500, Money and work NGN 7,000, Best dates NGN 8,000. The paywall always shows the live price.
 - An Cosmoryth account is required to buy. Sign up with an email: a six-digit code confirms the address, then you choose a password. Sign in with that password or a fresh code, and set or change the password from the account menu. The unlock belongs to the account, so it works on any device for that one chart. There is no subscription.
 - Payment opens Paystack's secure checkout, which accepts card, bank transfer and USSD. Alternatively the paywall offers a direct bank transfer to the owner's African bank account: the buyer sends the money, records the transfer reference, and the owner confirms it by hand. Direct transfers are not instant; card and USSD unlock immediately.
 - If a transfer was reported and is waiting, the paywall says so instead of asking for money again.
 - The owner allowlist opens every feature without payment.
 
 FOOTER AND METHOD
-Longitudes are apparent geocentric, tropical zodiac, Placidus houses with an automatic Porphyry fallback above the polar circle, Chiron from JPL SBDB elements, Lilith as the mean lunar apogee, mean lunar nodes, Part of Fortune by sect. Electional windows are judged from the event chart at the chosen place with whole-sign houses from its Ascendant. Eclipses and lunations are computed, not copied. The site says plainly that it is a timing tool, not a verdict, and that nothing overrides the visitor's own judgement.`;
+Longitudes are apparent geocentric, tropical zodiac, Placidus houses with an automatic Porphyry fallback above the polar circle, mean lunar nodes, Part of Fortune by sect. Chiron and Lilith are shown on the chart as approximate points only and are left out of aspects, scores and transits. Electional windows are judged from the event chart at the chosen place with whole-sign houses from its Ascendant. Eclipses and lunations are computed, not copied. The site says plainly that it is a timing and reflection tool, not a verdict, and that nothing overrides the visitor's own judgement.`;
 
 /** The tab key as it appears in the header. */
 export const VIEW_LABELS = {

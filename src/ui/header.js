@@ -80,7 +80,7 @@ export function header() {
         </span>
       </a>
       <nav class="tabs" role="tablist" aria-label="Views">
-        ${[['today', 'Dashboard'], ['chart', 'Chart'], ['synastry', 'Synastry'], ['analysis', 'Analysis'], ['vocation', 'Money and work'], ['calendar', 'Calendar'], ['risk', 'Risk'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['remedies', 'Remedies'], ['journal', 'Journal']]
+        ${[['today', 'Dashboard'], ['chart', 'Chart'], ['synastry', 'Synastry'], ['analysis', 'Analysis'], ['vocation', 'Money and work'], ['calendar', 'Calendar'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['remedies', 'Remedies'], ['journal', 'Journal']]
           .map(([k, label]) => `<button class="tab ${state.view === k ? 'active' : ''}" role="tab" id="tab-${k}" tabindex="${state.view === k ? '0' : '-1'}" aria-selected="${state.view === k}" data-view="${k}">${label}</button>`).join('')}
       </nav>
       <div class="topbar-right">
@@ -103,7 +103,7 @@ export function header() {
     </div>
   </header>
   <nav class="bottom-nav" aria-label="Primary views">
-    ${[['today', 'Today'], ['chart', 'Chart'], ['calendar', 'Calendar'], ['risk', 'Risk'], ['journal', 'Journal']]
+    ${[['today', 'Today'], ['chart', 'Chart'], ['calendar', 'Calendar'], ['playbook', 'Playbook'], ['journal', 'Journal']]
       .map(([k, label]) => `<button class="bn-item ${state.view === k ? 'active' : ''}" data-view="${k}">${label}</button>`).join('')}
   </nav>`;
 }

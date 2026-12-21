@@ -196,6 +196,7 @@ export const bodyName = (body) => BODY_LABEL[body] || body;
 
 export function ordinal(n) {
   const num = Number(n);
+  if (!Number.isFinite(num)) return '';
   const mod100 = num % 100;
   if (mod100 >= 11 && mod100 <= 13) return `${num}th`;
   switch (num % 10) {

@@ -33,7 +33,6 @@ import { openSecurityPanel } from './lib/security-panel.js';
 import { openModal, closeModal } from './lib/modal.js';
 import { settingsView, wireSettings } from './ui/settings.js';
 import { header, themeNow, setTheme, themeChoice, syncThemeButtons } from './ui/header.js';
-import { FEATURES, formatPrice } from './lib/pricing.js';
 import * as PWA from './lib/pwa.js';
 import * as Push from './lib/push.js';
 
@@ -41,9 +40,56 @@ import * as Push from './lib/push.js';
 /* state                                                               */
 /* ------------------------------------------------------------------ */
 const STORE = 'cosmoryth.profile.v2';
+const LANDING_PREF = 'cosmoryth.landing.v1';
 /** False until this browser has saved a chart of its own. Declared before the
     state initializer, which loads the saved profile. */
 let hasSavedProfile = false;
+/** 'sample' or 'birth' once the visitor has answered the first-visit choice. */
+let landingChoice = (() => {
+  try {
+    const v = localStorage.getItem(LANDING_PREF);
+    return v === 'sample' || v === 'birth' ? v : null;
+  } catch (e) { return null; }
+})();
+
+function savedChartOnDevice() {
+  if (hasSavedProfile) return true;
+  try { hasSavedProfile = !!localStorage.getItem(STORE); } catch (e) { /* storage blocked */ }
+  return hasSavedProfile;
+}
+
+/* The first-visit choice: the sample chart stays on screen, and no modal opens
+   by itself. */
+function landingCard() {
+  if (savedChartOnDevice() || state.shared || landingChoice) return '';
+  return `<section class="card landing-choice" aria-labelledby="landing-title">
+    <p class="eyebrow">Start here</p>
+    <h2 id="landing-title">See it with a sample chart, or use your own birth data</h2>
+    <p class="small muted">The sample chart uses example details for Alex Rivera. Nothing is saved until you enter your own data.</p>
+    <div class="landing-actions">
+      <button type="button" class="btn" data-landing="sample">Try the sample chart</button>
+      <button type="button" class="btn primary" data-landing="birth">Enter my birth data</button>
+    </div>
+  </section>`;
+}
+
+/* Every sample-derived page labels the sample on the page body. */
+function sampleBanner() {
+  if (!state.profile || !state.profile.sample || state.shared) return '';
+  return `<div class="sample-flag sample-banner" role="note">
+    <span><b>Sample chart:</b> all values on this page use Alex Rivera's example details.</span>
+    <button type="button" class="btn ghost sm" data-open-birth>Enter my birth data</button>
+  </div>`;
+}
+/* One timestamp and zone for the current-sky snapshot the header, dashboard and
+   chart read. Calendar days and Best dates label the time they use. */
+function computedStamp() {
+  const at = state.sky?.computedAt;
+  if (!at) return '';
+  const off = Number.isFinite(Number(state.liveOffset)) ? Number(state.liveOffset) : Number(state.profile?.offset) || 0;
+  const tz = state.dayZone?.tz ? `, ${state.dayZone.tz}` : '';
+  return `<p class="computed-stamp tiny muted" role="note">Computed for ${esc(instantStamp(at))} | local time ${esc(fmtOffset(off))}${esc(tz)}. Readings of the current sky use this snapshot. Calendar days use local noon on each date. Best dates and other dated values use their own printed times.</p>`;
+}
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -91,6 +137,8 @@ import {
 /* ------------------------------------------------------------------ */
 function compute() {
   const profile = state.profile;
+  const now = new Date();
+  state.now = now;
   const dateUTC = birthUTC(profile);
   state.natal = buildNatalChart({
     name: profile.name,
@@ -116,15 +164,15 @@ function compute() {
     name: profile.name,
     dateUTC,
     offset: Number(profile.offset),
-    currentDate: new Date(),
+    currentDate: now,
   });
-  const liveOff = dayOffsetFor(profile);
+  const liveOff = dayOffsetFor(profile, now);
   state.liveOffset = liveOff;
   state.dayZone = dayZone(profile);
   state.dashboardPages = null;
   state.vocation = null;
-  state.sky = F.currentSky(state.natal, new Date(), liveOff, state.num);
-  const today = localNow(liveOff);
+  state.sky = F.currentSky(state.natal, now, liveOff, state.num);
+  const today = localNow(liveOff, now);
   state.cursor = { y: today.getFullYear(), m: today.getMonth() };
   state.selectedIso = F.isoDay(today);
   state.month = null;
@@ -132,12 +180,10 @@ function compute() {
   state.nextMonth = null;
   state.journal = entriesFor(profile);
   // A recast invalidates any judged windows; keep the chosen activity, judge it again here.
-  const baseElection = defaultElection(profile);
+  const baseElection = defaultElection(profile, now);
   state.election = state.election
     ? { ...baseElection, activity: state.election.activity, from: state.election.from, to: state.election.to }
     : baseElection;
-  /* A new chart means the month and its place are no longer the same answer. */
-  state.risk = null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -291,7 +337,8 @@ function renderChart() {
   const natal = state.natal;
   const profile = state.profile;
   const sky = state.sky;
-  const today = localNow(dayOffsetFor(profile));
+  const nowAt = state.sky?.computedAt || state.now || new Date();
+  const today = localNow(dayOffsetFor(profile, nowAt), nowAt);
   const birth = prettyBirth(profile);
   const sun = natal.placements.find((p) => p.body === 'Sun');
   const moon = natal.placements.find((p) => p.body === 'Moon');
@@ -321,7 +368,6 @@ function renderChart() {
     </div>
     <div class="chart-side">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        ${profile.sample ? `<span class="sample-flag">Sample chart - enter your own data</span>` : ''}
         <button class="btn" data-save-image aria-label="Save chart image">Save image</button>
         <button class="btn" data-share-image data-share-chart data-share-chart-image aria-label="Share chart image">Share image</button>
         <button class="btn" data-open-birth>Edit birth data</button>
@@ -405,23 +451,25 @@ function renderChart() {
 
       <div class="card" style="margin-bottom:18px">
         <div class="card-head">
-          <div class="card-title">Placements<small>twelve bodies | nodes | Part of Fortune</small></div>
+          <div class="card-title">Placements<small>ten planets | Chiron and Lilith approximate | nodes | Part of Fortune</small></div>
         </div>
         <div class="table-wrap"><table class="placements">
           <thead><tr><th></th><th>Body</th><th>Position</th><th>House${natal.approx ? ' (approx)' : ''}</th><th>Note</th></tr></thead>
           <tbody>
             ${natal.placements.map((p) => {
               const dig = dignityOf(p.body, p.sign);
+              const approxPoint = p.body === 'Chiron' || p.body === 'Lilith';
               return `<tr>
                 <td class="glyph">${PLANETS[p.body].glyph}</td>
-                <td>${esc(bodyName(p.body))}${p.retro ? '<span class="retro">Rx</span>' : ''}</td>
+                <td>${esc(bodyName(p.body))}${p.retro ? ' <span class="retro">Rx</span>' : ''}</td>
                 <td class="deg">${degOf(p.lon)} ${SIGNS[p.sign].name}</td>
                 <td class="deg">${natal.approx ? '~' : ''}${p.house}</td>
-                <td>${dig ? `<span class="dignity">${dig}</span>` : `<span class="tiny muted">${PLANETS[p.body].keyword}</span>`}</td>
+                <td>${approxPoint ? '<span class="dignity">approximate</span> <span class="tiny muted">not used in aspects, scores or transits</span>' : dig ? `<span class="dignity">${dig}</span>` : `<span class="tiny muted">${PLANETS[p.body].keyword}</span>`}</td>
               </tr>`;
             }).join('')}
           </tbody>
         </table></div>
+        <p class="tiny muted" style="margin-top:10px">Chiron and Lilith are approximate points. They are shown here for reference only and are not used in aspects, scores or transits. See the <a href="/methodology">methodology page</a> for their error.</p>
       </div>
 
       <details class="card chart-facts">
@@ -482,7 +530,6 @@ const lazyView = {
   analysis: () => import('./ui/analysis.js'),
   vocation: () => import('./ui/vocation.js'),
   election: () => import('./ui/election.js'),
-  risk: () => import('./ui/risk.js'),
 };
 const lazyState = new Map(); // view -> module, or 'loading'
 
@@ -506,7 +553,7 @@ function viewReady(view) {
 /* ------------------------------------------------------------------ */
 /* These three views are the paid ones. The Worker decides who owns them; this
    map only decides which page to draw instead. */
-const GATED = { analysis: 'analysis', vocation: 'vocation', election: 'election', risk: 'risk' };
+const GATED = { analysis: 'analysis', vocation: 'vocation', election: 'election' };
 
 function render({ scroll = true } = {}) {
   const app = document.getElementById('app');
@@ -556,7 +603,6 @@ function render({ scroll = true } = {}) {
     calendar: renderCalendar,
     events: renderEvents,
     election: () => lazyState.get('election').electionView(state),
-    risk: () => lazyState.get('risk').riskView(state),
     playbook: renderPlaybook,
     numerology: renderNumerology,
     remedies: renderRemedies,
@@ -566,16 +612,14 @@ function render({ scroll = true } = {}) {
   }[state.view];
 
   const y = window.scrollY;
-  app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">${body()}</main>
+  app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">${sampleBanner()}${landingCard()}${body()}${computedStamp()}</main>
   <footer class="foot">
     <span>COSMORYTH | natal intelligence</span>
-    <span>Tropical zodiac | apparent geocentric longitudes | Placidus houses with automatic Porphyry fallback above the polar circle | Chiron from JPL SBDB orbital elements | Lilith as the mean lunar apogee | lunar nodes as the mean node | Part of Fortune by day/night sect | electional windows judged from the event chart at the chosen place, with whole-sign houses from its Ascendant | eclipses and lunations computed, not copied.</span>
-    <span>A timing tool, not a verdict. Nothing here overrides your own judgement.</span>
+    <span>Tropical zodiac | apparent geocentric longitudes | Placidus houses with automatic Porphyry fallback above the polar circle | Chiron from JPL SBDB elements and Lilith as the mean lunar apogee, both approximate and left out of aspects, scores and transits | lunar nodes as the mean node | Part of Fortune by day/night sect | electional windows judged from the event chart at the chosen place, with whole-sign houses from its Ascendant | eclipses and lunations computed, not copied.</span>
+    <span>A timing and reflection tool, not a verdict. Nothing here overrides your own judgement.</span>
   </footer>`;
   const electionForm = app.querySelector('#el-form');
   if (electionForm && lazyState.get('election')) lazyState.get('election').wireElection(app, { state, onChange: () => render({ scroll: false }) });
-  const riskRoot = app.querySelector('#risk-view');
-  if (riskRoot && lazyState.get('risk')) lazyState.get('risk').wireRisk(riskRoot, { state, onChange: () => render({ scroll: false }) });
   const subCard = app.querySelector('#subscribe');
   if (subCard) gateSubscribe(subCard);
   const subForm = app.querySelector('#subscribe-form');
@@ -673,7 +717,7 @@ function render({ scroll = true } = {}) {
 /* ------------------------------------------------------------------ */
 /* Dashboard pages and top-level views each have an address, so Back, Forward
    and a refresh land on the page the reader was looking at. */
-const VIEW_KEYS = new Set(['today', 'chart', 'synastry', 'analysis', 'vocation', 'calendar', 'risk', 'events', 'election', 'playbook', 'numerology', 'remedies', 'journal', 'settings']);
+const VIEW_KEYS = new Set(['today', 'chart', 'synastry', 'analysis', 'vocation', 'calendar', 'events', 'election', 'playbook', 'numerology', 'remedies', 'journal', 'settings']);
 
 const pageUrl = (i) => {
   const page = DB_PAGES[i];
@@ -789,7 +833,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements]');
+  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-open-synastry-a],[data-open-synastry-b],[data-landing],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements]');
   if (!t) return;
 
   if (t.hasAttribute('data-retry-entitlements')) {
@@ -826,7 +870,7 @@ document.addEventListener('click', (e) => {
   }
   if (t.dataset.vocElection) {
     const [key, iso] = String(t.dataset.vocElection).split(':');
-    const base = state.election || defaultElection(state.profile);
+    const base = state.election || defaultElection(state.profile, state.sky?.computedAt || state.now);
     state.election = {
       ...base,
       activity: key,
@@ -851,6 +895,14 @@ document.addEventListener('click', (e) => {
       return;
     }
     render();
+    return;
+  }
+  if (t.dataset.landing) {
+    e.preventDefault();
+    landingChoice = t.dataset.landing === 'birth' ? 'birth' : 'sample';
+    try { localStorage.setItem(LANDING_PREF, landingChoice); } catch (err) { /* storage blocked */ }
+    if (landingChoice === 'birth') openBirthModal();
+    else render({ scroll: false });
     return;
   }
   if (t.dataset.openBirth !== undefined) { openBirthModal(); return; }
@@ -880,7 +932,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.dataset.testDay) {
-    const base = state.election || defaultElection(state.profile);
+    const base = state.election || defaultElection(state.profile, state.sky?.computedAt || state.now);
     state.election = {
       ...base,
       from: t.dataset.testDay,
@@ -951,7 +1003,7 @@ document.addEventListener('keydown', (e) => {
 /* Only the astrological facts, never the visitor's name, email or saved
    profile: the assistant needs the chart, not the person. */
 function assistantContext() {
-  const out = { view: state.view, today: new Date().toISOString().slice(0, 10) };
+  const out = { view: state.view, today: (state.sky?.computedAt || state.now || new Date()).toISOString().slice(0, 10) };
   const natal = state.natal;
   if (!natal) return out;
 
@@ -1017,9 +1069,6 @@ state.booting = true;
 /* One listener for both: Escape and a press outside the account menu. */
 wireAccountMenu();
 render();
-/* A visitor with no saved chart is asked for birth details before the sample
-   day reads as their own. A shared link is exempt: it is what was sent. */
-if (!hasSavedProfile && !bootShared) openBirthModal();
 /* A frame callback runs before the paint, so the compute goes into the task
    queued after it - the loader is on screen while the chart is cast. */
 requestAnimationFrame(() => setTimeout(() => {

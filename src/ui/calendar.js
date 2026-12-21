@@ -10,15 +10,6 @@ import { dayOffsetFor } from '../lib/day.js';
 import { getRender } from '../lib/render-registry.js';
 import { journalCard } from './journal.js';
 import { subscribeCard } from './subscribe.js';
-import {
-  accountSlot as _accountSlot,
-} from '../lib/entitlements.js';
-import {
-  unlocked, ownershipState,
-} from '../lib/entitlements.js';
-import { current as entitlementsNow } from '../lib/entitlements.js';
-import { chartKey } from '../lib/chart-key.js';
-import { FEATURES, formatPrice } from '../lib/pricing.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -83,11 +74,12 @@ function renderDayDetail(day) {
           <div>
             <div class="hero-label">${DOW[day.date.getDay()]}, ${day.date.getDate()} ${MONTHS[day.date.getMonth()]}</div>
             <div class="hero-sub">${day.label} - ${day.sub}</div>
+            <p class="tiny muted" style="margin-top:6px">Day values are for 12:00 local time on this date. They can differ from the current sky at the top of the page.</p>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
               <span class="pill">${SIGNS[day.moon.sign].glyph} Moon ${SIGNS[day.moon.sign].name} ${day.moon.deg.deg}°</span>
               <span class="pill">${ordinal(day.moon.house)} house</span>
               <span class="pill">${day.moon.phase}</span>
-              <span class="pill">${Math.round(day.moon.illum * 100)}% lit</span>
+              <span class="pill">${Math.round(day.moon.illum * 100)}% lit at local noon</span>
               ${day.moon.vocPct > 0.05 ? `<span class="pill red">Void ${Math.round(day.moon.vocPct * 100)}%</span>` : ''}
             </div>
           </div>
@@ -117,7 +109,7 @@ function renderDayDetail(day) {
     </div>
 
     <div>
-      ${journalCard(day, state.journal[day.iso], day.iso <= F.isoDay(localNow(dayOffsetFor(state.profile))))}
+      ${journalCard(day, state.journal[day.iso], day.iso <= F.isoDay(localNow(dayOffsetFor(state.profile, state.sky?.computedAt || state.now), state.sky?.computedAt || state.now)))}
 
       <div class="card" style="margin-top:14px">
         <div class="card-head"><div class="card-title">Personal transits<small>sky to your natal chart</small></div></div>
@@ -139,31 +131,17 @@ function renderDayDetail(day) {
   </div>`;
 }
 
-function riskPromoHtml() {
-  const ent = entitlementsNow();
-  const price = ent?.prices?.risk?.label || formatPrice(FEATURES.risk.amount);
-  const key = chartKey(state.profile);
-  const owned = unlocked('risk', key);
-  return `<div class="card risk-promo" style="margin-top:18px">
-    <div class="card-head">
-      <div class="card-title">Risk calendar<small>month of days and hours at risk</small></div>
-      <span class="pill gold">${esc(price)}</span>
-    </div>
-    <p class="small muted" style="margin:6px 0 10px">A month ranked for investment, lottery and lotto, casino play and sports bets, judged at your own place. One-time unlock; the rest of the app stays free.</p>
-    <button class="btn ${owned ? 'ghost' : 'primary'} sm" data-view="risk">${owned ? 'Open risk calendar' : 'See the risk calendar'}</button>
-  </div>`;
-}
-
 export function renderCalendar() {
   const profile = state.profile;
   const { y, m } = state.cursor;
   const month = getMonth();
   const days = month.days;
-  const offset = dayOffsetFor(profile);
+  const nowAt = state.sky?.computedAt || state.now || new Date();
+  const offset = dayOffsetFor(profile, nowAt);
   const firstDow = new Date(y, m, 1).getDay();
-  const todayIso = F.isoDay(localNow(offset));
+  const todayIso = F.isoDay(localNow(offset, nowAt));
   if (!state.selectedIso || !state.selectedIso.startsWith(`${y}-${pad(m + 1)}`)) {
-    state.selectedIso = days[Math.min(new Date().getDate() - 1, days.length - 1)].iso;
+    state.selectedIso = days[Math.min(localNow(offset, nowAt).getDate() - 1, days.length - 1)].iso;
     if (!(`${y}-${pad(m + 1)}` === todayIso.slice(0, 7))) state.selectedIso = days[0].iso;
   }
   const selected = days.find((d) => d.iso === state.selectedIso) || days[0];
@@ -231,8 +209,6 @@ export function renderCalendar() {
       <div class="small muted" style="margin-top:4px">${state.sky.retro.length ? 'Review, revise, repair - do not launch.' : 'Direct motion across the board: move.'}</div>
     </div>
   </div>
-
-  ${riskPromoHtml()}
 
   ${subscribeCard()}
 

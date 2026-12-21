@@ -93,7 +93,7 @@ const ordinal = (n) => {
 function bodyRow(body, pos, house) {
   const p = pos[body];
   return `<tr>
-    <td><span class="glyph">${PLANETS[body] ? PLANETS[body].glyph : ''}</span> ${esc(bodyName(body))}${p.retro ? '<span class="rx">Rx</span>' : ''}</td>
+    <td><span class="glyph">${PLANETS[body] ? PLANETS[body].glyph : ''}</span> ${esc(bodyName(body))}${p.retro ? ' <span class="rx">Rx</span>' : ''}</td>
     <td class="num">${degreeLabel(p.lon)} ${esc(signOf(p.lon).name)}</td>
     ${house ? `<td>${house}</td><td>${esc(HOUSE_THEME[house - 1])}</td>` : ''}
     <td class="num">${p.speed >= 0 ? '+' : ''}${p.speed.toFixed(2)}\u00b0</td>
@@ -117,6 +117,7 @@ function buildHub(site) {
 <p class="eyebrow">Start here</p>
 <h1>${t}</h1>
 <p class="lede">Cosmoryth computes where the planets actually were, or are, and reads that against a birth moment. No horoscope text is bought in.</p>
+<p class="small muted">Computed for ${instantStamp(sky.at)} in UTC.</p>
 
 ${keyFacts('Key facts', [
     `Right now the Sun is in ${sun.name} at ${degreeLabel(sky.pos.Sun.lon)} and the Moon is in ${moon.name} at ${degreeLabel(sky.pos.Moon.lon)}, ${Math.round(sky.illumination * 100)}% illuminated.`,
@@ -142,7 +143,7 @@ ${answer('Cosmoryth computes planetary positions from an ephemeris library, plac
 </div>
 
 <h2>Which planets, which signs</h2>
-<p>The ten bodies are the Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune and Pluto. The app also computes Chiron, Lilith and the mean lunar nodes, and draws the Part of Fortune by sect. Longitudes are measured along the ecliptic from the vernal equinox, which is what the tropical zodiac indexes against.</p>
+<p>The ten bodies are the Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune and Pluto. The app also computes the mean lunar nodes and draws the Part of Fortune by sect. Chiron and Lilith are shown on the natal chart as approximate points only: they are labelled approximate and are left out of aspects, scores and transits. Longitudes are measured along the ecliptic from the vernal equinox, which is what the tropical zodiac indexes against.</p>
 <div class="grid g4">
 ${SIGN_KEYS.map((key, i) => {
     const s = SIGNS[i];
@@ -248,14 +249,14 @@ ${natal ? `
   <caption>Every placement in the example chart. Positions are tropical, apparent geocentric; houses are Placidus.</caption>
   <thead><tr><th>Body</th><th class="num">Position</th><th class="num">House</th><th class="num">Daily speed</th></tr></thead>
   <tbody>${natal.placements.map((p) => `<tr>
-    <td><span class="glyph">${PLANETS[p.body] ? PLANETS[p.body].glyph : ''}</span> ${esc(bodyName(p.body))}${p.retro ? '<span class="rx">Rx</span>' : ''}</td>
+    <td><span class="glyph">${PLANETS[p.body] ? PLANETS[p.body].glyph : ''}</span> ${esc(bodyName(p.body))}${p.retro ? ' <span class="rx">Rx</span>' : ''}${p.body === 'Chiron' || p.body === 'Lilith' ? ' <span class="rx">approximate</span>' : ''}</td>
     <td class="num">${degreeLabel(p.lon)} ${esc(SIGNS[p.sign].name)}</td>
     <td class="num">${p.house}</td>
     <td class="num">${p.speed === undefined ? '-' : `${p.speed >= 0 ? '+' : ''}${Number(p.speed).toFixed(2)}\u00b0`}</td>
   </tr>`).join('')}</tbody>
 </table>
 </div>
-<p class="small muted">${natal.aspects.length} aspects within orb. The app shows each one with its exact orb, its glyph and a reading of the gift and the cost.</p>
+<p class="small muted">${natal.aspects.length} aspects within orb. The app shows each one with its exact orb, its glyph and a reading of the gift and the cost. Chiron and Lilith are marked approximate and are not used in aspects, scores or transits.</p>
 ` : '<p class="notice">The example chart could not be calculated in this request. The app still casts charts normally.</p>'}
 
 <h2>What the calculator gives you</h2>
@@ -626,7 +627,7 @@ ${answer(`On ${dayLabel(sky.at)} the Sun is at ${degreeLabel(sky.pos.Sun.lon)} $
   <tbody>${BODY_LIST.map((b) => {
     const p = sky.pos[b];
     return `<tr>
-      <td><span class="glyph">${PLANETS[b] ? PLANETS[b].glyph : ''}</span> ${esc(bodyName(b))}${p.retro ? '<span class="rx">Rx</span>' : ''}</td>
+      <td><span class="glyph">${PLANETS[b] ? PLANETS[b].glyph : ''}</span> ${esc(bodyName(b))}${p.retro ? ' <span class="rx">Rx</span>' : ''}</td>
       <td class="num">${degreeLabel(p.lon)} ${esc(signOf(p.lon).name)}</td>
       <td class="num">${p.lon.toFixed(2)}\u00b0</td>
       <td class="num">${p.speed >= 0 ? '+' : ''}${p.speed.toFixed(3)}\u00b0</td>
@@ -645,7 +646,7 @@ ${answer(`On ${dayLabel(sky.at)} the Sun is at ${degreeLabel(sky.pos.Sun.lon)} $
     <td class="num">${d2.day}</td>
     ${['Sun', 'Moon', 'Mercury', 'Venus', 'Mars'].map((b) => {
     const p = d2.pos[b];
-    return `<td class="num">${degreeLabel(p.lon)} ${signOf(p.lon).name.slice(0, 3)}${p.retro ? '<span class="rx">Rx</span>' : ''}</td>`;
+    return `<td class="num">${degreeLabel(p.lon)} ${signOf(p.lon).name.slice(0, 3)}${p.retro ? ' <span class="rx">Rx</span>' : ''}</td>`;
   }).join('')}
   </tr>`).join('')}</tbody>
 </table>
@@ -1150,7 +1151,7 @@ ${answer('Each body is evaluated with astronomy-engine, an open-source implement
 <p>The aspect set is conjunction (0 degrees), sextile (60), square (90), trine (120) and opposition (180). The orb is not one number: slow-planet transits on the chart page count within 2.6 degrees, the Moon's contacts within 4.5, and the public forecast list within 3. A conjunction takes its tone from the transiting body; the other four carry an easy, hard or adjusting tone. Every table prints the orb it used.</p>
 
 <h2>Points that are not planets</h2>
-<p>Chiron is propagated from JPL Small-Body Database elements, so it is not held to the planetary tolerance. Lilith is the mean lunar apogee, the nodes are mean, and the Part of Fortune is calculated by sect. Each is labelled on the chart rather than mixed in silently.</p>
+<p>Chiron is propagated from JPL Small-Body Database elements, so it is not held to the planetary tolerance. Lilith is the mean lunar apogee, the nodes are mean, and the Part of Fortune is calculated by sect. Chiron and Lilith are approximate and left out of aspects, scores and transits.</p>
 
 <h2>Accuracy, measured</h2>
 <p>This table is generated from the accuracy run, not typed: measured on ${ACCURACY.generated} with ${esc(ACCURACY.library.name)} ${esc(ACCURACY.library.version)} against ${esc(ACCURACY.reference)}, at commit <code>${esc(ACCURACY.commit)}</code>${ACCURACY.dirty ? ' in a working tree with uncommitted changes' : ''}. The fixture holds ${ACCURACY.instants} instants from 1900 to 2100 and ${ACCURACY.charts} charts covering both hemispheres, the equator, the polar circle, the date line and daylight-saving transitions.</p>
@@ -1308,13 +1309,13 @@ function buildTerms() {
 <p>Do not break, overload or scrape the service, or use it to mail people who did not ask. Hostile requests are rate limited and may be blocked.</p>
 
 <h2>Age</h2>
-<p>You must be at least 18 years old to use Cosmoryth. [OWNER TO CONFIRM]</p>
+<p>You must be at least 18 years old to use Cosmoryth.</p>
 
 <h2>Refunds</h2>
-<p>One-time unlocks are refundable within 14 days on request. [OWNER TO CONFIRM]</p>
+<p>One-time unlocks are refundable within 14 days on request.</p>
 
 <h2>Limitation of liability</h2>
-<p>Cosmoryth is provided as is, without warranty. [OWNER TO CONFIRM]</p>
+<p>Cosmoryth is provided as is, without warranty.</p>
 
 <h2>Governing law</h2>
 <p>These terms are governed by the laws of [OWNER TO CONFIRM], with jurisdiction in [OWNER TO CONFIRM].</p>

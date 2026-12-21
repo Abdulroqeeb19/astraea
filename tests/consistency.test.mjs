@@ -14,6 +14,8 @@ import { siteAt } from '../worker/seo/config.js';
 import { MOON_PHASES, SIGNS } from '../src/data/content.js';
 import { PHASE_NAMES } from '../src/astro/lunar.js';
 import { CONTENT_STAMP } from '../src/data/content-stamp.js';
+import { buildNatalChart, transitsToNatal, transitToTransit } from '../src/astro/chart.js';
+import { positionsAt } from '../src/astro/astronomy.js';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -195,4 +197,24 @@ test('numerology copy calls the score a composite wherever it is folded in', () 
   const pages = pageFor('/numerology', new URL('https://astraea.test/numerology'));
   assert.match(pages.body, /composite/i, 'the numerology page does not label the score composite');
   assert.match(pages.body, /component/i);
+});
+
+test('Chiron and Lilith stay out of aspects, scores and transits', () => {
+  const natal = buildNatalChart({
+    name: 'Alex Rivera', dateUTC: new Date(Date.UTC(1990, 5, 15, 18, 32)),
+    lat: 40.7128, lon: -74.006, offset: -4, place: 'New York, NY', houseSystem: 'placidus',
+  });
+  const approx = new Set(['Chiron', 'Lilith']);
+  assert.ok(natal.placements.some((p) => p.body === 'Chiron'), 'Chiron stays visible as a chart point');
+  assert.ok(natal.placements.some((p) => p.body === 'Lilith'), 'Lilith stays visible as a chart point');
+  assert.equal(natal.aspects.some((a) => approx.has(a.a) || approx.has(a.b)), false,
+    'no natal aspect uses Chiron or Lilith');
+  const trans = positionsAt(new Date(Date.UTC(2026, 11, 20, 12)));
+  assert.equal(transitsToNatal(natal, trans).some((h) => approx.has(h.transit) || approx.has(h.natalPoint)), false,
+    'no transit uses Chiron or Lilith');
+  assert.equal(transitToTransit(trans).some((h) => approx.has(h.a) || approx.has(h.b)), false,
+    'no sky aspect uses Chiron or Lilith');
+  assert.equal(natal.balance.retroCount,
+    natal.placements.filter((p) => p.retro && !approx.has(p.body)).length,
+    'the natal retrograde count covers the ten planets only');
 });

@@ -4,9 +4,6 @@ import { formatUtc } from '../astro/lunar.js';
 import { moonDisc } from './wheel.js';
 import { SIGNS, PLANETS, ordinal } from '../data/content.js';
 import { dayZoneNote } from '../lib/timezone.js';
-import { FEATURES, formatPrice } from '../lib/pricing.js';
-import { current as entitlementsNow, unlocked } from '../lib/entitlements.js';
-import { chartKey } from '../lib/chart-key.js';
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,7 +26,8 @@ const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 function dashboardFor(state, page = 0) {
   const offset = Number.isFinite(state.liveOffset) ? state.liveOffset : Number(state.profile.offset);
   const p = state.profile;
-  const key = [p.date, p.time, p.lat, p.lon, p.name, p.houseSystem, offset, new Date().toDateString(),
+  const nowAt = state.sky?.computedAt || state.now || new Date();
+  const key = [p.date, p.time, p.lat, p.lon, p.name, p.houseSystem, offset, nowAt.toISOString().slice(0, 10),
     p.timeUnknown ? 'noon' : 'timed'].join('|');
   if (!state.dashboardPages || state.dashboardPages.key !== key) {
     state.dashboardPages = { key, pages: new Map() };
@@ -41,7 +39,7 @@ function dashboardFor(state, page = 0) {
     sky: state.sky,
     num: state.num,
     offset,
-    now: new Date(),
+    now: nowAt,
   }, page);
   state.dashboardPages.pages.set(page, data);
   return data;
@@ -53,7 +51,8 @@ function dashboardFor(state, page = 0) {
 /* Judged by the electional engine, one local day per frame, so the page paints
    first and the seven scans never block it. Cached per profile per day. */
 const windowsKey = (state) => [state.profile.date, state.profile.time, state.profile.lat,
-  state.profile.lon, state.profile.houseSystem, new Date().toDateString()].join('|');
+  state.profile.lon, state.profile.houseSystem,
+  (state.sky?.computedAt || state.now || new Date()).toISOString().slice(0, 10)].join('|');
 
 function recommendationWindows(state, onUpdate) {
   const key = windowsKey(state);
@@ -63,7 +62,8 @@ function recommendationWindows(state, onUpdate) {
   state.recWindowsBusy = true;
   const profile = state.profile;
   const offset = Number.isFinite(state.liveOffset) ? state.liveOffset : Number(profile.offset);
-  const base = new Date(Date.now() + offset * 3600000);
+  const nowAt = state.sky?.computedAt || state.now || new Date();
+  const base = new Date(nowAt.getTime() + offset * 3600000);
   const days = Array.from({ length: WINDOW_DAYS }, (_, i) => {
     const dt = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() + i));
     return { y: dt.getUTCFullYear(), m: dt.getUTCMonth(), d: dt.getUTCDate() };
@@ -573,21 +573,6 @@ function pager(page) {
   </nav>`;
 }
 
-function riskPromoCard(state) {
-  const ent = entitlementsNow();
-  const price = ent?.prices?.risk?.label || formatPrice(FEATURES.risk.amount);
-  const key = chartKey(state.profile);
-  const owned = unlocked('risk', key);
-  return `<div class="card risk-promo" style="margin-top:14px">
-    <div class="card-head">
-      <div class="card-title">Risk calendar<small>month of days and hours at risk</small></div>
-      <span class="pill gold">${esc(price)}</span>
-    </div>
-    <p class="small muted" style="margin:6px 0 10px">A month ranked for investment, lottery and lotto, casino play and sports bets, judged at your own place. One-time unlock; the rest of the app stays free.</p>
-    <button class="btn ${owned ? 'ghost' : 'primary'} sm" data-view="risk">${owned ? 'Open risk calendar' : 'See the risk calendar'}</button>
-  </div>`;
-}
-
 export function dashboardView(state, { onUpdate } = {}) {
   const page = Math.max(0, Math.min(3, Number(state.dbPage) || 0));
   const d = dashboardFor(state, page);
@@ -601,14 +586,8 @@ export function dashboardView(state, { onUpdate } = {}) {
   const noonNote = state.profile.timeUnknown
     ? '<p class="db-caveat"><b>Birth time unknown:</b> this chart is cast for 12:00 local. Signs, aspects and the calendar are exact; the Ascendant, the houses, the Moon\'s house and the void-of-course share are approximate and left out of the scores.</p>'
     : '';
-  /* A first visit can cancel the birth form and land here on the demo chart,
-     where the day then reads as if it were the reader's own. Label it and
-     offer the form again. */
-  const sampleNote = state.profile.sample
-    ? '<button type="button" class="sample-flag sample-flag-btn" data-open-birth>Sample chart - add your birth data</button>'
-    : '';
   const bodies = [
-    () => overviewSection(d) + riskPromoCard(state) + cycleSection(d, 'nine') + noonNote,
+    () => overviewSection(d) + cycleSection(d, 'nine') + noonNote,
     () => alertsSection(d) + eventsSection(d, 'seven'),
     () => recommendationsSection(d, windows) + caveat,
     () => eventsSection(d, 'thirty') + cycleSection(d, 'long'),
@@ -618,7 +597,6 @@ export function dashboardView(state, { onUpdate } = {}) {
   <div class="db-head">
     <div>
       <p class="eyebrow">Today | ${esc(d.dateLabel)}</p>
-      ${sampleNote}
       <h1>Today, ${esc(cap(name))}</h1>
       <p class="muted db-lead">Today\'s colour, the strongest influence on your chart, what is coming, and what each part of your life should do about it.</p>
       <p class="db-zone tiny muted">${esc(dayZoneNote(state.dayZone))}</p>

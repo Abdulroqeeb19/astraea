@@ -21,6 +21,10 @@ export const MAJOR_ASPECTS = ASPECTS.filter((a) =>
 );
 
 const LIGHTS = new Set(['Sun', 'Moon']);
+/* Scored and aspect output uses the ten planets only. Chiron and Lilith stay
+   on the chart as approximate points, never in aspects, scores or transits. */
+export const SCORED_BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+const APPROX_POINTS = new Set(['Chiron', 'Lilith']);
 
 export function aspectBetween(lonA, lonB, orbScale = 1, includeMinor = true) {
   const sep = Math.abs(norm180(lonB - lonA));
@@ -113,7 +117,7 @@ function buildNatalChartImpl(input) {
 
   // --- aspects among natal bodies + angles + the node axis and Fortune.
   // The south node is the north node's exact mirror, so it is not counted twice.
-  const aspectBodies = [...BODIES, 'Ascendant', 'Midheaven', 'NorthNode', 'Fortune'];
+  const aspectBodies = [...SCORED_BODIES, 'Ascendant', 'Midheaven', 'NorthNode', 'Fortune'];
   const aspects = [];
   for (let i = 0; i < aspectBodies.length; i++) {
     for (let j = i + 1; j < aspectBodies.length; j++) {
@@ -141,7 +145,7 @@ function buildNatalChartImpl(input) {
   const SIGN_ELEMENT = ['fire', 'earth', 'air', 'water'];
   const SIGN_MOD = ['cardinal', 'fixed', 'mutable'];
   for (const p of placements) {
-    if (p.body === 'Chiron' || p.body === 'Lilith' || EXTRA.includes(p.body)) continue;
+    if (APPROX_POINTS.has(p.body) || EXTRA.includes(p.body)) continue;
     const w = p.body === 'Sun' || p.body === 'Moon' ? 1.5 : 1;
     elementCount[SIGN_ELEMENT[p.sign % 4]] += w;
     modalityCount[SIGN_MOD[p.sign % 3]] += w;
@@ -152,7 +156,7 @@ function buildNatalChartImpl(input) {
     modalities: modalityCount,
     dominantElement: Object.entries(elementCount).sort((a, b) => b[1] - a[1])[0][0],
     dominantModality: Object.entries(modalityCount).sort((a, b) => b[1] - a[1])[0][0],
-    retroCount: placements.filter((p) => p.retro).length,
+    retroCount: placements.filter((p) => p.retro && SCORED_BODIES.includes(p.body)).length,
   };
 
   const natalMoon = moonPhase(dateUTC);
@@ -181,9 +185,9 @@ export const RULER_OF = SIGN_RULERS;
 /** Which natal points a transiting longitude hits (within orb). */
 export function transitsToNatal(natal, transPositions, orb = 2.5) {
   const targets = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn',
-    'Uranus', 'Neptune', 'Pluto', 'Chiron', 'Lilith', 'Ascendant', 'Midheaven'];
+    'Uranus', 'Neptune', 'Pluto', 'Ascendant', 'Midheaven'];
   const out = [];
-  for (const body of BODIES) {
+  for (const body of SCORED_BODIES) {
     if (body === 'Moon') continue;
     const tp = transPositions[body];
     for (const target of targets) {
@@ -191,7 +195,7 @@ export function transitsToNatal(natal, transPositions, orb = 2.5) {
       if (!np) continue;
       const asp = aspectBetween(tp.lon, np.lon, 1, false);
       if (!asp) continue;
-      const allowOrb = orb * (body === 'Sun' ? 1.3 : body === 'Chiron' || body === 'Lilith' ? 0.7 : 1);
+      const allowOrb = orb * (body === 'Sun' ? 1.3 : 1);
       if (asp.orb > allowOrb) continue;
       out.push({
         transit: body, natalPoint: target, aspect: asp,
@@ -208,7 +212,7 @@ export function transitsToNatal(natal, transPositions, orb = 2.5) {
 export function moonToNatal(natal, transPositions, orb = 4) {
   const tp = transPositions.Moon;
   const targets = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn',
-    'Uranus', 'Neptune', 'Pluto', 'Chiron', 'Lilith', 'Ascendant', 'Midheaven'];
+    'Uranus', 'Neptune', 'Pluto', 'Ascendant', 'Midheaven'];
   const out = [];
   for (const target of targets) {
     const asp = aspectBetween(tp.lon, natal.points[target].lon, 1, true);
@@ -223,9 +227,9 @@ export function moonToNatal(natal, transPositions, orb = 4) {
 /** Major aspect between two transiting planets, exactness within `orb`. */
 export function transitToTransit(positions, orb = 3) {
   const out = [];
-  for (let i = 0; i < BODIES.length; i++) {
-    for (let j = i + 1; j < BODIES.length; j++) {
-      const a = BODIES[i], b = BODIES[j];
+  for (let i = 0; i < SCORED_BODIES.length; i++) {
+    for (let j = i + 1; j < SCORED_BODIES.length; j++) {
+      const a = SCORED_BODIES[i], b = SCORED_BODIES[j];
       if (a === 'Moon' || b === 'Moon') continue;
       const asp = aspectBetween(positions[a].lon, positions[b].lon, 1, false);
       if (!asp || asp.orb > orb) continue;
@@ -266,7 +270,7 @@ export function findAspectExact(bodyLonFnA, bodyLonFnB, angle, fromUTC, days = 1
 /* Synastry / relationship charts                                      */
 /* ------------------------------------------------------------------ */
 
-const SYNASTRY_BODIES = [...BODIES, 'Ascendant', 'Midheaven', 'NorthNode', 'Fortune'];
+const SYNASTRY_BODIES = [...SCORED_BODIES, 'Ascendant', 'Midheaven', 'NorthNode', 'Fortune'];
 
 function synastryBodiesFor(natal) {
   const points = natal?.points || {};

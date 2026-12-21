@@ -9,7 +9,8 @@ import { getRender } from '../lib/render-registry.js';
 
 let eventsCache = null;
 export function resetEventsCache() { eventsCache = null; }
-const eventsKey = (p) => `${natalSig(p)}|${dayOffsetFor(p)}|${new Date().toISOString().slice(0, 7)}`;
+const nowAt = () => state.sky?.computedAt || state.now || new Date();
+const eventsKey = (p) => `${natalSig(p)}|${dayOffsetFor(p, nowAt())}|${nowAt().toISOString().slice(0, 7)}`;
 
 export function getEvents() {
   if (state.events) return state.events;
@@ -19,7 +20,7 @@ export function getEvents() {
     return state.events;
   }
   try {
-    state.events = F.collectEvents(state.natal, new Date(), dayOffsetFor(state.profile), 12);
+    state.events = F.collectEvents(state.natal, nowAt(), dayOffsetFor(state.profile, nowAt()), 12);
   } catch (err) {
     console.error('event computation failed', err);
     state.events = [];
@@ -69,7 +70,7 @@ export function renderEvents() {
     return `<p class="eyebrow">Sky events</p>
       <div class="loading"><span class="spinner"></span><span>Reading twelve months of sky...</span></div>`;
   }
-  const offset = dayOffsetFor(state.profile);
+  const offset = dayOffsetFor(state.profile, nowAt());
   const filters = [
     ['all', 'All'], ['eclipse', 'Eclipses'], ['phase', 'Lunations'],
     ['station', 'Retrogrades'], ['aspect', 'Major aspects'], ['ingress', 'Ingresses'],

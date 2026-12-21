@@ -872,8 +872,8 @@ test('reconciliation repairs a paid order that lost its unlock', async () => {
   const h = harness({ env: { RECONCILE_TOKEN: 'reconcile-secret', MAINTENANCE_TOKEN: 'maintenance-secret', OWNER_SUBS: 'owner-1' } });
   const key = chartKey(PROFILE);
   h.db.orders.push({
-    reference: 'REF-LOST', user_sub: 'user-1', feature: 'risk', chart_key: key,
-    amount: 600000, currency: 'NGN', status: 'success', created_at: '2026-12-01T10:00:00.000Z',
+    reference: 'REF-LOST', user_sub: 'user-1', feature: 'election', chart_key: key,
+    amount: 800000, currency: 'NGN', status: 'success', created_at: '2026-12-01T10:00:00.000Z',
   });
   h.db.orders.push({
     reference: 'REF-REFUNDED', user_sub: 'user-1', feature: 'analysis', chart_key: key,
@@ -906,7 +906,7 @@ test('reconciliation repairs a paid order that lost its unlock', async () => {
     assert.equal(report.stale.length, 1);
     assert.equal(report.granted, 1);
     assert.equal(report.revoked, 1);
-    assert.ok(h.db.unlocks.some((u) => u.feature === 'risk' && u.reference === 'REF-LOST'));
+    assert.ok(h.db.unlocks.some((u) => u.feature === 'election' && u.reference === 'REF-LOST'));
     assert.equal(h.db.unlocks.some((u) => u.reference === 'REF-REFUNDED'), false);
     assert.equal(h.db.ownerActions.some((a) => a.action === 'owner.reconcile'), true, 'the repair is recorded');
 
@@ -932,7 +932,7 @@ test('the owner can prove the Paystack key is accepted, and only the owner', asy
 
     global.fetch = async (url, init) => {
       seen.push({ url: String(url), auth: init.headers.Authorization });
-      return { ok: true, status: 200, json: async () => ({ status: true, data: [{ reference: 'ASTRAEA-risk-1' }] }) };
+      return { ok: true, status: 200, json: async () => ({ status: true, data: [{ reference: 'ASTRAEA-analysis-1' }] }) };
     };
     const accepted = await call(h.env, '/api/owner/paystack', { ctx: signedIn('owner-1') });
     assert.equal(accepted.status, 200);
@@ -955,20 +955,20 @@ test('the server answers whether an account owns a chart', async () => {
   const h = harness({ env: { OWNER_SUBS: 'owner-1' } });
   const key = chartKey(PROFILE);
   try {
-    const anon = await call(h.env, `/api/entitlements/has?feature=risk&chartKey=${key}`);
+    const anon = await call(h.env, `/api/entitlements/has?feature=analysis&chartKey=${key}`);
     assert.equal(anon.status, 401);
 
     const owned = await call(
       h.env,
-      `/api/entitlements/has?feature=risk&chartKey=${key}`,
+      `/api/entitlements/has?feature=analysis&chartKey=${key}`,
       { ctx: signedIn('buyer-1') },
     );
     assert.equal((await owned.json()).owned, false);
 
-    h.db.unlocks.push({ user_sub: 'buyer-1', feature: 'risk', chart_key: key, reference: 'REF-1' });
+    h.db.unlocks.push({ user_sub: 'buyer-1', feature: 'analysis', chart_key: key, reference: 'REF-1' });
     const after = await call(
       h.env,
-      `/api/entitlements/has?feature=risk&chartKey=${key}`,
+      `/api/entitlements/has?feature=analysis&chartKey=${key}`,
       { ctx: signedIn('buyer-1') },
     );
     assert.equal((await after.json()).owned, true);
@@ -984,7 +984,7 @@ test('review mode opens every paid view without a payment', async () => {
   try {
     const res = await call(
       h.env,
-      `/api/entitlements/has?feature=risk&chartKey=${key}`,
+      `/api/entitlements/has?feature=analysis&chartKey=${key}`,
       { ctx: signedIn('buyer-2') },
     );
     const body = await res.json();

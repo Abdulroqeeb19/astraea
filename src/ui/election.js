@@ -123,7 +123,7 @@ function resultSection(state, natal) {
   <h2 class="el-h2">Three alternatives</h2>
   <div class="el-alts">${altCards}</div>
 
-  <p class="el-caveat">${r.days} days and ${r.slots} candidate moments were scored. The ranking is transparent but it is a timing aid, not a guarantee - traditional electional rules, applied consistently.</p>`;
+  <p class="el-caveat">${r.days} days and ${r.slots} candidate moments were scored. Each window uses its own printed date, time and place, not the current-sky snapshot. The ranking is transparent but it is a timing aid, not a guarantee - traditional electional rules, applied consistently.</p>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -147,11 +147,12 @@ export function electionView(state) {
   return `
   <p class="eyebrow">Electional astrology</p>
   <h1 style="margin-bottom:8px">Find the moment</h1>
-  <p class="muted" style="max-width:780px;margin-bottom:22px">Choose the matter, the place and the range. COSMORYTH builds the chart of every candidate moment where it will actually happen - Ascendant, its ruler, the Moon, the planetary hour, the house of the matter and your own transits - then hands back the best window and three alternatives, with the reasoning.</p>
+  <p class="muted" style="max-width:780px;margin-bottom:8px">Choose the matter, the place and the range. COSMORYTH builds the chart of every candidate moment where it will actually happen - Ascendant, its ruler, the Moon, the planetary hour, the house of the matter and your own transits - then hands back the best window and three alternatives, with the reasoning.</p>
+  <p class="tiny muted" style="max-width:780px;margin-bottom:22px">Each result uses the chart of its own printed date, time and place, not the current-sky snapshot.</p>
 
   <form class="card el-form" id="el-form" novalidate>
     ${e.fromCalendar ? `<div class="notice el-from-calendar">
-      Carried over from the Calendar: <b>${esc(fmtDate(isoToDate(e.fromCalendar) || new Date()))}</b>.
+      Carried over from the Calendar: <b>${esc(fmtDate(isoToDate(e.fromCalendar) || state.sky?.computedAt || state.now || new Date()))}</b>.
       <button type="button" class="linkish" data-view="calendar">Back to the calendar</button>
     </div>` : ''}
     <div class="el-form-grid">

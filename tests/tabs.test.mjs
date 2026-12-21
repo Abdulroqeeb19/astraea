@@ -58,12 +58,6 @@ const TABS = [
     describes: 'the election search form',
   },
   {
-    view: 'risk',
-    ready: () => document.querySelectorAll('.risk-grid .risk-day[data-risk-iso]').length >= 28
-      && document.querySelector('.risk-detail'),
-    describes: 'the monthly risk calendar',
-  },
-  {
     view: 'playbook',
     ready: () => document.querySelectorAll('.pb-card').length >= 20,
     describes: 'placement and aspect cards',
@@ -89,6 +83,11 @@ const TABS = [
 
 test('every tab renders through its view engine', async () => {
   await bootApp({ profile: PROFILE });
+  assert.equal(document.querySelector('[data-view="risk"]'), null, 'the Risk tab is withdrawn');
+  const firstStamp = (document.querySelector('.computed-stamp')?.textContent || '').replace(/\s+/g, ' ').trim();
+  assert.match(firstStamp, /^Computed for \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC \| local time UTC/, 'the page shows one computed timestamp and timezone');
+  assert.ok(!/All values on this page use this one snapshot/.test(firstStamp), 'the stamp does not claim every value uses one snapshot');
+  assert.match(firstStamp, /Readings of the current sky use this snapshot\. Calendar days use local noon on each date\. Best dates and other dated values use their own printed times\.$/, 'the stamp names which values use the snapshot and which use their own times');
 
   for (const tab of TABS) {
     click(`[data-view="${tab.view}"]`);
@@ -101,7 +100,21 @@ test('every tab renders through its view engine', async () => {
     assert.equal(document.querySelector('main .loading'), null, `${tab.view} finished loading`);
     const active = document.querySelector(`[data-view="${tab.view}"].active`);
     assert.ok(active, `${tab.view} tab is marked active`);
+    const stamp = (document.querySelector('.computed-stamp')?.textContent || '').replace(/\s+/g, ' ').trim();
+    assert.equal(stamp, firstStamp, `${tab.view} keeps the same computed timestamp`);
   }
+});
+
+test('Calendar and Best dates label the times their values use', async () => {
+  await bootApp({ profile: PROFILE });
+  click('[data-view="calendar"]');
+  await waitFor(() => document.querySelector('.day-detail'), { label: 'the Calendar day detail' });
+  const calendar = mainText();
+  assert.match(calendar, /Day values are for 12:00 local time on this date\./, 'Calendar day values state their local noon time');
+  assert.match(calendar, /% lit at local noon/, 'Calendar illumination is labelled as a noon value');
+  click('[data-view="election"]');
+  await waitFor(() => document.querySelector('#el-form'), { label: 'the Best dates form' });
+  assert.match(mainText(), /Each result uses the chart of its own printed date, time and place, not the current-sky snapshot\./, 'Best dates states that results use their own moments');
 });
 
 test('no unhandled rejections were raised while switching tabs', () => {

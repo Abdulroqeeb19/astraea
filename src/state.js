@@ -17,7 +17,7 @@ export const state = {
   eventFilter: 'all',
   analysis: 'overview',
   election: null,
-  risk: null,
+  now: null,
   busy: false,
   casting: null,
   booting: false,
@@ -47,7 +47,7 @@ export function resetState() {
   state.eventFilter = 'all';
   state.analysis = 'overview';
   state.election = null;
-  state.risk = null;
+  state.now = null;
   state.busy = false;
   state.casting = null;
   state.booting = false;

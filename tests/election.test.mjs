@@ -17,7 +17,11 @@ const PHASES = new Set(['waxing', 'waning', 'any']);
 const isSignList = (v) => Array.isArray(v) && v.every((s) => Number.isInteger(s) && s >= 0 && s <= 11);
 
 test('every Best-dates activity carries the fields the search reads', () => {
-  assert.ok(ACTIVITIES.length >= 20, `only ${ACTIVITIES.length} activities are configured`);
+  assert.ok(ACTIVITIES.length >= 18, `only ${ACTIVITIES.length} activities are configured`);
+  for (const removed of ['investment', 'lottery-ticket', 'casino-gambling', 'sports-betting']) {
+    assert.equal(activityByKey(removed).key === removed, false, `${removed} is withdrawn`);
+  }
+  assert.equal(CATEGORIES.includes('Chance'), false, 'no betting category remains');
 
   const seen = new Set();
   for (const a of ACTIVITIES) {

@@ -10,6 +10,7 @@ import { numerologyForDay, TONE } from './numerology.js';
 const DAY = 86400000;
 const HOUR = 3600000;
 const MAJOR_ANGLES = [0, 60, 90, 120, 180];
+const SCORED_BODIES = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
 
 /* ------------------------------------------------------------------ */
 /* helpers                                                            */
@@ -53,8 +54,8 @@ function monthCacheSet(key, value) {
 const SAMPLE_STEP = {
   Moon: 1,
   Sun: 3, Mercury: 3, Venus: 3,
-  Mars: 6, Jupiter: 6, Saturn: 6, Lilith: 6,
-  Uranus: 12, Neptune: 12, Pluto: 12, Chiron: 12,
+  Mars: 6, Jupiter: 6, Saturn: 6,
+  Uranus: 12, Neptune: 12, Pluto: 12,
 };
 
 export function buildMonthContext(year, month, offset) {
@@ -73,7 +74,7 @@ export function buildMonthContext(year, month, offset) {
   const lon = {};
   const step = {};
   const sampleHours = {};
-  for (const b of BODIES) {
+  for (const b of SCORED_BODIES) {
     const s = SAMPLE_STEP[b] || 1;
     const hs = [];
     for (let h = 0; h < hours; h += s) hs.push(h);
@@ -125,7 +126,7 @@ export function buildMonthContext(year, month, offset) {
     let found = null;
     for (let h = ing.hourFloat; h > ing.hourFloat - 96; h -= 0.5) {
       const moon = atHour('Moon', h);
-      for (const b of BODIES) {
+      for (const b of SCORED_BODIES) {
         if (b === 'Moon') continue;
         const pl = atHour(b, h);
         const plNext = atHour(b, h + 0.5);
@@ -178,16 +179,15 @@ const PHASE_SCORE = [1.5, 3, -1, 2, 0.5, 0, -2.5, -1];
 const MOON_HOUSE_SCORE = [3, 3, 1, 1, 4, -3, 1, -4, 1, 3, 4, -4];
 
 const BENEFIC = new Set(['Venus', 'Jupiter']);
-const MALEFIC = new Set(['Mars', 'Saturn', 'Pluto', 'Uranus', 'Neptune', 'Chiron', 'Lilith']);
+const MALEFIC = new Set(['Mars', 'Saturn', 'Pluto', 'Uranus', 'Neptune']);
 
 const PLANET_FACTOR = {
   Sun: 0.75, Moon: 0.7, Mercury: 0.5, Venus: 1.05, Mars: 1.0, Jupiter: 1.15,
-  Saturn: 1.1, Uranus: 0.85, Neptune: 0.8, Pluto: 1.0, Chiron: 0.75, Lilith: 0.65,
+  Saturn: 1.1, Uranus: 0.85, Neptune: 0.8, Pluto: 1.0,
 };
 const POINT_FACTOR = {
   Sun: 1.35, Moon: 1.35, Ascendant: 1.2, Midheaven: 1.0, Venus: 0.9, Mars: 0.85,
   Jupiter: 0.85, Saturn: 0.8, Mercury: 0.6, Uranus: 0.5, Neptune: 0.5, Pluto: 0.6,
-  Chiron: 0.5, Lilith: 0.45,
 };
 
 function aspectToneSign(transit, natalPoint, aspect) {
@@ -344,13 +344,13 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
   }
 
   /* --- retrogrades and stations --- */
-  const retroBodies = BODIES.filter((b) => trans[b].retro);
+  const retroBodies = SCORED_BODIES.filter((b) => trans[b].retro);
   if (trans.Mercury.retro) {
     score -= 3.5;
     components.retro -= 3.5;
     reasons.push({ text: 'Mercury retrograde - paperwork, launches and verbal agreements are unreliable.', delta: -3.5 });
   }
-  const stations = retroBodies.filter((b) => b !== 'Mercury' && Math.abs(trans[b].speed) < (b === 'Chiron' ? 0.02 : 0.03));
+  const stations = retroBodies.filter((b) => b !== 'Mercury' && Math.abs(trans[b].speed) < 0.03);
   if (stations.length) {
     score -= 2.5;
     components.retro -= 2.5;
@@ -420,7 +420,7 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
 
   for (const hit of scoredSlow.slice(0, 3)) {
     const tk = PLANETS[hit.transit]?.keyword ?? hit.transit;
-    const pk = PLANETS[hit.natalPoint]?.keyword ?? hit.natalPoint.toLowerCase();
+    const pk = planWord(PLANETS[hit.natalPoint]?.keyword ?? hit.natalPoint.toLowerCase());
     if (hit.mag > 0) doList.push(`Move the ${pk} plan while ${hit.transit} supports it`);
     else dontList.push(`Avoid forcing ${pk} outcomes while ${hit.transit} is exact to your ${hit.natalPoint}`);
   }
@@ -463,10 +463,15 @@ export function analyseDay(natal, dateLocal, offset, num, ctx, eclipseIndex = ne
 }
 
 function ordinal(n) {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return '';
   const s = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  const v = num % 100;
+  return num + (s[(v - 20) % 10] || s[v] || s[0]);
 }
+
+/** A keyword that follows "the" or "a" without repeating the article. */
+const planWord = (v) => String(v ?? '').replace(/^the\s+/i, '').trim();
 
 /* ------------------------------------------------------------------ */
 /* month                                                              */
@@ -588,7 +593,7 @@ export function collectEclipses(natal, fromUTC, offset, months = 14) {
 /* ------------------------------------------------------------------ */
 /* upcoming events                                                    */
 /* ------------------------------------------------------------------ */
-const STATION_BODIES = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Chiron'];
+const STATION_BODIES = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
 const OUTER = ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
 const EVENT_ASPECTS = [
   { angle: 0, key: 'conjunction', name: 'conjunct' },
@@ -783,9 +788,9 @@ function eventGuidance(ev, natal, trans, offset) {
     tone = 'turn';
     if (ev.label.includes('retrograde')) {
       dos.push(`Review everything governed by ${p.keyword || ev.body}`, 'Re-read, repair, revisit');
-      donts.push(`Launch a ${p.keyword || 'new'} initiative`, 'Force a decision while the planet is stalled');
+      donts.push(`Launch a ${planWord(p.keyword || 'new')} initiative`, 'Force a decision while the planet is stalled');
     } else {
-      dos.push(`Move the ${p.keyword || ''} plan forward again`, 'Resume what was paused');
+      dos.push(`Move the ${planWord(p.keyword || '')} plan forward again`, 'Resume what was paused');
       donts.push('Assume the whole backlog must clear this week');
     }
   } else if (ev.type === 'aspect') {
@@ -837,7 +842,7 @@ export function currentSky(natal, now, offset, num) {
     trans, mp, phase, moonSign, moonHouse, voc, ingress, hits,
     computedAt: now,
     nextQuarter: nextCardinal(now, mp.angle),
-    retro: BODIES.filter((b) => trans[b].retro),
+    retro: SCORED_BODIES.filter((b) => trans[b].retro),
   };
   // A full chart pass for today. The dashboard reads the same day from the month
   // it already ranks, so only the Chart page asks for it here - on demand.

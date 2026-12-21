@@ -17,8 +17,8 @@ export const degOf = (lon) => {
 };
 export const placeLabel = (p) => (p.place ? `${p.place} | ${fmtLong(p.lat, 'N', 'S')} ${fmtLong(p.lon, 'E', 'W')}` : `${fmtLong(p.lat, 'N', 'S')} ${fmtLong(p.lon, 'E', 'W')}`);
 
-export function localNow(offset) {
-  const t = new Date(Date.now() + offset * 3600 * 1000);
+export function localNow(offset, now = new Date()) {
+  const t = new Date(now.getTime() + offset * 3600 * 1000);
   return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), 12, 0, 0);
 }
 

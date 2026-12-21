@@ -26,13 +26,13 @@ test('a chart key is stable, and every chart change makes a new one', () => {
 });
 
 test('every paid feature has a positive price, and an override still counts', () => {
-  assert.deepEqual(FEATURE_KEYS.sort(), ['analysis', 'election', 'risk', 'vocation']);
+  assert.deepEqual(FEATURE_KEYS.sort(), ['analysis', 'election', 'vocation']);
   for (const key of FEATURE_KEYS) {
     assert.ok(amountFor(key) > 0, `${key} has a price`);
     assert.equal(FEATURES[key].key, key, `${key} names itself`);
     assert.ok(FEATURES[key].label && FEATURES[key].takes, `${key} has a label and a description`);
   }
-  assert.equal(amountFor('risk'), 600000);
+  assert.equal(amountFor('risk'), null, 'the Risk calendar is withdrawn');
   assert.equal(amountFor('analysis', { PRICE_ANALYSIS: '123400' }), 123400);
   assert.equal(amountFor('analysis', { PRICE_ANALYSIS: '-1' }), amountFor('analysis'));
   assert.equal(amountFor('nope'), null);
@@ -41,7 +41,7 @@ test('every paid feature has a positive price, and an override still counts', ()
 test('prices render as whole naira', () => {
   assert.equal(formatPrice(650000), 'NGN 6,500');
   assert.equal(formatPrice(800000), 'NGN 8,000');
-  assert.equal(formatPrice(600000), 'NGN 6,000');
+  assert.equal(formatPrice(700000), 'NGN 7,000');
 });
 
 test('public copy never hardcodes a price the checkout could disagree with', () => {
@@ -56,7 +56,7 @@ test('public copy never hardcodes a price the checkout could disagree with', () 
   }
   /* Every surface that prints an amount reads it from pricing.js, so a price
      change cannot leave stale copy behind. */
-  const surfaces = ['../src/main.js', '../src/ui/dashboard.js', '../src/ui/risk.js'];
+  const surfaces = ['../src/main.js', '../src/ui/dashboard.js', '../src/ui/calendar.js'];
   for (const path of surfaces) {
     const source = readFileSync(new URL(path, import.meta.url), 'utf8');
     for (const feature of Object.values(FEATURES)) {
@@ -64,7 +64,7 @@ test('public copy never hardcodes a price the checkout could disagree with', () 
     }
   }
   const dashboard = readFileSync(new URL('../src/ui/dashboard.js', import.meta.url), 'utf8');
-  assert.match(dashboard, /from '\.\.\/lib\/pricing\.js'/);
+  assert.doesNotMatch(dashboard, /risk-promo|Risk calendar/i, 'the Risk upsell is withdrawn');
 });
 
 test('the owner is matched by exact sub, never by prefix or email', () => {

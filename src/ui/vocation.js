@@ -17,12 +17,13 @@ const ASPECT_WORD = { conjunction: 'conjunct', opposition: 'opposite', sextile: 
 function vocationFor(state) {
   const offset = Number.isFinite(state.liveOffset) ? state.liveOffset : Number(state.profile.offset);
   const p = state.profile;
-  const key = [p.date, p.time, p.lat, p.lon, p.houseSystem, offset, new Date().toDateString()].join('|');
+  const nowAt = state.sky?.computedAt || state.now || new Date();
+  const key = [p.date, p.time, p.lat, p.lon, p.houseSystem, offset, nowAt.toISOString().slice(0, 10)].join('|');
   if (state.vocation && state.vocation.key === key) return state.vocation.data;
   const data = buildVocation({
     natal: state.natal,
     sky: state.sky,
-    now: new Date(),
+    now: nowAt,
     offset,
     lat: Number(p.lat),
     lon: Number(p.lon),

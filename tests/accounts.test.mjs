@@ -251,10 +251,10 @@ test('sign in rejects a bad password and accepts the right one', async () => {
   assert.equal(bad.headers.get('set-cookie'), null);
 
   const ok = await handleAuth(post('/auth/signin', {
-    email: 'bob@example.com', password: 'longenough', returnTo: '/risk-calendar',
+    email: 'bob@example.com', password: 'longenough', returnTo: '/journal',
   }), e, new URL('https://astraea.test/auth/signin'));
   assert.equal(ok.status, 303);
-  assert.equal(ok.headers.get('location'), '/risk-calendar');
+  assert.equal(ok.headers.get('location'), '/journal');
   assert.ok(await getUser(get('/', cookieOf(ok)), e));
 });
 
