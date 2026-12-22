@@ -20,6 +20,7 @@ const PROSE = ['worker/templates.js', 'README.md', 'BACKUP.md'];
 const UI_COPY = [
   'src/data/content.js',
   'src/lib/site-guide.js',
+  'src/lib/site-footer.js',
   ...readdirSync(new URL('../src/ui', import.meta.url))
     .filter((name) => name.endsWith('.js'))
     .sort()

@@ -4,6 +4,7 @@ import { formatUtc } from '../astro/lunar.js';
 import { moonDisc } from './wheel.js';
 import { SIGNS, PLANETS, ordinal } from '../data/content.js';
 import { dayZoneNote } from '../lib/timezone.js';
+import { todayPath } from '../lib/app-routes.js';
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -543,7 +544,7 @@ function cycleSection(d, part = 'all') {
 /* ------------------------------------------------------------------ */
 /* The dashboard is the landing page, so it is paged rather than one long scroll:
    one theme per page, with the pager pinned above the content. */
-/* Each page has a slug, so `#transits` links and refreshes land on it. */
+/* Each page has its own address, so `/today/transits` links and refreshes land on it. */
 export const PAGES = [
   { slug: 'today', label: 'Today', note: 'the colour of the day and your own numbers' },
   { slug: 'transits', label: 'Transits', note: 'the sky against your chart, and the week ahead' },
@@ -555,10 +556,10 @@ function pager(page) {
   const last = PAGES.length - 1;
   const step = (i, label) => (i < 0 || i > last
     ? `<span class="btn ghost sm is-off" aria-disabled="true">${label}</span>`
-    : `<a class="btn ghost sm" href="#${PAGES[i].slug}" data-dbpage="${i}">${label}</a>`);
+    : `<a class="btn ghost sm" href="${todayPath(i)}" data-dbpage="${i}">${label}</a>`);
   return `<nav class="db-pager" aria-label="Dashboard pages">
     <div class="db-pager-tabs">
-      ${PAGES.map((p, i) => `<a class="db-page ${i === page ? 'active' : ''}" href="#${p.slug}" data-dbpage="${i}"${i === page ? ' aria-current="page"' : ''}>
+      ${PAGES.map((p, i) => `<a class="db-page ${i === page ? 'active' : ''}" href="${todayPath(i)}" data-dbpage="${i}"${i === page ? ' aria-current="page"' : ''}>
         <span class="db-page-n">${pad(i + 1)}</span>${p.label}
       </a>`).join('')}
     </div>

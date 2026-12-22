@@ -9,6 +9,7 @@
  * needs a script.
  */
 import { NAV } from './config.js';
+import { siteFooter } from '../../src/lib/site-footer.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -321,32 +322,7 @@ function header(current) {
 }
 
 function footer() {
-  return `<footer class="site"><div class="wrap">
-  <div class="cols">
-    <div>
-      <h4>Cosmoryth</h4>
-      <p class="small" style="margin:0">A natal chart cast in your browser and compared with the current sky.</p>
-      <p class="small" style="margin:8px 0 0"><a href="/">Open the app</a></p>
-    </div>
-    <div><h4>Pages</h4><ul>
-      <li><a href="/astrology">Astrology</a></li>
-      <li><a href="/natal-chart">Natal chart</a></li>
-      <li><a href="/horoscope">Horoscope</a></li>
-      <li><a href="/ephemeris">Ephemeris</a></li>
-      <li><a href="/ephemeris/retrogrades">Retrogrades</a></li>
-      <li><a href="/forecast">Forecast</a></li>
-      <li><a href="/numerology">Numerology</a></li>
-      <li><a href="/daily-digest">Daily email</a></li>
-      <li><a href="/about">About</a></li>
-      <li><a href="/methodology">Methodology</a></li>
-      <li><a href="/editorial-policy">Editorial policy</a></li>
-      <li><a href="/privacy">Privacy</a></li>
-      <li><a href="/terms">Terms</a></li>
-      <li><a href="/contact">Contact</a></li>
-    </ul></div>
-  </div>
-  <p class="legal">Astrology is offered for entertainment and reflection; it is not medical, legal, financial or safety advice.</p>
-</div></footer>`;
+  return siteFooter();
 }
 
 /**

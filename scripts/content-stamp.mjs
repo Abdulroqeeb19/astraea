@@ -24,6 +24,7 @@ const CONTENT_PATHS = [
   'src/data/content.js',
   'src/data/depth.js',
   'src/lib/site-guide.js',
+  'src/lib/site-footer.js',
   'worker/seo/pages.js',
   'worker/seo/signs.js',
   'worker/templates.js',

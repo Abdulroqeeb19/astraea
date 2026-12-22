@@ -15,6 +15,8 @@ import {
   canonicalTwin,
 } from '../worker/seo/config.js';
 import { rebaseDocument, serveSeo } from '../worker/seo/index.js';
+import { APP_ROUTES, isAppPath } from '../src/lib/app-routes.js';
+import { siteFooter } from '../src/lib/site-footer.js';
 import { snapshot, solarHouse, stations } from '../worker/seo/sky.js';
 
 const URL_BASE = 'https://astraea.test';
@@ -125,6 +127,43 @@ test('no page ships a placeholder, and the legal terms name the real terms', () 
   const contact = render('/contact').html;
   assert.doesNotMatch(contact, /mailto:|CONTACT_EMAIL/, 'the contact page prints an unfinished email link');
   assert.match(contact, /github\.com\/Abdulroqeeb19\/astraea\/issues/, 'the contact page has no working channel');
+});
+
+test('app routes reach the app shell, and old app paths move to the new routes', async () => {
+  for (const path of Object.values(APP_ROUTES)) {
+    const url = new URL(URL_BASE + path);
+    assert.equal(await serveSeo(new Request(url), {}, url), null, `${path} should be served by the app shell`);
+  }
+  const syn = new URL(`${URL_BASE}/synastry`);
+  const oldSyn = await serveSeo(new Request(syn), {}, syn);
+  assert.equal(oldSyn.status, 301);
+  assert.equal(oldSyn.headers.get('location'), `${URL_BASE}/chart/synastry`);
+  const tim = new URL(`${URL_BASE}/timing`);
+  const oldTim = await serveSeo(new Request(tim), {}, tim);
+  assert.equal(oldTim.status, 301);
+  assert.equal(oldTim.headers.get('location'), `${URL_BASE}/timing/calendar`);
+  const gone = new URL(`${URL_BASE}/no-such-page`);
+  assert.equal((await serveSeo(new Request(gone), {}, gone)).status, 404, 'an unknown path is still a 404');
+});
+
+test('one footer serves every page, grouped by section label', () => {
+  const foot = siteFooter();
+  for (const title of ['Everyday', 'Chart', 'Timing', 'Learn', 'Trust']) {
+    assert.match(foot, new RegExp(`<h4>${title}</h4>`), `the footer misses the ${title} column`);
+  }
+  for (const path of ['/astrology', '/horoscope', '/terms']) {
+    assert.ok(render(path).html.includes(foot), `${path} does not use the shared footer`);
+  }
+  const hrefs = [...foot.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  const publicPages = new Set(ALL.map((p) => p.replace(/\/?$/, '') || '/'));
+  for (const href of hrefs) {
+    if (href === '/') continue;
+    assert.ok(publicPages.has(href) || isAppPath(href), `the footer links to ${href}, which has no page`);
+  }
+  for (const [view, path] of Object.entries(APP_ROUTES)) {
+    if (view === 'settings') continue;
+    assert.ok(hrefs.includes(path), `the footer misses the ${view} view at ${path}`);
+  }
 });
 
 test('copy follows the house style: no em dash, no curly quotes, no emoji', () => {

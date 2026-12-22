@@ -20,6 +20,7 @@ import { siteOrigin, siteAt, canonicalTwin, BUILD_ORIGIN } from './config.js';
 import { machineFiles } from './feeds.js';
 import { pageFor } from './pages.js';
 import { layout } from './render.js';
+import { isAppPath } from '../../src/lib/app-routes.js';
 
 const HTML_CACHE = 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400';
 const FILE_CACHE = 'public, max-age=3600, s-maxage=86400';
@@ -112,6 +113,11 @@ export async function serveSeo(request, env, url) {
   if (looksLikeFile(path)) return null;
 
   if (path === '/risk-calendar') return redirect(url, '/');
+  /* Old app paths move to the section route. */
+  if (path === '/synastry') return redirect(url, '/chart/synastry');
+  if (path === '/timing') return redirect(url, '/timing/calendar');
+  /* App views are answered by the built app shell, not by this router. */
+  if (isAppPath(path)) return null;
 
   const page = pageFor(path, url, site);
   if (page) return html(layout(page));

@@ -28,6 +28,8 @@ import {
   current as entitlementsNow,
 } from './lib/entitlements.js';
 import { chartKey } from './lib/chart-key.js';
+import { APP_ROUTES, todayPath, todayPageAt } from './lib/app-routes.js';
+import { siteFooter } from './lib/site-footer.js';
 import { openTransferQueue } from './lib/transfers.js';
 import { openSecurityPanel } from './lib/security-panel.js';
 import { openModal, closeModal } from './lib/modal.js';
@@ -619,11 +621,7 @@ function render({ scroll = true } = {}) {
 
   const y = window.scrollY;
   app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">${sampleBanner()}${landingCard()}${body()}${computedStamp()}</main>
-  <footer class="foot">
-    <span>COSMORYTH | natal intelligence</span>
-    <span>Tropical zodiac | apparent geocentric longitudes | Placidus houses with automatic Porphyry fallback above the polar circle | Chiron from JPL SBDB elements and Lilith as the mean lunar apogee, both approximate and left out of aspects, scores and transits | lunar nodes as the mean node | Part of Fortune by day/night sect | electional windows judged from the event chart at the chosen place, with whole-sign houses from its Ascendant | eclipses and lunations computed, not copied.</span>
-    <span>A timing and reflection tool, not a verdict. Nothing here overrides your own judgement.</span>
-  </footer>`;
+  ${siteFooter()}`;
   const electionForm = app.querySelector('#el-form');
   if (electionForm && lazyState.get('election')) lazyState.get('election').wireElection(app, { state, onChange: () => render({ scroll: false }) });
   const subCard = app.querySelector('#subscribe');
@@ -725,22 +723,16 @@ function render({ scroll = true } = {}) {
    and a refresh land on the page the reader was looking at. */
 const VIEW_KEYS = new Set(['today', 'chart', 'synastry', 'analysis', 'vocation', 'calendar', 'events', 'election', 'playbook', 'numerology', 'remedies', 'journal', 'settings']);
 
-const pageUrl = (i) => {
-  const page = DB_PAGES[i];
-  return page ? `/#${page.slug}` : '/';
-};
+/* One clean path per view, matching the section labels. */
+const PATH_VIEW = Object.fromEntries(Object.entries(APP_ROUTES).map(([view, path]) => [path, view]));
 
 function currentPath() {
   return window.location.pathname.replace(/\/+$/, '') || '/';
 }
 
 function urlForView(view) {
-  if (view === 'settings') return '/settings';
-  if (view === 'synastry') return '/synastry';
-  if (view === 'today') return pageUrl(state.dbPage);
-  /* The chart page keeps the hash empty, so it uses a query for its address. */
-  if (view === 'chart') return '/?view=chart';
-  return `/#${view}`;
+  if (view === 'today') return todayPath(state.dbPage);
+  return APP_ROUTES[view] || '/';
 }
 
 /* Record the view change in history so Back returns to the previous page. */
@@ -762,10 +754,13 @@ function openView(view) {
   render();
 }
 
-/* Read the view the current address names. */
+/* Read the view the current address names. Old hash and query links still
+   open the same view, so saved links and shared addresses keep working. */
 function viewFromLocation() {
   const path = currentPath().toLowerCase();
-  if (path === '/settings') return { view: 'settings' };
+  const todayPage = todayPageAt(path);
+  if (todayPage >= 0) return { view: 'today', dbPage: todayPage };
+  if (PATH_VIEW[path]) return { view: PATH_VIEW[path] };
   if (path === '/synastry') return { view: 'synastry' };
   const queryView = path === '/' ? (window.location.search ? new URLSearchParams(window.location.search).get('view') : '') : '';
   if (queryView && VIEW_KEYS.has(queryView.toLowerCase())) return { view: queryView.toLowerCase() };
@@ -776,14 +771,14 @@ function viewFromLocation() {
   return { view: 'today', dbPage: 0 };
 }
 
-/* Paging pushes a history entry, so Back and Forward walk the dashboard pages. */
+/* Paging pushes a history entry, so Back and Forward walk the Today pages. */
 function pushPageHash(i) {
-  window.history.pushState(null, '', pageUrl(i));
+  window.history.pushState(null, '', todayPath(i));
 }
 
 /* Used when the page is reset rather than chosen - no extra history entry. */
 function replacePageHash(i) {
-  window.history.replaceState(null, '', pageUrl(i));
+  window.history.replaceState(null, '', todayPath(i));
 }
 
 /* A legacy share link pasted into the address bar still opens that chart,

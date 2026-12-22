@@ -25,7 +25,7 @@ Facts
 
 export const SITE_GUIDE = `COSMORYTH, as built
 
-Cosmoryth computes a tropical natal chart for one birth moment and reads it against the living sky. Everything is calculated in the browser from an ephemeris; nothing is copied from a horoscope service. The header has five sections, each with its own row of views: Today, Chart (Chart, Analysis, Money and work, Playbook, Remedies, Synastry), Timing (Calendar, Sky events, Best dates), Numbers and Journal. On a phone the five sections sit in a bottom bar. The header also has a moon chip (Moon sign and percent lit), the account control, and a "Birth data" button.
+Cosmoryth computes a tropical natal chart for one birth moment and reads it against the living sky. Everything is calculated in the browser from an ephemeris; nothing is copied from a horoscope service. The header has five sections, each with its own row of views: Today, Chart (Chart, Analysis, Money and work, Playbook, Remedies, Synastry), Timing (Calendar, Sky events, Best dates), Numbers and Journal. On a phone the five sections sit in a bottom bar. Each view has its own address that matches its section, such as /chart/analysis, /timing/calendar, /numbers and /journal. The header also has a moon chip (Moon sign and percent lit), the account control, and a "Birth data" button.
 
 SECTIONS AND VIEWS
 - Today: today at a glance. Today's colour and score, the Moon's sign, phase and void-of-course, current transits to the natal points, personal numbers, and shortcuts into Calendar and Best dates. It changes with the day, not with the view you last opened.
@@ -83,6 +83,7 @@ ACCOUNTS AND ONE-TIME UNLOCKS
 - The owner allowlist opens every feature without payment.
 
 FOOTER AND METHOD
+App and public pages share one footer. Its links are grouped by section label: Everyday (Today, Numbers, Journal), Chart (Chart, Analysis, Money and work, Playbook, Remedies, Synastry), Timing (Calendar, Sky events, Best dates), Learn (the public pages) and Trust (About, Methodology, Editorial policy, Corrections, Privacy, Terms, Contact).
 Longitudes are apparent geocentric, tropical zodiac, Placidus houses with an automatic Porphyry fallback above the polar circle, mean lunar nodes, Part of Fortune by sect. Chiron and Lilith are shown on the chart as approximate points only and are left out of aspects, scores and transits. Electional windows are judged from the event chart at the chosen place with whole-sign houses from its Ascendant. Eclipses and lunations are computed, not copied. The site says plainly that it is a timing and reflection tool, not a verdict, and that nothing overrides the visitor's own judgement.`;
 
 /** The tab key as it appears in the header. */

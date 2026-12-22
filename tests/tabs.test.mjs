@@ -159,6 +159,54 @@ test('the header groups views into five sections and names each page', async () 
   assert.equal(document.querySelector('nav.primary-tabs .active')?.dataset.group, 'timing');
 });
 
+test('each view has a route that matches its section label', async () => {
+  await bootApp({ profile: PROFILE });
+  assert.equal(window.location.pathname, '/', 'the root is the entry point');
+  click('[data-view="chart"]');
+  await waitFor(() => window.location.pathname === '/chart', { label: 'the chart route' });
+  click('[data-view="analysis"]');
+  await waitFor(() => window.location.pathname === '/chart/analysis', { label: 'the analysis route' });
+  assert.equal(document.querySelector('[data-view="vocation"]')?.getAttribute('href'), null);
+  click('[data-group="timing"]');
+  await waitFor(() => window.location.pathname === '/timing/calendar', { label: 'the calendar route' });
+  assert.equal(document.querySelector('[data-view="events"]').tagName, 'BUTTON');
+  const footer = document.querySelector('footer.site');
+  assert.equal(footer.querySelectorAll('.cols > div').length, 6, 'the footer has a brand column and five link columns');
+  assert.match(footer.textContent, /Everyday/);
+  assert.equal(footer.querySelector('a[href="/timing/sky-events"]')?.textContent, 'Sky events');
+  assert.equal(footer.querySelector('a[href="/chart/money-and-work"]')?.textContent, 'Money and work');
+  assert.equal(footer.querySelector('a[href="/chart/synastry"]')?.textContent, 'Synastry');
+  click('[data-group="numbers"]');
+  await waitFor(() => window.location.pathname === '/numbers', { label: 'the numbers route' });
+  click('[data-group="journal"]');
+  await waitFor(() => window.location.pathname === '/journal', { label: 'the journal route' });
+  click('[data-group="today"]');
+  await waitFor(() => window.location.pathname === '/today', { label: 'the today route' });
+  click('[data-dbpage="1"]');
+  await waitFor(() => window.location.pathname === '/today/transits', { label: 'the transits page route' });
+  assert.ok(document.querySelector('.db-page.active')?.textContent.includes('Transits'));
+});
+
+test('deep links and old links open the view they name', async () => {
+  await bootApp({ profile: PROFILE, url: 'http://localhost/chart/analysis' });
+  await waitFor(() => document.querySelectorAll('.an-h2').length >= 3, { label: 'the Analysis deep link' });
+  assert.equal(document.title, 'Analysis | Cosmoryth');
+  assert.equal(document.querySelector('nav.primary-tabs .active')?.dataset.group, 'chart');
+});
+
+test('a Today page deep link opens that page', async () => {
+  await bootApp({ profile: PROFILE, url: 'http://localhost/today/guidance' });
+  await waitFor(() => document.querySelector('.db-page.active'), { label: 'the Today pager' });
+  assert.ok(document.querySelector('.db-page.active')?.textContent.includes('Guidance'));
+  assert.equal(document.title, 'Today | Cosmoryth');
+});
+
+test('an old hash link opens its view', async () => {
+  await bootApp({ profile: PROFILE, url: 'http://localhost/#vocation' });
+  await waitFor(() => mainText().includes('Money, work, and the timing of both'), { label: 'the old hash view' });
+  assert.equal(document.title, 'Money and work | Cosmoryth');
+});
+
 test('Calendar and Best dates label the times their values use', async () => {
   await bootApp({ profile: PROFILE });
   click('[data-view="calendar"]');

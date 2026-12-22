@@ -14,6 +14,7 @@ import { handleAuth, getUser, sameOriginRequest } from './accounts.js';
 import { handleApi } from './api.js';
 import { serveSeo, rebaseDocument } from './seo/index.js';
 import { siteOrigin } from './seo/config.js';
+import { isAppPath } from '../src/lib/app-routes.js';
 import { inspect, record } from './threat.js';
 
 /* Inline style attributes are part of the design, so style-src needs
@@ -84,9 +85,10 @@ async function assets(request, env, url) {
   const rebased = rebaseDocument(await response.text(), origin);
   const headers = new Headers(response.headers);
   headers.delete('content-length');
-  /* The settings view is served by the app shell, so it is kept out of search
-     results with a header rather than a second HTML file. */
-  if (url.pathname.replace(/\/+$/, '') === '/settings') {
+  /* App views are served by the same shell, so each one is kept out of search
+     results with a header rather than with a second HTML file. The root stays
+     indexable. */
+  if (isAppPath(url.pathname)) {
     headers.set('X-Robots-Tag', 'noindex, nofollow');
   }
   return new Response(rebased, { status: response.status, statusText: response.statusText, headers });
