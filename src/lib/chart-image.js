@@ -7,6 +7,8 @@
  * SVG the chart page renders, so the image cannot disagree with the screen.
  */
 
+import { WHEEL_DARK_VARS } from '../ui/wheel.js';
+
 const SIZE = 660;
 const SCALE = 2;
 
@@ -32,9 +34,12 @@ export function chartImageSvg(wheel, font = '') {
   const inner = String(wheel || '')
     .replace(/^<svg[^>]*>/, '')
     .replace(/<\/svg>\s*$/, '');
+  /* Inline SVG on the page takes its colours from styles.css. A standalone
+     file has no page, so the dark wheel palette is written into it here. */
+  const vars = Object.entries(WHEEL_DARK_VARS).map(([k, v]) => `${k}:${v}`).join(';');
   const face = font
-    ? `<style>@font-face{font-family:'Noto Sans Symbols 2';src:url('${font}') format('woff2')}text{font-variant-emoji:text}</style>`
-    : '<style>text{font-variant-emoji:text}</style>';
+    ? `<style>:root{${vars}}@font-face{font-family:'Noto Sans Symbols 2';src:url('${font}') format('woff2')}text{font-variant-emoji:text}</style>`
+    : `<style>:root{${vars}}text{font-variant-emoji:text}</style>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE * SCALE}" height="${SIZE * SCALE}" viewBox="0 0 ${SIZE} ${SIZE}">
   ${face}
   <rect width="${SIZE}" height="${SIZE}" fill="#0a0e1f" />

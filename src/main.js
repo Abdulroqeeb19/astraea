@@ -12,6 +12,7 @@ import { dignityReport } from './astro/dignity.js';
 import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
 import { defaultElection } from './lib/election-default.js';
 import { renderWheel, renderBiWheel, moonDisc } from './ui/wheel.js';
+import { renderSymbolLegend } from './ui/symbol-legend.js';
 import { searchPlaces, placeMeta } from './ui/place-search.js';
 import {
   offsetForLocal, zoneAbbr, isValidZone, todayIn, dayZone, dayZoneNote,
@@ -322,6 +323,7 @@ function renderSynastry() {
   ${natalA.approx ? '<p class="small muted">Person A birth time unknown: houses and Ascendant skipped for A.</p>' : ''}
   ${natalB.approx ? '<p class="small muted">Person B birth time unknown: houses and Ascendant skipped for B.</p>' : ''}
   <div class="card wheel-wrap">${renderBiWheel(natalA, natalB, aspects)}</div>
+  ${renderSymbolLegend()}
   <div class="card" style="margin-top:18px">
     <div class="card-head"><div class="card-title">Inter-aspects<small>tightest orb first</small></div></div>
     <ul class="aspect-list">
@@ -384,6 +386,7 @@ function renderChart() {
   <div class="chart-layout">
     <div class="sec">
       <div class="card wheel-wrap">${renderWheel(natal)}</div>
+      ${renderSymbolLegend()}
       ${natal.approx ? '<p class="small muted wheel-note">Birth time unknown: the chart is cast for 12:00 local. The Ascendant, Midheaven and house cusps drawn here are approximate; the signs, degrees and aspects are not.</p>' : ''}
 
       <div class="card" style="margin-top:18px">

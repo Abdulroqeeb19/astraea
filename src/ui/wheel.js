@@ -4,14 +4,52 @@ import { norm360 } from '../astro/astronomy.js';
 const TAU = Math.PI * 2;
 const D2R = Math.PI / 180;
 
-const ELEMENT_COLOR = {
-  fire: '#e08a63', earth: '#8fae7a', air: '#7fa8d8', water: '#8b7fc4',
-};
-
 /* Zodiac and planet code points default to emoji presentation, which paints
    them as colored tiles in some fonts. The text selector pins them to the
    symbol font, on screen and in the saved image alike. */
 const glyph = (g) => `${g}\uFE0E`;
+
+/* The wheel is drawn in the page, so every mark takes its colour from a
+   --w-* custom property in styles.css. The same wheel flips to dark marks on
+   a paper background in light mode. A saved image is a standalone SVG with no
+   page around it, so the dark defaults live here as data and chart-image.js
+   writes them into the file. tests/design-system.test.mjs keeps the two in
+   step with styles.css. */
+export const WHEEL_DARK_VARS = {
+  '--w-bg': '#0b0913',
+  '--w-line': 'rgba(255, 255, 255, 0.24)',
+  '--w-line-inner': 'rgba(255, 255, 255, 0.18)',
+  '--w-grid': 'rgba(255, 255, 255, 0.14)',
+  '--w-ring': 'rgba(255, 255, 255, 0.07)',
+  '--w-tick': 'rgba(255, 255, 255, 0.20)',
+  '--w-tick-long': 'rgba(255, 255, 255, 0.40)',
+  '--w-house': 'rgba(255, 255, 255, 0.22)',
+  '--w-house-angle': 'rgba(255, 255, 255, 0.12)',
+  '--w-house-num': '#a8bcbb',
+  '--w-axis': 'rgba(95, 179, 172, 0.70)',
+  '--w-axis-soft': 'rgba(95, 179, 172, 0.40)',
+  '--w-axis-label': '#e2b455',
+  '--w-mark': 'rgba(232, 213, 168, 0.65)',
+  '--w-planet': '#f4eee1',
+  '--w-name': '#f4eee1',
+  '--w-deg': '#c1d7d6',
+  '--w-retro': '#f0b2b2',
+  '--w-center-bg': 'rgba(9, 7, 15, 0.86)',
+  '--w-center-line': 'rgba(95, 179, 172, 0.45)',
+  '--w-rising': '#5FB3AC',
+  '--w-rising-label': '#a8bcbb',
+  '--w-asp-fusion': '#e8d6a8',
+  '--w-asp-easy': '#6fc9a3',
+  '--w-asp-hard': '#e0836a',
+  '--w-asp-adjust': '#a99cc4',
+  '--w-el-fire': '#e08a63',
+  '--w-el-earth': '#8fae7a',
+  '--w-el-air': '#7fa8d8',
+  '--w-el-water': '#8a7fc4',
+};
+
+const SYMBOL_FONT = 'Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif';
+const TEXT_FONT = 'Inter, sans-serif';
 
 function polar(cx, cy, r, angleDeg) {
   const a = angleDeg * D2R;
@@ -33,6 +71,13 @@ function arcPath(cx, cy, r1, r2, a1, a2) {
           L ${x3.toFixed(2)} ${y3.toFixed(2)} A ${r1} ${r1} 0 ${large} 1 ${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
 }
 
+const ASPECT_STROKE = {
+  fusion: 'var(--w-asp-fusion)',
+  easy: 'var(--w-asp-easy)',
+  hard: 'var(--w-asp-hard)',
+  adjust: 'var(--w-asp-adjust)',
+};
+
 export function renderWheel(natal) {
   const SIZE = 660;
   const C = SIZE / 2;
@@ -49,10 +94,10 @@ export function renderWheel(natal) {
 
   let s = '';
   s += `<svg viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="Natal chart wheel"><title>Natal chart wheel</title>
-    <circle cx="${C}" cy="${C}" r="${R.zodiacOuter}" fill="#0b0913" stroke="rgba(255,255,255,0.20)" stroke-width="0.8" />
-    <circle cx="${C}" cy="${C}" r="${R.zodiacInner}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.8" />
-    <circle cx="${C}" cy="${C}" r="${R.houseRing}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.8" />
-    <circle cx="${C}" cy="${C}" r="${R.aspect}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.7" />
+    <circle cx="${C}" cy="${C}" r="${R.zodiacOuter}" style="fill:var(--w-bg);stroke:var(--w-line)" stroke-width="0.8" />
+    <circle cx="${C}" cy="${C}" r="${R.zodiacInner}" fill="none" stroke="currentColor" style="stroke:var(--w-line-inner)" stroke-width="0.8" />
+    <circle cx="${C}" cy="${C}" r="${R.houseRing}" fill="none" stroke="currentColor" style="stroke:var(--w-grid)" stroke-width="0.8" />
+    <circle cx="${C}" cy="${C}" r="${R.aspect}" fill="none" stroke="currentColor" style="stroke:var(--w-line-inner)" stroke-width="0.7" />
   `;
 
   /* zodiac band */
@@ -60,11 +105,11 @@ export function renderWheel(natal) {
     const startLon = i * 30;
     const a1 = angleOf(natal, startLon);
     const a2 = angleOf(natal, startLon + 30);
-    const color = ELEMENT_COLOR[SIGNS[i].element];
-    s += `<path d="${arcPath(C, C, R.zodiacInner, R.zodiacOuter, a2, a1)}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.6" />`;
+    const color = `var(--w-el-${SIGNS[i].element})`;
+    s += `<path d="${arcPath(C, C, R.zodiacInner, R.zodiacOuter, a2, a1)}" fill="none" stroke="currentColor" style="stroke:var(--w-line-inner)" stroke-width="0.6" />`;
     const mid = angleOf(natal, startLon + 15);
     const [gx, gy] = polar(C, C, (R.zodiacInner + R.zodiacOuter) / 2, mid);
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="26" fill="${color}" fill-opacity="0.8" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${glyph(SIGNS[i].glyph)}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="26" style="fill:${color}" fill-opacity="0.92" font-family="${SYMBOL_FONT}">${glyph(SIGNS[i].glyph)}</text>`;
   }
 
   /* degree ticks: 5 and 30 degrees only */
@@ -75,7 +120,7 @@ export function renderWheel(natal) {
     const r2 = R.zodiacInner - (long ? 9 : 5);
     const [x1, y1] = polar(C, C, r1, a);
     const [x2, y2] = polar(C, C, r2, a);
-    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,${long ? 0.32 : 0.16})" stroke-width="${long ? 0.9 : 0.6}" />`;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${long ? 'var(--w-tick-long)' : 'var(--w-tick)'}" stroke-width="${long ? 0.9 : 0.6}" />`;
   }
 
   /* angles (ASC / MC / DSC / IC) */
@@ -89,9 +134,9 @@ export function renderWheel(natal) {
     const a = angleOf(natal, ax.lon);
     const [x1, y1] = polar(C, C, 52, a);
     const [x2, y2] = polar(C, C, R.houseRing, a);
-    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(31,111,107,${ax.strong ? 0.55 : 0.28})" stroke-width="${ax.strong ? 1.1 : 0.7}" stroke-dasharray="${ax.strong ? '' : '4 4'}" />`;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${ax.strong ? 'var(--w-axis)' : 'var(--w-axis-soft)'}" stroke-width="${ax.strong ? 1.1 : 0.7}" stroke-dasharray="${ax.strong ? '' : '4 4'}" />`;
     const [lx, ly] = polar(C, C, R.houseRing + 14, a);
-    s += `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" letter-spacing="1.4" fill="rgba(232,213,168,0.85)" font-family="Inter, sans-serif">${ax.label}</text>`;
+    s += `<text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" font-size="11" letter-spacing="1.2" style="fill:var(--w-axis-label)" font-family="${TEXT_FONT}">${ax.label}</text>`;
   }
 
   /* house cusps */
@@ -101,17 +146,16 @@ export function renderWheel(natal) {
     const isAngle = h % 3 === 1;
     const [x1, y1] = polar(C, C, R.aspect, a);
     const [x2, y2] = polar(C, C, R.houseRing, a);
-    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,${isAngle ? 0.09 : 0.17})" stroke-width="${isAngle ? 0.6 : 0.9}" stroke-dasharray="${isAngle ? '' : '3 4'}" />`;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${isAngle ? 'var(--w-house-angle)' : 'var(--w-house)'}" stroke-width="${isAngle ? 0.6 : 0.9}" stroke-dasharray="${isAngle ? '' : '3 4'}" />`;
     const nextLon = natal.cusps[h === 12 ? 1 : h + 1];
     let span = norm360(nextLon - cuspLon);
     if (span > 180) span = norm360(nextLon + 360 - cuspLon);
     const midA = angleOf(natal, cuspLon + span / 2);
     const [hx, hy] = polar(C, C, R.houseNum, midA);
-    s += `<text x="${hx.toFixed(1)}" y="${(hy + 4).toFixed(1)}" text-anchor="middle" font-size="10" letter-spacing="0.5" fill="rgba(255,255,255,0.4)" font-family="Inter, sans-serif">${h}</text>`;
+    s += `<text x="${hx.toFixed(1)}" y="${(hy + 4).toFixed(1)}" text-anchor="middle" font-size="11" letter-spacing="0.4" style="fill:var(--w-house-num)" font-family="${TEXT_FONT}">${h}</text>`;
   }
 
   /* aspect lines */
-  const aspectColors = { easy: '#58c993', hard: '#e06f6f', fusion: '#1F6F6B', adjust: '#22d3ee' };
   const pointLon = (body) => natal.points[body]?.lon;
 
   for (const asp of natal.aspects) {
@@ -121,12 +165,12 @@ export function renderWheel(natal) {
     const a1 = angleOf(natal, la), a2 = angleOf(natal, lb);
     const [x1, y1] = polar(C, C, R.aspect, a1);
     const [x2, y2] = polar(C, C, R.aspect, a2);
-    const col = aspectColors[asp.tone] || '#1F6F6B';
-    const op = 0.16 + asp.exactness * 0.4;
-    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-opacity="${op.toFixed(2)}" stroke-width="${asp.tone === 'hard' ? 0.9 : 0.8}" />`;
+    const col = ASPECT_STROKE[asp.tone] || ASPECT_STROKE.fusion;
+    const op = 0.34 + asp.exactness * 0.5;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${col}" stroke-opacity="${op.toFixed(2)}" stroke-width="${asp.tone === 'hard' ? 0.9 : 0.8}" />`;
   }
 
-  s += `<circle cx="${C}" cy="${C}" r="${R.planet}" fill="none" stroke="rgba(255,255,255,0.055)" stroke-width="0.7" />`;
+  s += `<circle cx="${C}" cy="${C}" r="${R.planet}" fill="none" stroke="currentColor" style="stroke:var(--w-ring)" stroke-width="0.7" />`;
 
   /* planets with collision spread */
   const items = natal.placements.map((p) => ({ ...p, ang: angleOf(natal, p.lon) }));
@@ -154,17 +198,17 @@ export function renderWheel(natal) {
     const [dx, dy] = polar(C, C, R.planetDeg, p.ang);
     const [t1x, t1y] = polar(C, C, R.zodiacInner - 9, angleOf(natal, p.lon));
     const [t2x, t2y] = polar(C, C, R.zodiacInner - 16, angleOf(natal, p.lon));
-    s += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" stroke="rgba(232,213,168,0.6)" stroke-width="1" />`;
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="24" fill="#f4eee1" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${glyph(PLANETS[p.body]?.glyph ?? '')}</text>`;
+    s += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" style="stroke:var(--w-mark)" stroke-width="1" />`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="24" style="fill:var(--w-planet)" font-family="${SYMBOL_FONT}">${glyph(PLANETS[p.body]?.glyph ?? '')}</text>`;
     const degTxt = `${Math.floor(p.lon % 30)}°`;
-    s += `<text class="wdeg" x="${dx.toFixed(1)}" y="${(dy + 3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" letter-spacing="0.2" fill="rgba(224,214,196,0.58)" font-family="Inter, sans-serif">${degTxt}${p.retro ? `<tspan font-size="7.5" fill="rgba(224,140,140,0.9)" dx="2">Rx</tspan>` : ''}</text>`;
+    s += `<text class="wdeg" x="${dx.toFixed(1)}" y="${(dy + 3.5).toFixed(1)}" text-anchor="middle" font-size="11" letter-spacing="0.2" style="fill:var(--w-deg)" font-family="${TEXT_FONT}">${degTxt}${p.retro ? `<tspan font-size="9" style="fill:var(--w-retro)" dx="2">Rx</tspan>` : ''}</text>`;
   }
 
   /* centre */
   const rising = SIGNS[natal.asc / 30 | 0];
-  s += `<circle cx="${C}" cy="${C}" r="36" fill="rgba(9,7,15,0.82)" stroke="rgba(31,111,107,0.3)" stroke-width="0.8" />`;
-  s += `<text x="${C}" y="${C + 1}" text-anchor="middle" font-size="21" fill="#5FB3AC" font-family="Noto Sans Symbols 2, Segoe UI Symbol, Apple Symbols, DejaVu Sans, sans-serif">${glyph(rising.glyph)}</text>`;
-  s += `<text x="${C}" y="${C + 19}" text-anchor="middle" font-size="6.2" letter-spacing="1.8" fill="rgba(232,213,168,0.55)" font-family="Inter, sans-serif">RISING</text>`;
+  s += `<circle cx="${C}" cy="${C}" r="36" style="fill:var(--w-center-bg);stroke:var(--w-center-line)" stroke-width="0.8" />`;
+  s += `<text x="${C}" y="${C + 1}" text-anchor="middle" font-size="21" style="fill:var(--w-rising)" font-family="${SYMBOL_FONT}">${glyph(rising.glyph)}</text>`;
+  s += `<text x="${C}" y="${C + 19}" text-anchor="middle" font-size="9" letter-spacing="1.6" style="fill:var(--w-rising-label)" font-family="${TEXT_FONT}">RISING</text>`;
 
   s += `</svg>`;
   return s;
@@ -206,15 +250,15 @@ export function renderBiWheel(natalA, natalB, aspects = []) {
 
   let s = '';
   s += `<svg viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="Synastry bi-wheel"><title>Synastry bi-wheel</title>`;
-  s += `<circle cx="${C}" cy="${C}" r="${R.outerZodiac}" fill="#0b0913" stroke="rgba(255,255,255,0.20)" stroke-width="0.8" />`;
-  s += `<circle cx="${C}" cy="${C}" r="${R.innerZodiacOuter}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.8" />`;
-  s += `<circle cx="${C}" cy="${C}" r="${R.innerZodiacInner}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.8" />`;
+  s += `<circle cx="${C}" cy="${C}" r="${R.outerZodiac}" style="fill:var(--w-bg);stroke:var(--w-line)" stroke-width="0.8" />`;
+  s += `<circle cx="${C}" cy="${C}" r="${R.innerZodiacOuter}" fill="none" stroke="currentColor" style="stroke:var(--w-line-inner)" stroke-width="0.8" />`;
+  s += `<circle cx="${C}" cy="${C}" r="${R.innerZodiacInner}" fill="none" stroke="currentColor" style="stroke:var(--w-grid)" stroke-width="0.8" />`;
 
   for (let i = 0; i < 12; i++) {
     const startLon = i * 30;
     const a1 = ang(startLon);
     const a2 = ang(startLon + 30);
-    s += `<path d="${arcPath(C, C, R.innerZodiacInner, R.outerZodiac, a2, a1)}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.6" />`;
+    s += `<path d="${arcPath(C, C, R.innerZodiacInner, R.outerZodiac, a2, a1)}" fill="none" stroke="currentColor" style="stroke:var(--w-line-inner)" stroke-width="0.6" />`;
   }
 
   if (!natalA.approx && natalA.cusps) {
@@ -223,7 +267,7 @@ export function renderBiWheel(natalA, natalB, aspects = []) {
       const a = ang(cuspLon);
       const [x1, y1] = polar(C, C, R.innerZodiacInner, a);
       const [x2, y2] = polar(C, C, R.innerPlanet - 8, a);
-      s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,0.18)" stroke-width="0.7" />`;
+      s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--w-house)" stroke-width="0.7" />`;
     }
   }
 
@@ -234,16 +278,16 @@ export function renderBiWheel(natalA, natalB, aspects = []) {
     const a1 = ang(la), a2 = ang(lb);
     const [x1, y1] = polar(C, C, R.innerPlanet, a1);
     const [x2, y2] = polar(C, C, R.outerPlanet, a2);
-    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,0.35)" stroke-width="0.8" />`;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:var(--w-axis-soft)" stroke-width="0.8" />`;
   }
 
   for (const p of (natalA.placements || [])) {
     const [gx, gy] = polar(C, C, R.innerPlanet, ang(p.lon));
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="18" fill="#f4eee1">${p.body}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="17" style="fill:var(--w-name)" font-family="${TEXT_FONT}">${p.body}</text>`;
   }
   for (const p of (natalB.placements || [])) {
     const [gx, gy] = polar(C, C, R.outerPlanet, ang(p.lon));
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="18" fill="#f4eee1">${p.body}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="17" style="fill:var(--w-name)" font-family="${TEXT_FONT}">${p.body}</text>`;
   }
 
   s += `</svg>`;

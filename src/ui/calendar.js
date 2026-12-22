@@ -46,7 +46,7 @@ function dayCell(day, iso, selected, todayIso, isCurrentMonth) {
   for (const b of day.badges.filter((x) => !x.label.startsWith('Moon enters')).slice(0, 2)) badges.push(`<span style="color:var(--amber)" title="${esc(b.label)}">${b.glyph}</span>`);
   if (day.eclipse) badges.push(`<span class="eclipse-mark" title="${esc(day.eclipse.label)}"></span>`);
   const retroShort = day.retro.filter((r) => ['Mercury', 'Venus', 'Mars'].includes(r)).map((r) => r.slice(0, 3));
-  if (retroShort.length) badges.push(`<span title="${retroShort.join(', ')} retrograde" style="color:var(--gold)">Rx</span>`);
+  if (retroShort.length) badges.push(`<span title="${retroShort.join(', ')} retrograde" style="color:var(--gold-soft)">Rx</span>`);
   const marked = state.journal[iso];
   if (marked) cls.push('journaled');
   return `<button class="${cls.join(' ')}" data-iso="${iso}" ${isCurrentMonth ? '' : 'disabled'} ${marked ? `title="marked in the journal: ${marked.verdict === 'played' ? 'played out' : 'did not play out'}"` : ''}>

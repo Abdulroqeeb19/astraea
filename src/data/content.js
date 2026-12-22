@@ -165,7 +165,7 @@ export const PLANETS = {
     gift: 'Lilith says what you will not agree to, and where the shame you carry belongs to somebody else.',
   },
   Fortune: {
-    glyph: '', keyword: 'the luck you can use',
+    glyph: '⊗', keyword: 'the luck you can use',
     gift: 'The Part of Fortune says where the chart finds its ease - the place the body feels lucky.',
   },
   NorthNode: {
