@@ -103,7 +103,7 @@ function renderDayDetail(day) {
           <ul>${day.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
         </div>
         <div class="dd dont">
-          <h4>Don\\'t</h4>
+          <h4>Don't</h4>
           <ul>${day.dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
         </div>
       </div>

@@ -615,7 +615,7 @@ function signInPage({ returnTo, notice, error, status = 200, origin = '' }) {
     status,
     body: `
 ${tabs}
-<form method="post" action="/auth/signin" class="auth-form">
+<form method="post" action="/auth/signin" class="auth-form" novalidate>
   ${rt}
   <div class="field">
     <label for="email">Email</label>
@@ -650,7 +650,7 @@ function signUpPage({ returnTo, email = '', name = '', error, status = 200, orig
     status,
     body: `
 ${tabs}
-<form method="post" action="/auth/signup" class="auth-form">
+<form method="post" action="/auth/signup" class="auth-form" novalidate>
   ${rt}
   <div class="field">
     <label for="name">Name (optional)</label>
@@ -692,7 +692,7 @@ async function signUpCodePage({ env, email, name = '', returnTo, notice = '', er
     error,
     status,
     body: `
-<form method="post" action="/auth/signup/verify" class="auth-form">
+<form method="post" action="/auth/signup/verify" class="auth-form" novalidate>
   ${carry}
   <div class="field">
     <label for="code">Six-digit code</label>
@@ -725,7 +725,7 @@ function resetPage({ email = '', returnTo = '/', notice = '', error = '', status
     error,
     status,
     body: `
-<form method="post" action="/auth/reset" class="auth-form">
+<form method="post" action="/auth/reset" class="auth-form" novalidate>
   ${hidden('returnTo', returnTo)}
   <div class="field">
     <label for="email">Email</label>
@@ -753,7 +753,7 @@ async function resetCodePage({ env, email, returnTo, notice = '', error = '', st
     error,
     status,
     body: `
-<form method="post" action="/auth/reset/verify" class="auth-form">
+<form method="post" action="/auth/reset/verify" class="auth-form" novalidate>
   ${hidden('email', email)}
   ${hidden('returnTo', returnTo)}
   <div class="field">
@@ -793,7 +793,7 @@ function passwordPage({ hasPassword = false, notice = '', error = '', status = 2
     status,
     cookie,
     body: `
-<form method="post" action="/auth/password" class="auth-form">
+<form method="post" action="/auth/password" class="auth-form" novalidate>
   ${changes ? passwordField({ id: 'current', label: 'Current password', autocomplete: 'current-password', describedBy: 'current-error' }) : ''}
   ${passwordField({ id: 'password', label: 'New password', autocomplete: 'new-password', minlength: 8, describedBy: 'password-error' })}
   ${passwordField({ id: 'confirm', label: 'Confirm new password', autocomplete: 'new-password', minlength: 8, describedBy: 'confirm-error' })}

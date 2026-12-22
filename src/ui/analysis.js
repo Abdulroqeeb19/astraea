@@ -88,6 +88,8 @@ function overviewPanel(natal, dom) {
   const top = dom.planets.slice(0, 6);
   const signRows = dom.signs.slice(0, 4);
   const houseRows = dom.houses.slice(0, 4);
+  // Houses live on natal.placements, not on natal.points.
+  const placementOf = Object.fromEntries(natal.placements.map((p) => [p.body, p]));
 
   return `
   <div class="an-lead card">
@@ -135,14 +137,14 @@ function overviewPanel(natal, dom) {
   <div class="an-two" style="margin-top:16px">
     <div class="card">
       <div class="card-head"><div class="card-title">Chart ruler<small>the planet that runs the Ascendant</small></div></div>
-      <p class="an-para">${esc(dom.chartRuler)} in ${esc(SIGNS[natal.points[dom.chartRuler].sign].name)}, ${ordinal(natal.points[dom.chartRuler].house)} house. Condition ${dom.rulerCond.label.toLowerCase()} (${signed(dom.rulerCond.score)}).</p>
+      <p class="an-para">${esc(dom.chartRuler)} in ${esc(SIGNS[natal.points[dom.chartRuler].sign].name)}, ${ordinal(placementOf[dom.chartRuler]?.house)} house. Condition ${dom.rulerCond.label.toLowerCase()} (${signed(dom.rulerCond.score)}).</p>
       <p class="an-note">${esc(dom.rulerCond.notes.slice(0, 3).join('; '))}</p>
       <div class="an-chain">${dom.rulerCond.chain.chain.map((c) => `<span>${esc(bodyName(c.from))} -> ${esc(bodyName(c.to))}</span>`).join('')}</div>
     </div>
     <div class="card">
       <div class="card-head"><div class="card-title">Final dispositor<small>where the chains end</small></div></div>
       ${dom.finals.length
-        ? dom.finals.map((f) => `<p class="an-para"><b>${esc(bodyName(f.final))}</b> holds ${esc(f.bodies.map(bodyName).join(', '))} - in ${esc(SIGNS[natal.points[f.final].sign].name)}, ${ordinal(natal.points[f.final].house)} house.</p>`).join('')
+        ? dom.finals.map((f) => `<p class="an-para"><b>${esc(bodyName(f.final))}</b> holds ${esc(f.bodies.map(bodyName).join(', '))} - in ${esc(SIGNS[natal.points[f.final].sign].name)}, ${ordinal(placementOf[f.final]?.house)} house.</p>`).join('')
         : '<p class="an-para muted">No single dispositor: the chains close into loops, so authority in this chart is negotiated rather than fixed.</p>'}
       ${dom.loops.length ? `<p class="an-note">Closed loop${dom.loops.length > 1 ? 's' : ''}: ${loopList(dom.loops).map(esc).join('; ')}</p>` : ''}
       <div class="an-tags">

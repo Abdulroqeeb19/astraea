@@ -158,7 +158,7 @@ export function renderEvents() {
         </div>` : ''}
         <div class="dd-inline">
           <div class="do"><div class="h">Do</div><ul>${ev.guidance.dos.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
-          <div class="dont"><div class="h">Don\\'t</div><ul>${ev.guidance.donts.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+          <div class="dont"><div class="h">Don't</div><ul>${ev.guidance.donts.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
         </div>
       </div>
     </div>`);

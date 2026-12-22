@@ -160,7 +160,7 @@ export function renderNumerology() {
         <p style="font-family:var(--serif);font-size:19px;line-height:1.55">${cap(NUMBERS[num.personalDay].essence)}</p>
         <div class="dodont" style="margin-top:14px;grid-template-columns:1fr 1fr">
           <div class="dd do"><h4>Do</h4><ul>${NUMBERS[num.personalDay].do.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
-          <div class="dd dont"><h4>Don\\'t</h4><ul>${NUMBERS[num.personalDay].dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+          <div class="dd dont"><h4>Don't</h4><ul>${NUMBERS[num.personalDay].dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
         </div>
       </div>
     </div>

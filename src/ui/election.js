@@ -181,7 +181,7 @@ export function electionView(state) {
       <label class="el-check"><input type="checkbox" name="strict" ${e.strict ? 'checked' : ''}><span>Exclude a void-of-course Moon</span></label>
       <label class="el-check"><input type="checkbox" name="weekends" ${e.skipWeekends ? 'checked' : ''}><span>Weekdays only</span></label>
     </div>
-    <p class="el-hint">Times are local to ${e.lat != null ? esc(e.placeLabel || 'the chosen place') : 'the chosen place'}${e.tz ? ` (${esc(e.tz)})` : ''}. On the sample chart the location starts empty so the search uses your own place.</p>
+    <p class="el-hint" id="el-tz-hint">Times are local to ${e.lat != null ? esc(e.placeLabel || 'the chosen place') : 'the chosen place'}${e.tz ? ` (${esc(e.tz)})` : ''}. On the sample chart the location starts empty so the search uses your own place.</p>
 
     <div class="el-actions">
       <button class="btn primary" type="submit">${e.results ? 'Search again' : 'Find windows'}</button>
@@ -214,10 +214,15 @@ export function wireElection(root, { state, onChange }) {
   let timer = null;
   let controller = null;
 
+  const tzHintEl = root.querySelector('#el-tz-hint');
+
   const paintChosen = () => {
     chosenEl.innerHTML = e.lat != null
       ? `<span class="place-meta">${e.lat.toFixed(2)}, ${e.lon.toFixed(2)}${e.tz ? ` | ${esc(e.tz)}` : ''}</span>`
       : '<span class="place-meta">Search for the city - the chart depends on it.</span>';
+    if (tzHintEl) {
+      tzHintEl.textContent = `Times are local to ${e.lat != null ? (e.placeLabel || 'the chosen place') : 'the chosen place'}${e.tz ? ` (${e.tz})` : ''}. On the sample chart the location starts empty so the search uses your own place.`;
+    }
   };
 
   input.addEventListener('input', () => {

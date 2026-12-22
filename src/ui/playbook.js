@@ -20,7 +20,7 @@ export function renderPlaybook() {
       </div>` : ''}
       <div class="pb-mini">
         <div class="do"><div class="h">Do</div><ul>${p.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
-        <div class="dont"><div class="h">Don\\'t</div><ul>${p.dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+        <div class="dont"><div class="h">Don't</div><ul>${p.dont.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
       </div>
     </div>`).join('');
 
@@ -33,7 +33,7 @@ export function renderPlaybook() {
         <div class="read">${esc(a.line)} <span class="muted">Gift: ${esc(a.gift)}. Cost: ${esc(a.friction)}.</span></div>
         <div class="pb-mini">
           <div class="do"><div class="h">Do</div><ul><li>${esc(a.do)}</li></ul></div>
-          <div class="dont"><div class="h">Don\\'t</div><ul><li>${esc(a.dont)}</li></ul></div>
+          <div class="dont"><div class="h">Don't</div><ul><li>${esc(a.dont)}</li></ul></div>
         </div>
       </div>`).join('');
 
