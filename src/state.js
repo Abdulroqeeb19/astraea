@@ -6,6 +6,7 @@ export const state = {
   num: null,
   sky: null,
   view: 'today',
+  groupLast: {},
   liveOffset: null,
   dashboardPages: null,
   vocation: null,
@@ -36,6 +37,7 @@ export function resetState() {
   state.num = null;
   state.sky = null;
   state.view = 'today';
+  state.groupLast = {};
   state.liveOffset = null;
   state.dashboardPages = null;
   state.vocation = null;

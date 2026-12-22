@@ -25,19 +25,21 @@ Facts
 
 export const SITE_GUIDE = `COSMORYTH, as built
 
-Cosmoryth computes a tropical natal chart for one birth moment and reads it against the living sky. Everything is calculated in the browser from an ephemeris; nothing is copied from a horoscope service. The header has the tabs, a moon chip (Moon sign and percent lit), the account control, and a "Birth data" button.
+Cosmoryth computes a tropical natal chart for one birth moment and reads it against the living sky. Everything is calculated in the browser from an ephemeris; nothing is copied from a horoscope service. The header has five sections, each with its own row of views: Today, Chart (Chart, Analysis, Money and work, Playbook, Remedies, Synastry), Timing (Calendar, Sky events, Best dates), Numbers and Journal. On a phone the five sections sit in a bottom bar. The header also has a moon chip (Moon sign and percent lit), the account control, and a "Birth data" button.
 
-TABS
-- Dashboard: today at a glance. Today's colour and score, the Moon's sign, phase and void-of-course, current transits to the natal points, personal numbers, and shortcuts into Calendar and Best dates. It changes with the day, not with the tab you last opened.
-- Chart: the wheel, the big three (Sun, Moon, Ascendant), the full placements table with exact degrees, retrograde marks, dignity tags, the element and modality balance, and every aspect.
-- Analysis (one-time unlock): the chart underneath the chart. Dominance, all placements read in ten dimensions, all twelve houses, the full dignity table and the chart ruler chain.
-- Money and work (one-time unlock): financial astrology, career intelligence and business timing, read from this chart against the current sky, with dated windows.
-- Calendar: a month grid. Every day is scored 0 to 100 and coloured. Click a day for its score, the reasons (positive and negative deltas), do and don't lists, transits, and the Moon's condition.
-- Sky events: lunations, eclipses, retrogrades, sign ingresses and outer-planet stations for the months ahead, each with what it touches in this chart, filterable by kind.
-- Best dates (one-time unlock): electional search. Choose an activity, a date range and a place; Cosmoryth scores the candidate moments from an event chart and returns the recommended window, the reasoning, and alternatives.
-- Playbook: a card per placement with a reading, what to do and what not to do, plus a "Download PDF" button that builds a client-ready A4 PDF with page numbers.
-- Numbers: numerology from the name and birth date, plus a nine-day strip.
-- Journal: record what you attempted on a day and later mark it a hit or a miss. The Journal page compares those verdicts with the calendar's colours.
+SECTIONS AND VIEWS
+- Today: today at a glance. Today's colour and score, the Moon's sign, phase and void-of-course, current transits to the natal points, personal numbers, and shortcuts into Calendar and Best dates. It changes with the day, not with the view you last opened.
+- Chart (in Chart): the wheel, the big three (Sun, Moon, Ascendant), the full placements table with exact degrees, retrograde marks, dignity tags, the element and modality balance, and every aspect.
+- Analysis (in Chart, one-time unlock): the chart underneath the chart. Dominance, all placements read in ten dimensions, all twelve houses, the full dignity table and the chart ruler chain.
+- Money and work (in Chart, one-time unlock): financial astrology, career intelligence and business timing, read from this chart against the current sky, with dated windows.
+- Playbook (in Chart): a card per placement with a reading, what to do and what not to do, plus a "Download PDF" button that builds a client-ready A4 PDF with page numbers.
+- Remedies (in Chart): reflection practices chosen from the chart, with sources and a tradition filter.
+- Synastry (in Chart): compare two saved people, with a bi-wheel and the contacts between them.
+- Calendar (in Timing): a month grid. Every day is scored 0 to 100 and coloured. Click a day for its score, the reasons (positive and negative deltas), do and don't lists, transits, and the Moon's condition.
+- Sky events (in Timing): lunations, eclipses, retrogrades, sign ingresses and outer-planet stations for the months ahead, each with what it touches in this chart, filterable by kind.
+- Best dates (in Timing, one-time unlock): electional search. Choose an activity, a date range and a place; Cosmoryth scores the candidate moments from an event chart and returns the recommended window, the reasoning, and alternatives.
+- Numbers: numerology from the name and birth date, plus a nine-day strip. This section holds one view.
+- Journal: record what you attempted on a day and later mark it a hit or a miss. The Journal page compares those verdicts with the calendar's colours. This section holds one view.
 
 COLOURS AND SCORES
 Each day's score blends the Moon's sign and phase, its void-of-course share, transits to the natal chart and the personal number for that day.
@@ -85,7 +87,7 @@ Longitudes are apparent geocentric, tropical zodiac, Placidus houses with an aut
 
 /** The tab key as it appears in the header. */
 export const VIEW_LABELS = {
-  today: 'Dashboard',
+  today: 'Today',
   chart: 'Chart',
   analysis: 'Analysis',
   vocation: 'Money and work',
@@ -93,6 +95,9 @@ export const VIEW_LABELS = {
   events: 'Sky events',
   election: 'Best dates',
   playbook: 'Playbook',
+  remedies: 'Remedies',
+  synastry: 'Synastry',
   numerology: 'Numbers',
   journal: 'Journal',
+  settings: 'Settings',
 };

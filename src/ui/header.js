@@ -50,10 +50,60 @@ if (typeof window !== 'undefined' && window.matchMedia) {
 }
 
 /* ------------------------------------------------------------------ */
+/* navigation                                                          */
+/* ------------------------------------------------------------------ */
+/* Five primary groups. The views inside a group sit in a second row that
+   shows only the active group, so the header stays one row on desktop. */
+export const NAV_GROUPS = [
+  { key: 'today', label: 'Today', views: [['today', 'Today']] },
+  {
+    key: 'chart',
+    label: 'Chart',
+    views: [
+      ['chart', 'Chart'],
+      ['analysis', 'Analysis'],
+      ['vocation', 'Money and work'],
+      ['playbook', 'Playbook'],
+      ['remedies', 'Remedies'],
+      ['synastry', 'Synastry'],
+    ],
+  },
+  {
+    key: 'timing',
+    label: 'Timing',
+    views: [['calendar', 'Calendar'], ['events', 'Sky events'], ['election', 'Best dates']],
+  },
+  { key: 'numbers', label: 'Numbers', views: [['numerology', 'Numbers']] },
+  { key: 'journal', label: 'Journal', views: [['journal', 'Journal']] },
+];
+
+export const groupOfView = (view) => (NAV_GROUPS.find((g) => g.views.some(([v]) => v === view)) || {}).key || '';
+
+export const VIEW_TITLES = {
+  today: 'Today',
+  chart: 'Natal chart',
+  synastry: 'Synastry',
+  analysis: 'Analysis',
+  vocation: 'Money and work',
+  calendar: 'Calendar',
+  events: 'Sky events',
+  election: 'Best dates',
+  playbook: 'Playbook',
+  numerology: 'Numbers',
+  remedies: 'Remedies',
+  journal: 'Journal',
+  settings: 'Settings',
+};
+
+export const titleForView = (view) => `${VIEW_TITLES[view] || 'Astrology'} | Cosmoryth`;
+
+/* ------------------------------------------------------------------ */
 /* header                                                              */
 /* ------------------------------------------------------------------ */
 export function header() {
   const sky = state.sky;
+  const activeGroup = groupOfView(state.view);
+  const showSubtabs = NAV_GROUPS.some((g) => g.key === activeGroup && g.views.length > 1);
   /* The chrome paints before the sky is computed, so the moon chip waits. */
   const phaseGlyph = sky ? moonDisc(sky.mp.angle, sky.mp.illumination) : '';
   return `
@@ -79,9 +129,8 @@ export function header() {
           <span class="brand-sub">Your Universe. Your Rhythm.</span>
         </span>
       </a>
-      <nav class="tabs" role="tablist" aria-label="Views">
-        ${[['today', 'Dashboard'], ['chart', 'Chart'], ['synastry', 'Synastry'], ['analysis', 'Analysis'], ['vocation', 'Money and work'], ['calendar', 'Calendar'], ['events', 'Sky events'], ['election', 'Best dates'], ['playbook', 'Playbook'], ['numerology', 'Numbers'], ['remedies', 'Remedies'], ['journal', 'Journal']]
-          .map(([k, label]) => `<button class="tab ${state.view === k ? 'active' : ''}" role="tab" id="tab-${k}" tabindex="${state.view === k ? '0' : '-1'}" aria-selected="${state.view === k}" data-view="${k}">${label}</button>`).join('')}
+      <nav class="tabs primary-tabs" aria-label="Sections">
+        ${NAV_GROUPS.map((g) => `<button type="button" class="tab ${activeGroup === g.key ? 'active' : ''}" data-group="${g.key}"${activeGroup === g.key ? ' aria-current="page"' : ''}>${g.label}</button>`).join('')}
       </nav>
       <div class="topbar-right">
         ${sky ? `<div class="moon-chip">
@@ -101,9 +150,13 @@ export function header() {
         <button class="btn" data-open-birth>Birth data</button>
       </div>
     </div>
+    <div class="subbar"${showSubtabs ? '' : ' hidden'}>
+      ${NAV_GROUPS.map((g) => `<nav class="tabs subtabs" role="tablist" aria-label="${g.label} views" data-group-nav="${g.key}"${activeGroup === g.key ? '' : ' hidden'}>
+        ${g.views.map(([k, label]) => `<button type="button" class="tab ${state.view === k ? 'active' : ''}" role="tab" id="tab-${k}" tabindex="${state.view === k ? '0' : '-1'}" aria-selected="${state.view === k}" data-view="${k}">${label}</button>`).join('')}
+      </nav>`).join('')}
+    </div>
   </header>
-  <nav class="bottom-nav" aria-label="Primary views">
-    ${[['today', 'Today'], ['chart', 'Chart'], ['calendar', 'Calendar'], ['playbook', 'Playbook'], ['journal', 'Journal']]
-      .map(([k, label]) => `<button class="bn-item ${state.view === k ? 'active' : ''}" data-view="${k}">${label}</button>`).join('')}
+  <nav class="bottom-nav" aria-label="Primary sections">
+    ${NAV_GROUPS.map((g) => `<button type="button" class="bn-item ${activeGroup === g.key ? 'active' : ''}" data-group="${g.key}">${g.label}</button>`).join('')}
   </nav>`;
 }

@@ -32,7 +32,10 @@ import { openTransferQueue } from './lib/transfers.js';
 import { openSecurityPanel } from './lib/security-panel.js';
 import { openModal, closeModal } from './lib/modal.js';
 import { settingsView, wireSettings } from './ui/settings.js';
-import { header, themeNow, setTheme, themeChoice, syncThemeButtons } from './ui/header.js';
+import {
+  header, themeNow, setTheme, themeChoice, syncThemeButtons,
+  NAV_GROUPS, groupOfView, titleForView,
+} from './ui/header.js';
 import * as PWA from './lib/pwa.js';
 import * as Push from './lib/push.js';
 
@@ -557,6 +560,9 @@ const GATED = { analysis: 'analysis', vocation: 'vocation', election: 'election'
 
 function render({ scroll = true } = {}) {
   const app = document.getElementById('app');
+  const activeGroup = groupOfView(state.view);
+  if (activeGroup) state.groupLast[activeGroup] = state.view;
+  document.title = titleForView(state.view);
   if (state.casting || state.booting) {
     const who = state.casting?.name ?? state.profile.name;
     app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">
@@ -744,6 +750,18 @@ function pushViewUrl(view) {
   window.history.pushState(null, '', next);
 }
 
+/* Open a view from the header, the bottom bar or a shortcut button. */
+function openView(view) {
+  pushViewUrl(view);
+  state.view = view;
+  if (view === 'events' && !state.events) {
+    render();
+    setTimeout(() => { getEvents(); render(); }, 40);
+    return;
+  }
+  render();
+}
+
 /* Read the view the current address names. */
 function viewFromLocation() {
   const path = currentPath().toLowerCase();
@@ -833,7 +851,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-view],[data-action],[data-open-birth],[data-open-synastry-a],[data-open-synastry-b],[data-landing],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements]');
+  const t = e.target.closest('[data-group],[data-view],[data-action],[data-open-birth],[data-open-synastry-a],[data-open-synastry-b],[data-landing],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements]');
   if (!t) return;
 
   if (t.hasAttribute('data-retry-entitlements')) {
@@ -885,16 +903,20 @@ document.addEventListener('click', (e) => {
     render();
     return;
   }
+  if (t.dataset.group) {
+    e.preventDefault();
+    const g = NAV_GROUPS.find((x) => x.key === t.dataset.group);
+    if (!g) return;
+    const current = groupOfView(state.view);
+    const remembered = g.views.some(([v]) => v === state.groupLast[g.key]) ? state.groupLast[g.key] : g.views[0][0];
+    /* A press on the group you already sit in returns to its first view. */
+    const target = current === g.key ? g.views[0][0] : remembered;
+    if (target !== state.view) openView(target);
+    return;
+  }
   if (t.dataset.view) {
     e.preventDefault();
-    pushViewUrl(t.dataset.view);
-    state.view = t.dataset.view;
-    if (state.view === 'events' && !state.events) {
-      render();
-      setTimeout(() => { getEvents(); render(); }, 40);
-      return;
-    }
-    render();
+    openView(t.dataset.view);
     return;
   }
   if (t.dataset.landing) {
@@ -970,8 +992,8 @@ document.addEventListener('click', (e) => {
 /* Arrow keys move between view tabs with roving focus. */
 document.addEventListener('keydown', (e) => {
   const tab = e.target && e.target.closest ? e.target.closest('nav.tabs [role="tab"]') : null;
-  if (!tab) return;
-  const tabs = Array.from(document.querySelectorAll('nav.tabs [role="tab"]'));
+  if (!tab || tab.closest('[hidden]')) return;
+  const tabs = Array.from(document.querySelectorAll('nav.tabs [role="tab"]')).filter((el) => !el.closest('[hidden]'));
   const i = tabs.indexOf(tab);
   if (i < 0) return;
   let next = i;

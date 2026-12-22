@@ -108,7 +108,7 @@ test('opening an old link casts that chart and leaves the saved profile alone', 
 
   await waitFor(() => document.querySelector('.shared-note'), { label: 'the legacy-link note' });
   assert.equal(text('.who'), LONDON.name);
-  assert.equal(document.querySelector('.tab.active')?.dataset.view, 'chart');
+  assert.equal(document.querySelector('nav.subtabs .tab.active')?.dataset.view, 'chart');
   assert.equal(text('.shared-note').includes('legacy share link'), true);
   assert.equal(savedProfile().name, 'Saved Person', 'the recipient\'s own chart is untouched');
 });
@@ -116,7 +116,7 @@ test('opening an old link casts that chart and leaves the saved profile alone', 
 test('a broken link falls back to the saved chart instead of failing', async () => {
   await bootApp({ profile: LONDON, url: 'http://localhost/#chart&c=notarealtoken' });
   assert.equal(savedProfile().name, LONDON.name, 'the saved chart still loads');
-  assert.equal(document.querySelector('.tab.active')?.dataset.view, 'today', 'it lands on the dashboard, not a chart');
+  assert.equal(document.querySelector('nav.subtabs .tab.active')?.dataset.view, 'today', 'it lands on the dashboard, not a chart');
   assert.equal(document.querySelector('.shared-note'), null, 'no legacy note for a broken link');
   assert.equal(errors.length, 0, String(errors[0] || ''));
 });

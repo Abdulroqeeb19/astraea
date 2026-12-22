@@ -23,6 +23,19 @@ const PROFILE = {
 
 const mainText = () => (document.querySelector('main')?.textContent || '').replace(/\s+/g, ' ').trim();
 
+const TITLES = {
+  today: 'Today | Cosmoryth',
+  chart: 'Natal chart | Cosmoryth',
+  analysis: 'Analysis | Cosmoryth',
+  vocation: 'Money and work | Cosmoryth',
+  calendar: 'Calendar | Cosmoryth',
+  election: 'Best dates | Cosmoryth',
+  playbook: 'Playbook | Cosmoryth',
+  numerology: 'Numbers | Cosmoryth',
+  journal: 'Journal | Cosmoryth',
+  events: 'Sky events | Cosmoryth',
+};
+
 const TABS = [
   {
     view: 'today',
@@ -100,9 +113,50 @@ test('every tab renders through its view engine', async () => {
     assert.equal(document.querySelector('main .loading'), null, `${tab.view} finished loading`);
     const active = document.querySelector(`[data-view="${tab.view}"].active`);
     assert.ok(active, `${tab.view} tab is marked active`);
+    assert.equal(document.title, TITLES[tab.view], `${tab.view} sets the page title`);
     const stamp = (document.querySelector('.computed-stamp')?.textContent || '').replace(/\s+/g, ' ').trim();
     assert.equal(stamp, firstStamp, `${tab.view} keeps the same computed timestamp`);
   }
+});
+
+test('the header groups views into five sections and names each page', async () => {
+  await bootApp({ profile: PROFILE });
+  const labels = (sel) => Array.from(document.querySelectorAll(sel)).map((el) => el.textContent.trim());
+  assert.deepEqual(labels('nav.primary-tabs [data-group]'), ['Today', 'Chart', 'Timing', 'Numbers', 'Journal']);
+  assert.deepEqual(labels('.bottom-nav [data-group]'), ['Today', 'Chart', 'Timing', 'Numbers', 'Journal']);
+  assert.equal(document.querySelector('nav.primary-tabs .active')?.dataset.group, 'today');
+  assert.equal(document.querySelector('.subbar').hidden, true, 'a one-view section needs no second row');
+  assert.equal(document.querySelector('[data-group-nav="chart"]').hidden, true, 'only the active section shows its views');
+  assert.deepEqual(labels('[data-group-nav="chart"] [data-view]'), ['Chart', 'Analysis', 'Money and work', 'Playbook', 'Remedies', 'Synastry']);
+  assert.deepEqual(labels('[data-group-nav="timing"] [data-view]'), ['Calendar', 'Sky events', 'Best dates']);
+  assert.deepEqual(labels('[data-group-nav="numbers"] [data-view]'), ['Numbers']);
+
+  click('[data-group="chart"]');
+  await waitFor(() => document.querySelector('.wheel-wrap svg'), { label: 'the Chart view' });
+  assert.equal(document.querySelector('nav.primary-tabs .active')?.dataset.group, 'chart');
+  assert.equal(document.querySelector('.subbar').hidden, false);
+  assert.equal(document.querySelector('[data-group-nav="chart"]').hidden, false);
+  assert.equal(document.querySelector('[data-group-nav="timing"]').hidden, true);
+  assert.equal(document.title, 'Natal chart | Cosmoryth');
+
+  click('[data-view="analysis"]');
+  await waitFor(() => document.querySelectorAll('.an-h2').length >= 3, { label: 'the Analysis view' });
+  assert.equal(document.querySelector('nav.primary-tabs .active')?.dataset.group, 'chart', 'the section stays active under its views');
+  assert.equal(document.title, 'Analysis | Cosmoryth');
+
+  /* A press on the section already open returns to its first view. */
+  click('[data-group="chart"]');
+  await waitFor(() => document.title === 'Natal chart | Cosmoryth', { label: 'the Chart view from the section button' });
+  /* Leaving the section and coming back lands on the last view used. */
+  click('[data-view="analysis"]');
+  await waitFor(() => document.title === 'Analysis | Cosmoryth', { label: 'the Analysis view again' });
+  click('[data-group="today"]');
+  await waitFor(() => document.title === 'Today | Cosmoryth', { label: 'the Today view' });
+  click('[data-group="chart"]');
+  await waitFor(() => document.title === 'Analysis | Cosmoryth', { label: 'the remembered Analysis view' });
+  click('[data-group="timing"]');
+  await waitFor(() => document.title === 'Calendar | Cosmoryth', { label: 'the Timing section' });
+  assert.equal(document.querySelector('nav.primary-tabs .active')?.dataset.group, 'timing');
 });
 
 test('Calendar and Best dates label the times their values use', async () => {
