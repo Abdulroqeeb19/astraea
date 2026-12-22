@@ -5,6 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import worker from '../worker/index.js';
 import { handleApi } from '../worker/api.js';
 import {
@@ -252,6 +253,20 @@ test('an oversized body is refused before a route runs', async () => {
     new URL('https://astraea.test/api/assistant'),
   );
   assert.equal(declared.status, 413);
+});
+
+test('every inline script on a public page is allowed by the CSP hash', async () => {
+  const res = await worker.fetch(new Request('https://astraea.test/terms'), {});
+  assert.equal(res.status, 200);
+  const csp = res.headers.get('content-security-policy') || '';
+  const html = await res.text();
+  const inline = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)]
+    .filter(([, attrs]) => !/\bsrc=/.test(attrs) && !/application\/ld\+json/.test(attrs));
+  assert.ok(inline.length > 0, 'the page has at least one inline script');
+  for (const [, , body] of inline) {
+    const hash = createHash('sha256').update(body, 'utf8').digest('base64');
+    assert.ok(csp.includes(`'sha256-${hash}'`), `the inline script sha256-${hash} is not allowed by the CSP`);
+  }
 });
 
 test('every response carries the security headers, and HTML also gets the CSP', async () => {

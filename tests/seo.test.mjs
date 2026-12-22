@@ -12,8 +12,9 @@ import { layout, siteGraph, appSchema, breadcrumbSchema, faqSchema } from '../wo
 import { sitemap, robots, llmsTxt, atom, skyToday, openapi } from '../worker/seo/feeds.js';
 import {
   ALLOWED_AGENTS, ROUTES, SIGN_KEYS, signPath, siteOrigin, siteAt, BUILD_ORIGIN,
-  canonicalTwin,
+  canonicalTwin, NAV,
 } from '../worker/seo/config.js';
+import { NAV_GROUPS } from '../src/ui/header.js';
 import { rebaseDocument, serveSeo } from '../worker/seo/index.js';
 import { APP_ROUTES, isAppPath } from '../src/lib/app-routes.js';
 import { siteFooter } from '../src/lib/site-footer.js';
@@ -144,6 +145,24 @@ test('app routes reach the app shell, and old app paths move to the new routes',
   assert.equal(oldTim.headers.get('location'), `${URL_BASE}/timing/calendar`);
   const gone = new URL(`${URL_BASE}/no-such-page`);
   assert.equal((await serveSeo(new Request(gone), {}, gone)).status, 404, 'an unknown path is still a 404');
+});
+
+test('the public header uses the app section labels and every link has a page', () => {
+  const primary = NAV.map((g) => (g.links.length === 1 ? g.links[0][1] : g.label));
+  for (const label of NAV_GROUPS.map((g) => g.label)) {
+    if (label === 'Journal') continue;
+    assert.ok(primary.includes(label), `the public header is missing the ${label} section`);
+  }
+  assert.ok(!primary.includes('Sky'), 'the old Sky label is gone');
+  const pages = new Set(ALL);
+  for (const group of NAV) {
+    for (const [href] of group.links) assert.ok(pages.has(href), `the public header links to ${href}, which has no page`);
+  }
+  const { html } = render('/horoscope');
+  const nav = html.match(/<nav class="site"[\s\S]*?<\/nav>/)[0];
+  for (const label of primary) assert.ok(nav.includes(`>${label}<`), `the header does not show ${label}`);
+  assert.match(nav, /<details class="nav-group active">/, 'the active group is marked');
+  assert.doesNotMatch(nav, /<details class="nav-group[^"]*" open/, 'no public menu opens by default');
 });
 
 test('one footer serves every page, grouped by section label', () => {

@@ -66,6 +66,9 @@ nav.site .nav-sub{display:none;position:absolute;top:100%;left:0;background:var(
 nav.site .nav-sub a{display:block}
 nav.site a:hover{background:var(--hover);color:var(--ink)}
 nav.site a[aria-current=page]{background:rgba(var(--gold-rgb),.12);color:var(--gold2)}
+nav.site details.nav-group.active>summary{color:var(--gold2)}
+nav.site details.nav-group[open]>summary{background:var(--hover);color:var(--ink)}
+nav.site details.nav-group[open]>summary:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:2px}
 .theme-toggle{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;display:grid;place-items:center;padding:0;margin-left:6px}
 .theme-toggle:hover{background:var(--hover);color:var(--ink)}
 .theme-toggle .icon{width:18px;height:18px}
@@ -298,7 +301,9 @@ function header(current) {
           return `<a href="${href}"${active ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
         }
         const active = g.links.some(([href]) => href === current || (href !== '/' && current.startsWith(`${href}/`)));
-        return `<details class="nav-group"${active ? ' open' : ''}>
+        /* The active group is marked, not opened. A menu opens on a press and
+           closes on an outside click, Escape or a link press. */
+        return `<details class="nav-group${active ? ' active' : ''}">
           <summary>${esc(g.label)}</summary>
           <div class="nav-sub">${g.links.map(([href, label]) => {
             const subActive = href === current;
@@ -389,12 +394,33 @@ ${extraHead}
     document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',next==='dark'?'#0B1314':'#F6F9F9');});
     sync();
   }
+  /* Menus in the public header close on an outside click, Escape and a link
+     press, and only one stays open at a time. */
+  function closeMenus(except){
+    document.querySelectorAll('nav.site details.nav-group[open]').forEach(function(d){
+      if(d!==except)d.removeAttribute('open');
+    });
+  }
   function ready(){
     sync();
     document.addEventListener('click',function(e){
       var t=e.target&&e.target.closest?e.target.closest('[data-theme-toggle]'):null;
-      if(!t)return;
-      set(now()==='dark'?'light':'dark');
+      if(t){set(now()==='dark'?'light':'dark');return;}
+      var group=e.target&&e.target.closest?e.target.closest('nav.site details.nav-group'):null;
+      closeMenus(group);
+      if(group&&e.target.closest('a'))group.removeAttribute('open');
+    });
+    document.addEventListener('toggle',function(e){
+      var d=e.target;
+      if(d&&d.matches&&d.matches('nav.site details.nav-group')&&d.open)closeMenus(d);
+    },true);
+    document.addEventListener('keydown',function(e){
+      if(e.key!=='Escape'&&e.key!=='Esc')return;
+      var open=document.querySelector('nav.site details.nav-group[open]');
+      if(!open)return;
+      open.removeAttribute('open');
+      var s=open.querySelector('summary');
+      if(s)s.focus();
     });
     if(window.matchMedia){
       var mq=window.matchMedia('(prefers-color-scheme: light)');

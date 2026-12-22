@@ -24,7 +24,7 @@ import { inspect, record } from './threat.js';
    put its own buttons over them. */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-rn3GI8c7Z8DDHW3UKrqgPLWLO9kUoQA/J9EIHzmn6Xo=' https://js.paystack.co",
+  "script-src 'self' 'sha256-qgQ+cAsgpsHxNwlHi4JECgwl3C0+ZBFmrZZnyDDe1DA=' https://js.paystack.co",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",

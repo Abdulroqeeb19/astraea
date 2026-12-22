@@ -209,12 +209,27 @@ export const SIGN_KEYS = [
   'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
 ];
 
+/* Public header groups. The labels match the app sections (Today, Chart,
+   Timing, Numbers). Journal has no public page, so it appears in the footer
+   only. The links stay on public pages. */
 export const NAV = [
-  { label: 'Natal chart', links: [['/natal-chart', 'Natal chart']] },
-  { label: 'Horoscope', links: [['/horoscope', 'Horoscope']] },
-  { label: 'Sky', links: [['/forecast', 'Forecast'], ['/ephemeris', 'Ephemeris'], ['/ephemeris/retrogrades', 'Retrogrades']] },
-  { label: 'Numerology', links: [['/numerology', 'Numerology']] },
-  { label: 'Daily email', links: [['/daily-digest', 'Daily email']] },
+  {
+    label: 'Today',
+    links: [['/horoscope', 'Horoscope'], ['/forecast', 'Forecast'], ['/daily-digest', 'Daily email']],
+  },
+  {
+    label: 'Chart',
+    links: [['/natal-chart', 'Natal chart'], ['/natal-chart/how-to-read-your-birth-chart', 'How to read your birth chart']],
+  },
+  {
+    label: 'Timing',
+    links: [['/ephemeris', 'Ephemeris'], ['/ephemeris/retrogrades', 'Retrogrades']],
+  },
+  {
+    label: 'Numbers',
+    links: [['/numerology', 'Numerology'], ['/numerology/life-path-number', 'Life path number']],
+  },
+  { label: 'Learn', links: [['/astrology', 'Astrology']] },
 ];
 
 export const signPath = (key) => `/horoscope/${key}`;

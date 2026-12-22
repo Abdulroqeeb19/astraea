@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bootApp, waitFor, sleep } from './helpers/app.mjs';
+import { bootApp, waitFor, sleep, click } from './helpers/app.mjs';
 
 const PROFILE = {
   name: 'Alex Rivera',
@@ -56,6 +56,18 @@ test('the account menu closes on an outside click and on Escape', async () => {
   escape();
   assert.equal(isOpen(), true, 'a dialog on top keeps Escape for itself');
   root.innerHTML = '';
+});
+
+test('the account menu closes when the view changes', async () => {
+  await bootApp({ profile: PROFILE });
+  await waitFor(() => menu(), { label: 'the account menu in the header' });
+  await sleep(100);
+  open();
+  assert.equal(isOpen(), true);
+  click('[data-view="chart"]');
+  await waitFor(() => document.querySelector('.wheel-wrap svg'), { label: 'the Chart view' });
+  assert.equal(isOpen(), false, 'the repainted header has a closed menu');
+  assert.equal(window.location.pathname, '/chart');
 });
 
 test('the menu still closes after the header is repainted', async () => {

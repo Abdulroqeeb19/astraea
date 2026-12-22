@@ -57,6 +57,14 @@ test('the mail templates and root documents use plain punctuation', () => {
   }
 });
 
+test('the app and public pages keep a visible keyboard focus ring', () => {
+  assert.match(read('src/styles.css'), /:focus-visible\s*\{\s*outline:\s*2px solid var\(--focus\)/);
+  assert.match(read('worker/seo/render.js'), /:focus-visible\{outline:2px solid var\(--gold2\)/);
+  for (const file of ['src/styles.css', 'worker/seo/render.js']) {
+    assert.doesNotMatch(read(file), /outline:\s*(none|0)\s*[;}]/, `${file} removes a focus outline`);
+  }
+});
+
 test('the site copy shown to visitors uses plain punctuation', () => {
   for (const file of UI_COPY) {
     for (const text of literals(read(file))) {
