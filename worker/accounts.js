@@ -19,6 +19,8 @@ import { siteOrigin } from './seo/config.js';
 
 const COOKIE = 'cosmoryth_session';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/* Sessions without "Remember me" stay valid for a working day. */
+const SESSION_SHORT_MS = 12 * 60 * 60 * 1000;
 const CODE_TTL_MS = 10 * 60 * 1000;
 const CODE_MAX_ATTEMPTS = 5;
 /* Cloudflare Workers refuses PBKDF2 above 100,000 iterations. That is also a
@@ -128,9 +130,11 @@ export async function verifyPassword(password, stored) {
 /* ------------------------------------------------------------------ */
 function cookieHeader(env, value, maxAge, url) {
   /* The scheme that actually served the page decides Secure. APP_URL is the
-     fallback for a caller that has no request URL to hand. */
+     fallback for a caller that has no request URL to hand. A null maxAge
+     leaves out Max-Age, so the cookie ends when the browser closes. */
   const secure = url ? url.protocol === 'https:' : siteOrigin(env, url).startsWith('https://');
-  return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
+  const age = maxAge == null ? '' : `; Max-Age=${maxAge}`;
+  return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax${age}${secure ? '; Secure' : ''}`;
 }
 
 function readCookie(request, name) {
@@ -146,18 +150,19 @@ async function signedSession(env, id) {
   return `${id}.${toB64url(await hmac(authSecret(env), `session:${id}`))}`;
 }
 
-async function newSession(env, userSub, url) {
+async function newSession(env, userSub, url, remember = true) {
   const id = randomHex(32);
   const now = Date.now();
+  const ttl = remember ? SESSION_TTL_MS : SESSION_SHORT_MS;
   await env.DB.prepare(
     'INSERT INTO auth_sessions (id_hash, user_sub, created_at, expires_at) VALUES (?, ?, ?, ?)',
   ).bind(
     await sha256Hex(id), userSub,
-    new Date(now).toISOString(), new Date(now + SESSION_TTL_MS).toISOString(),
+    new Date(now).toISOString(), new Date(now + ttl).toISOString(),
   ).run();
   const value = await signedSession(env, id);
   return {
-    cookie: cookieHeader(env, value, Math.floor(SESSION_TTL_MS / 1000), url),
+    cookie: cookieHeader(env, value, remember ? Math.floor(SESSION_TTL_MS / 1000) : null, url),
     url: url ? siteOrigin(env, url) : '',
   };
 }
@@ -516,7 +521,7 @@ ${metaTags({ origin, path, title, description })}
     </div>
     <div class="lamp-right">
       <main class="card" id="main-content" tabindex="-1">
-        <h2>${esc(heading)}</h2>
+        <h1>${esc(heading)}</h1>
         ${lede ? `<p class="lede">${esc(lede)}</p>` : ''}
         ${error ? `<p class="note err" role="alert">${esc(error)}</p>` : ''}
         ${notice ? `<p class="note" role="status">${esc(notice)}</p>` : ''}
@@ -573,12 +578,30 @@ function authTabs(active, returnTo) {
 </nav>`;
 }
 
-const LAMP_CONTROLS = `
-<div class="keep-lit">
-  <input type="checkbox" id="keep-lit" data-keep-lit />
-  <label for="keep-lit">Keep lamp lit for 30 days</label>
-</div>
-<p class="done-here"><a href="#" data-turn-off-lamp>Done here? Turn off lamp</a></p>`;
+/** A password field with a show or hide control, an error slot and its label. */
+function passwordField({ id, label, autocomplete, minlength = 0, maxlength = 200, required = true, describedBy = '' }) {
+  const attrs = [
+    `id="${esc(id)}"`, `name="${esc(id)}"`, 'type="password"',
+    `autocomplete="${esc(autocomplete)}"`, 'required',
+    minlength ? `minlength="${minlength}"` : '', maxlength ? `maxlength="${maxlength}"` : '',
+    describedBy ? `aria-describedby="${esc(describedBy)}"` : '',
+  ].filter(Boolean).join(' ');
+  return `<div class="field">
+    <label for="${esc(id)}">${esc(label)}</label>
+    <div class="input-wrap">
+      <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+      <input ${attrs} />
+      <button type="button" class="eye-toggle" data-eye data-target="${esc(id)}" aria-controls="${esc(id)}" aria-label="Show password" aria-pressed="false">Show</button>
+    </div>
+    <p class="field-error" aria-live="polite" id="${esc(id)}-error"></p>
+  </div>`;
+}
+
+/** The plain Remember me checkbox, posted with the sign-in form. */
+const REMEMBER_CONTROL = `<div class="remember">
+  <input type="checkbox" id="remember" name="remember" value="on" checked />
+  <label for="remember">Remember me for 30 days</label>
+</div>`;
 
 function signInPage({ returnTo, notice, error, status = 200, origin = '' }) {
   const rt = hidden('returnTo', returnTo);
@@ -598,18 +621,12 @@ ${tabs}
     <label for="email">Email</label>
     <div class="input-wrap">
       <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span>
-      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" />
+      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="email-error" />
     </div>
     <p class="field-error" aria-live="polite" id="email-error"></p>
   </div>
-  <div class="field">
-    <label for="password">Password</label>
-    <div class="input-wrap">
-      <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200" />
-      <button type="button" class="eye-toggle" data-eye aria-label="Show password">show</button>
-    </div>
-  </div>
+  ${passwordField({ id: 'password', label: 'Password', autocomplete: 'current-password', describedBy: 'password-error' })}
+  ${REMEMBER_CONTROL}
   <button type="submit" class="btn-primary" data-submit>
     <span class="btn-label">Sign in</span>
     <span class="btn-arrow" aria-hidden="true">&rarr;</span>
@@ -617,8 +634,7 @@ ${tabs}
   </button>
 </form>
 <p class="fine"><a href="/auth/reset?returnTo=${encodeURIComponent(returnTo)}">Forgot your password?</a></p>
-<p class="fine">New here? <a href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Create an account</a></p>
-${LAMP_CONTROLS}`,
+<p class="fine">New here? <a href="/auth/signup?returnTo=${encodeURIComponent(returnTo)}">Create an account</a></p>`,
   });
 }
 
@@ -655,8 +671,7 @@ ${tabs}
     <span class="btn-label">Email me a code</span>
     <span class="spinner" hidden></span>
   </button>
-</form>
-${LAMP_CONTROLS}`,
+</form>`,
   });
 }
 
@@ -681,16 +696,11 @@ async function signUpCodePage({ env, email, name = '', returnTo, notice = '', er
   ${carry}
   <div class="field">
     <label for="code">Six-digit code</label>
-    <input id="code" name="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+    <input id="code" name="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="code-error" />
+    <p class="field-error" aria-live="polite" id="code-error"></p>
   </div>
-  <div class="field">
-    <label for="password">Choose a password</label>
-    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
-  </div>
-  <div class="field">
-    <label for="confirm">Confirm password</label>
-    <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
-  </div>
+  ${passwordField({ id: 'password', label: 'Choose a password', autocomplete: 'new-password', minlength: 8, describedBy: 'password-error' })}
+  ${passwordField({ id: 'confirm', label: 'Confirm password', autocomplete: 'new-password', minlength: 8, describedBy: 'confirm-error' })}
   <button type="submit" class="btn-primary">Create account</button>
 </form>
 <div class="alt">
@@ -721,8 +731,9 @@ function resetPage({ email = '', returnTo = '/', notice = '', error = '', status
     <label for="email">Email</label>
     <div class="input-wrap">
       <span class="input-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span>
-      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}" />
+      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}" aria-describedby="email-error" />
     </div>
+    <p class="field-error" aria-live="polite" id="email-error"></p>
   </div>
   <button type="submit" class="btn-primary">Email me a code</button>
 </form>
@@ -747,16 +758,11 @@ async function resetCodePage({ env, email, returnTo, notice = '', error = '', st
   ${hidden('returnTo', returnTo)}
   <div class="field">
     <label for="code">Six-digit code</label>
-    <input id="code" name="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+    <input id="code" name="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="code-error" />
+    <p class="field-error" aria-live="polite" id="code-error"></p>
   </div>
-  <div class="field">
-    <label for="password">New password</label>
-    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
-  </div>
-  <div class="field">
-    <label for="confirm">Confirm new password</label>
-    <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
-  </div>
+  ${passwordField({ id: 'password', label: 'New password', autocomplete: 'new-password', minlength: 8, describedBy: 'password-error' })}
+  ${passwordField({ id: 'confirm', label: 'Confirm new password', autocomplete: 'new-password', minlength: 8, describedBy: 'confirm-error' })}
   <button type="submit" class="btn-primary">Save new password</button>
 </form>
 <div class="alt">
@@ -787,14 +793,11 @@ function passwordPage({ hasPassword = false, notice = '', error = '', status = 2
     status,
     cookie,
     body: `
-<form method="post" action="/auth/password">
-  ${changes ? `<label for="current">Current password</label>
-  <input id="current" name="current" type="password" autocomplete="current-password" required maxlength="200" />` : ''}
-  <label for="password">New password</label>
-  <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
-  <label for="confirm">Confirm new password</label>
-  <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="200" />
-  <button type="submit">${changes ? 'Change password' : 'Set password'}</button>
+<form method="post" action="/auth/password" class="auth-form">
+  ${changes ? passwordField({ id: 'current', label: 'Current password', autocomplete: 'current-password', describedBy: 'current-error' }) : ''}
+  ${passwordField({ id: 'password', label: 'New password', autocomplete: 'new-password', minlength: 8, describedBy: 'password-error' })}
+  ${passwordField({ id: 'confirm', label: 'Confirm new password', autocomplete: 'new-password', minlength: 8, describedBy: 'confirm-error' })}
+  <button type="submit" class="btn-primary">${changes ? 'Change password' : 'Set password'}</button>
 </form>
 <p class="fine">${changes
     ? 'Forgot this password? <a href="/auth/reset">Reset it with an emailed code</a>.'
@@ -1063,7 +1066,8 @@ export async function handleAuth(request, env, url) {
         });
       }
       await touchSignin(env, row.id);
-      const session = await newSession(env, row.id, url);
+      const remember = form.get('remember') === 'on';
+      const session = await newSession(env, row.id, url, remember);
       return redirect(back, session.cookie);
     }
 

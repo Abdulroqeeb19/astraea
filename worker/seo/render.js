@@ -91,7 +91,7 @@ p{margin:0 0 14px;max-width:74ch}
 .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold2);margin:0 0 10px}
 .muted{color:var(--muted)}
 .small{font-size:13.5px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:22px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:16px 0}
 .facts{background:var(--bg2);border:1px solid var(--line)}
 .facts h2{margin-top:0;font-size:20px}
 .facts ul{margin:0;padding-left:18px;display:grid;gap:8px}
@@ -144,7 +144,7 @@ footer.site a:hover{color:var(--ink)}
  nav.site{width:100%;margin-left:0;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
  nav.site a{white-space:nowrap;font-size:13px;padding:0 10px}
  main{padding-top:22px}
- .card{padding:16px}
+ .card{padding:12px 14px}
  table{font-size:13px}
  th,td{padding:7px 5px}
 }

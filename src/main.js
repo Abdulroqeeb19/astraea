@@ -183,6 +183,8 @@ function compute() {
   state.selectedIso = F.isoDay(today);
   state.month = null;
   state.events = null;
+  state.eventPage = 1;
+  state.eventQuery = '';
   state.nextMonth = null;
   state.journal = entriesFor(profile);
   // A recast invalidates any judged windows; keep the chosen activity, judge it again here.
@@ -501,7 +503,7 @@ function renderChart() {
   </div>`;
 }
 
-import { renderCalendar, getMonth } from './ui/calendar.js';
+import { renderCalendar, getMonth, monthIcs } from './ui/calendar.js';
 
 import { renderEvents, getEvents, resetEventsCache } from './ui/events.js';
 import { renderPlaybook } from './ui/playbook.js';
@@ -849,7 +851,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-group],[data-view],[data-action],[data-open-birth],[data-open-synastry-a],[data-open-synastry-b],[data-landing],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements]');
+  const t = e.target.closest('[data-group],[data-view],[data-action],[data-open-birth],[data-open-synastry-a],[data-open-synastry-b],[data-landing],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements],[data-event-page]');
   if (!t) return;
 
   if (t.hasAttribute('data-retry-entitlements')) {
@@ -945,7 +947,14 @@ document.addEventListener('click', (e) => {
     closeModal();
     return;
   }
-  if (t.dataset.filter) { state.eventFilter = t.dataset.filter; render({ scroll: false }); return; }
+  if (t.dataset.filter) { state.eventFilter = t.dataset.filter; state.eventPage = 1; render({ scroll: false }); return; }
+  if (t.dataset.eventPage) {
+    e.preventDefault();
+    if (t.disabled) return;
+    state.eventPage = Math.max(1, (Number(state.eventPage) || 1) + (t.dataset.eventPage === 'next' ? 1 : -1));
+    render({ scroll: false });
+    return;
+  }
   if (t.dataset.iso) {
     state.selectedIso = t.dataset.iso;
     render({ scroll: false });
@@ -969,6 +978,20 @@ document.addEventListener('click', (e) => {
   }
   if (t.dataset.action) {
     const { y, m } = state.cursor;
+    if (t.dataset.action === 'ics') {
+      e.preventDefault();
+      const data = getMonth();
+      const blob = new Blob([monthIcs(y, m, data.days)], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cosmoryth-calendar-${y}-${String(m + 1).padStart(2, '0')}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
     if (t.dataset.action === 'prev') {
       const nd = new Date(y, m - 1, 1);
       state.cursor = { y: nd.getFullYear(), m: nd.getMonth() };
@@ -1012,6 +1035,68 @@ document.addEventListener('keydown', (e) => {
   }
   render();
   setTimeout(focusNext, 0);
+});
+
+/* Calendar keyboard navigation: arrows move between days, Home and End go to
+   the first and last day shown. The focused day is selected and focus returns
+   to it after the re-render. */
+document.addEventListener('keydown', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('.cal-grid .day[data-iso]') : null;
+  if (!btn || btn.disabled) return;
+  const buttons = Array.from(document.querySelectorAll('.cal-grid .day[data-iso]')).filter((el) => !el.disabled);
+  const i = buttons.indexOf(btn);
+  if (i < 0) return;
+  let next = i;
+  const cols = 7;
+  if (e.key === 'ArrowRight') next = i + 1;
+  else if (e.key === 'ArrowLeft') next = i - 1;
+  else if (e.key === 'ArrowDown') next = i + cols;
+  else if (e.key === 'ArrowUp') next = i - cols;
+  else if (e.key === 'Home') next = i - (i % cols);
+  else if (e.key === 'End') next = Math.min(buttons.length - 1, i - (i % cols) + cols - 1);
+  else if (e.key === 'Enter' || e.key === ' ') return;
+  else return;
+  if (next < 0 || next >= buttons.length || next === i) return;
+  e.preventDefault();
+  const iso = buttons[next].dataset.iso;
+  state.selectedIso = iso;
+  render({ scroll: false });
+  setTimeout(() => {
+    const el = document.querySelector(`.cal-grid .day[data-iso="${iso}"]`);
+    if (el) el.focus();
+  }, 0);
+});
+
+/* Month and year pickers on the Calendar. */
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (!t || !t.dataset) return;
+  if (t.dataset.calMonth !== undefined) {
+    state.cursor = { y: state.cursor.y, m: Number(t.value) };
+    state.month = null;
+    state.selectedIso = null;
+    render({ scroll: false });
+  } else if (t.dataset.calYear !== undefined) {
+    state.cursor = { y: Number(t.value), m: state.cursor.m };
+    state.month = null;
+    state.selectedIso = null;
+    render({ scroll: false });
+  }
+});
+
+/* Search on Sky events. The value and caret stay put across the re-render. */
+document.addEventListener('input', (e) => {
+  const t = e.target && e.target.closest ? e.target.closest('[data-events-search]') : null;
+  if (!t) return;
+  state.eventQuery = t.value;
+  state.eventPage = 1;
+  const caret = t.selectionStart;
+  render({ scroll: false });
+  const again = document.getElementById('events-search');
+  if (again) {
+    again.focus();
+    try { again.setSelectionRange(caret, caret); } catch { /* not a text field */ }
+  }
 });
 
 /* Escape closes a dialog inside the shared modal module, so it works for the

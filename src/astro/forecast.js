@@ -690,9 +690,12 @@ export function collectEvents(natal, fromUTC, offset, months = 12) {
   const events = [];
   const push = (e) => events.push(e);
 
-  /* moon phases */
+  /* moon phases: every new and full moon in the window. The four phases are
+     about 7.4 days apart, so a 10-day search horizon always finds the next
+     one. An 8-day horizon dropped the next lunation whenever it fell a few
+     hours past that limit, which left new moons out of the list. */
   let cursor = fromUTC;
-  for (let i = 0; i < months * 1.1 * 4 + 4; i++) {
+  for (let i = 0; i < months * 2.2 * 4 + 12; i++) {
     const targets = [
       { angle: 0, glyph: '☾', label: 'New Moon', kind: 'newmoon' },
       { angle: 90, glyph: '◐', label: 'First Quarter', kind: 'quarter' },
@@ -701,7 +704,7 @@ export function collectEvents(natal, fromUTC, offset, months = 12) {
     ];
     let best = null;
     for (const t of targets) {
-      const f = searchMoonPhase(t.angle, cursor, 8);
+      const f = searchMoonPhase(t.angle, cursor, 10);
       if (f && (!best || f < best.when)) best = { ...t, when: f };
     }
     if (!best) break;

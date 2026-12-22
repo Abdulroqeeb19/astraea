@@ -76,12 +76,62 @@
     }
     var eye = closest(e, '[data-eye]');
     if (!eye) return;
-    var wrap = eye.closest('.input-wrap');
-    var input = wrap ? wrap.querySelector('input') : null;
+    var target = eye.getAttribute('data-target');
+    var input = target ? document.getElementById(target) : null;
+    if (!input) {
+      var wrap = eye.closest('.input-wrap');
+      input = wrap ? wrap.querySelector('input') : null;
+    }
     if (!input) return;
-    if (input.type === 'password') { input.type = 'text'; eye.setAttribute('aria-label', 'Hide password'); }
-    else { input.type = 'password'; eye.setAttribute('aria-label', 'Show password'); }
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    eye.setAttribute('aria-pressed', String(show));
+    eye.textContent = show ? 'Hide' : 'Show';
   });
+
+  /* Inline error per field, before the form is posted. Server errors still
+     show in the page note, and this catches empty or malformed fields first. */
+  function fieldError(input) {
+    var value = input.value || '';
+    var form = input.form;
+    if (input.type === 'email') {
+      if (!value.trim()) return 'Enter your email address.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return 'Enter a valid email address.';
+    }
+    if (input.type === 'password') {
+      if (!value) return 'Enter your password.';
+      if (input.minLength > 0 && value.length < input.minLength) return 'Use at least ' + input.minLength + ' characters.';
+      if (input.id === 'confirm' && form) {
+        var pw = form.querySelector('#password');
+        if (pw && value !== pw.value) return 'The two passwords do not match.';
+      }
+    }
+    if (input.getAttribute('pattern') && value && !(new RegExp('^(?:' + input.getAttribute('pattern') + ')$')).test(value)) {
+      return input.id === 'code' ? 'Enter the six-digit code from your email.' : 'Check this value.';
+    }
+    if (input.required && !value.trim()) return 'Fill in this field.';
+    return '';
+  }
+  function validateForm(form) {
+    var firstBad = null;
+    var inputs = form.querySelectorAll('input');
+    for (var i = 0; i < inputs.length; i++) {
+      var input = inputs[i];
+      if (!input.required && input.type !== 'email') continue;
+      var field = input.closest('.field');
+      var slot = field ? field.querySelector('.field-error') : null;
+      var msg = fieldError(input);
+      if (slot) slot.textContent = msg;
+      if (msg) {
+        input.setAttribute('aria-invalid', 'true');
+        if (!firstBad) firstBad = input;
+      } else {
+        input.removeAttribute('aria-invalid');
+      }
+    }
+    return firstBad;
+  }
 
   var cord = document.querySelector('.cord-handle');
   if (cord) {
@@ -137,6 +187,14 @@
   document.addEventListener('submit', function (e) {
     var form = e.target;
     if (!form || !form.querySelector) return;
+    if (form.classList && form.classList.contains('auth-form')) {
+      var bad = validateForm(form);
+      if (bad) {
+        e.preventDefault();
+        bad.focus();
+        return;
+      }
+    }
     var btn = form.querySelector('[data-submit]');
     if (!btn) return;
     btn.disabled = true;

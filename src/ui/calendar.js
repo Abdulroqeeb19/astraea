@@ -49,7 +49,8 @@ function dayCell(day, iso, selected, todayIso, isCurrentMonth) {
   if (retroShort.length) badges.push(`<span title="${retroShort.join(', ')} retrograde" style="color:var(--gold-soft)">Rx</span>`);
   const marked = state.journal[iso];
   if (marked) cls.push('journaled');
-  return `<button class="${cls.join(' ')}" data-iso="${iso}" ${isCurrentMonth ? '' : 'disabled'} ${marked ? `title="marked in the journal: ${marked.verdict === 'played' ? 'played out' : 'did not play out'}"` : ''}>
+  const isToday = iso === todayIso;
+  return `<button class="${cls.join(' ')}" data-iso="${iso}" ${isCurrentMonth ? '' : 'disabled'}${isToday ? ' aria-current="date"' : ''} aria-label="${day.date.getDate()} ${MONTHS[day.date.getMonth()]}${isToday ? ', today' : ''}: ${day.score} out of 100, ${day.label}${marked ? ', marked in the journal' : ''}" ${marked && !isToday ? `title="marked in the journal: ${marked.verdict === 'played' ? 'played out' : 'did not play out'}"` : ''}>
     <span class="dhead">
       <span class="num">${day.date.getDate()}</span>
       <span class="moon" style="color:var(--el-${SIGNS[day.moon.sign].element})" title="Moon in ${SIGNS[day.moon.sign].name}">${SIGNS[day.moon.sign].glyph}</span>
@@ -58,7 +59,7 @@ function dayCell(day, iso, selected, todayIso, isCurrentMonth) {
       <span class="score">${day.score}</span>
       <span class="state">${day.label}</span>
     </span>
-    <span class="badges">${badges.join('')}</span>
+    <span class="badges">${badges.join('')}${isToday ? '<span class="today-tag">Today</span>' : ''}</span>
     <span class="tops"></span>
   </button>`;
 }
@@ -131,6 +132,39 @@ function renderDayDetail(day) {
   </div>`;
 }
 
+/** One all-day VEVENT per scored day, for importing into any calendar app. */
+export function monthIcs(year, month, days) {
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const clean = (s) => String(s ?? '').replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\r?\n/g, ' ');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Cosmoryth//Cosmic calendar//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:Cosmoryth ${MONTHS[month]} ${year}`,
+  ];
+  for (const d of days) {
+    const ymd = `${d.date.getFullYear()}${pad2(d.date.getMonth() + 1)}${pad2(d.date.getDate())}`;
+    const next = new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate() + 1);
+    const nextYmd = `${next.getFullYear()}${pad2(next.getMonth() + 1)}${pad2(next.getDate())}`;
+    const why = (d.reasons || []).slice(0, 2).map((r) => r.text).join(' ');
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${ymd}-${d.score}@cosmoryth.freebuff.site`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${ymd}`,
+      `DTEND;VALUE=DATE:${nextYmd}`,
+      `SUMMARY:${clean(`Cosmoryth: ${d.label} (${d.score}/100)${d.eclipse ? `, ${d.eclipse.label}` : ''}`)}`,
+      `DESCRIPTION:${clean(why || 'Day score from the Cosmoryth calendar.')}`,
+      'END:VEVENT',
+    );
+  }
+  lines.push('END:VCALENDAR');
+  return `${lines.join('\r\n')}\r\n`;
+}
+
 export function renderCalendar() {
   const profile = state.profile;
   const { y, m } = state.cursor;
@@ -167,14 +201,27 @@ export function renderCalendar() {
   for (const d of days) cells.push(dayCell(d, d.iso, state.selectedIso, todayIso, true));
   while (cells.length % 7 !== 0) cells.push(`<div class="day blank" aria-hidden="true"></div>`);
 
+  const birthYear = Number(String(profile.date || '').slice(0, 4));
+  const yearList = new Set(Array.from({ length: 11 }, (_, i) => y - 5 + i));
+  if (Number.isFinite(birthYear) && birthYear > 0) yearList.add(birthYear);
+  const years = [...yearList].sort((a, b) => a - b);
+  const monthOptions = MONTHS.map((name, i) => `<option value="${i}" ${i === m ? 'selected' : ''}>${name}</option>`).join('');
+  const yearOptions = years.map((v) => `<option value="${v}" ${v === y ? 'selected' : ''}>${v}</option>`).join('');
+
   return `
   <p class="eyebrow">Cosmic calendar</p>
   <div class="cal-toolbar">
-    <div class="cal-month">${MONTHS[m]} <span>${y}</span></div>
+    <div class="cal-month">
+      <label class="sr-only" for="cal-month">Month</label>
+      <select id="cal-month" class="cal-pick" data-cal-month aria-label="Month">${monthOptions}</select>
+      <label class="sr-only" for="cal-year">Year</label>
+      <select id="cal-year" class="cal-pick" data-cal-year aria-label="Year">${yearOptions}</select>
+    </div>
     <div class="nav-btns">
       <button class="icon-btn" data-action="prev" aria-label="Previous month"><</button>
       <button class="icon-btn" data-action="next" aria-label="Next month">></button>
       <button class="btn ghost sm" data-action="today" style="height:36px">Today</button>
+      <button class="btn ghost sm" data-action="ics" style="height:36px">Download .ics</button>
     </div>
     <div class="legend">
       <span class="li"><i class="dot green"></i> Favorable ${counts.green}</span>
@@ -184,11 +231,12 @@ export function renderCalendar() {
   </div>
 
   <div class="card" style="padding:16px">
-    <div class="cal-grid">
+    <div class="cal-grid" role="grid" aria-label="${MONTHS[m]} ${y} day scores">
       ${DOW.map((d) => `<div class="dow">${d.slice(0, 3)}</div>`).join('')}
       ${cells.join('')}
     </div>
-    <p class="tiny muted" style="margin:12px 4px 0;line-height:1.7;max-width:980px">Each colour ranks the day against the rest of the month and blends the absolute sky weight: transits to your natal chart, lunar phase, sign and house, void-of-course hours, retrogrades, eclipses and your personal-day number. Favorable - attempt, ask, sign. Mixed - thin veil, proceed carefully. Challenging - protect and withhold.</p>
+    <p class="tiny muted" style="margin:12px 4px 0;line-height:1.7;max-width:980px"><b>Thresholds:</b> each day is scored from 0 to 100. Favorable is 56 or more. Mixed is 34 to 55. Challenging is below 34. The month colour also ranks the day against the rest of the month and blends the absolute sky weight: transits to your natal chart, lunar phase, sign and house, void-of-course hours, retrogrades, eclipses and your personal-day number. A day near a boundary can therefore sit in the next band. Favorable - attempt, ask, sign. Mixed - thin veil, proceed carefully. Challenging - protect and withhold.</p>
+    <p class="tiny muted" style="margin:8px 4px 0;max-width:980px"><b>Today</b> is marked with a tag and a dot on its date and carries aria-current. Use the arrow keys to move between days: Left and Right for one day, Up and Down for one week, Home and End for the first and last day of the row. Enter selects the focused day.</p>
     <p class="cal-zone tiny muted">${esc(dayZoneNote(state.dayZone))}</p>
   </div>
 

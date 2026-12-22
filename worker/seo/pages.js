@@ -27,9 +27,10 @@ import { buildNatalChart as castNatalChart } from '../../src/astro/chart.js';
 
 const UPDATED = CONTENT_STAMP.reviewed;
 
-/* One statement of how fresh a page is, used on the editorial, ephemeris and
-   horoscope pages so they cannot describe caching differently. */
-const CACHING_LINE = 'Caching: the public pages compute one sky snapshot at 12:00 UTC and cache it for that day; the app recomputes the sky in your browser on open or reload.';
+/* One plain statement of how fresh a page is, used on the ephemeris and
+   horoscope pages so they cannot describe the snapshot differently. It is
+   written for readers and avoids server or caching terms. */
+const SNAPSHOT_NOTE = 'This page uses one sky snapshot for the day, computed at 12:00 UTC from the same ephemeris the app uses in your browser.';
 
 const ASPECTS = [
   { name: 'conjunction', angle: 0, glyph: '\u260c', tone: 'fuses' },
@@ -129,14 +130,14 @@ ${keyFacts('Key facts', [
 
 <h2>What is actually computed</h2>
 ${answer('Cosmoryth computes planetary positions from an ephemeris library, places them in signs and houses, measures the angles between them, and scores a day from the transits to the chart you cast. The written readings explain those numbers. The numbers are never generated as text.')}
-<p>Positions come from <a href="/methodology">astronomy-engine</a>, checked against the Swiss Ephemeris by a test that runs on every change: ${ACCURACY.instants} instants, ten planets, the angles and twelve cusps. The Moon is the worst case at ${ACCURACY.bodies.find((b) => b.body === 'Moon').maxArcsec} arcseconds; the angles reach ${ACCURACY.angles.maxArcsec}; every other planet stays under 19.</p>
+<p>Positions come from <a href="/methodology">astronomy-engine</a>, checked against the Swiss Ephemeris by a test that runs on every change: ${ACCURACY.instants} instants, ten bodies (the Sun, Moon and the eight planets), the angles and twelve cusps. The Moon is the worst case at ${ACCURACY.bodies.find((b) => b.body === 'Moon').maxArcsec} arcseconds; the angles reach ${ACCURACY.angles.maxArcsec}; every other body stays under 19.</p>
 <p>No AI writes a horoscope, and nothing here claims to know what will happen to you.</p>
 
 <h2>What people come for</h2>
 <div class="grid g3">
   <a class="tile" href="/natal-chart"><b>Natal chart</b><span>Cast one from a birth date, time and place, or read the worked example first.</span></a>
   <a class="tile" href="/horoscope"><b>Horoscope</b><span>Twelve sign readings generated from today's positions, not written last year.</span></a>
-  <a class="tile" href="/ephemeris"><b>Ephemeris</b><span>Exact longitudes, speeds and retrograde states for all ten planets.</span></a>
+  <a class="tile" href="/ephemeris"><b>Ephemeris</b><span>Exact longitudes, speeds and retrograde states for the Sun, Moon and eight planets.</span></a>
   <a class="tile" href="/forecast"><b>Current sky</b><span>The aspects in force now and the Moon's path through the week.</span></a>
   <a class="tile" href="/numerology"><b>Numerology</b><span>Life path, expression and personal year from your own name and date.</span></a>
   <a class="tile" href="/daily-digest"><b>Daily email</b><span>One message a day with the colour of the day and the reason for it.</span></a>
@@ -164,7 +165,7 @@ const FAQ_HUB = [
     },
     {
       q: 'Where do the planetary positions come from?',
-      a: "From astronomy-engine in your browser, compared against the Swiss Ephemeris in the test suite: the Moon up to " + ACCURACY.bodies[1].maxArcsec + " arcseconds, the angles up to " + ACCURACY.angles.maxArcsec + ", the other planets tighter.",
+      a: "From astronomy-engine in your browser, compared against the Swiss Ephemeris in the test suite: the Moon up to " + ACCURACY.bodies[1].maxArcsec + " arcseconds, the angles up to " + ACCURACY.angles.maxArcsec + ", the other bodies tighter.",
     },
     {
       q: 'Does astrology here predict the future?',
@@ -268,7 +269,7 @@ ${natal ? `
 </div>
 
 <h2>Accuracy, stated plainly</h2>
-<p>Positions are apparent geocentric longitudes in the tropical zodiac. The measured disagreement is ${ACCURACY.bodies.find((b) => b.body === 'Moon').maxArcsec} arcseconds at worst for the Moon, ${ACCURACY.angles.maxArcsec} for the angles, and under 19 for the other planets. The reference values, tolerances and test are in the repository; <a href="/methodology">the methodology page</a> has the detail.</p>
+<p>Positions are apparent geocentric longitudes in the tropical zodiac. The measured disagreement is ${ACCURACY.bodies.find((b) => b.body === 'Moon').maxArcsec} arcseconds at worst for the Moon, ${ACCURACY.angles.maxArcsec} for the angles, and under 19 for the other bodies. The reference values, tolerances and test are in the repository; <a href="/methodology">the methodology page</a> has the detail.</p>
 
 ${faqBlock(FAQ_NATAL, 'Natal chart questions')}
 `,
@@ -385,7 +386,7 @@ function buildHoroscopeIndex() {
 <p class="eyebrow">Today</p>
 <h1>Daily horoscope, from computed positions</h1>
 <p class="lede">Positions are computed; the sign readings are written per sign, for today, the week and the month.</p>
-<p class="small muted">${CACHING_LINE}</p>
+<p class="small muted">${SNAPSHOT_NOTE}</p>
 
 ${keyFacts('The sky right now', [
     `Sun in ${signOf(sky.pos.Sun.lon).name} at ${degreeLabel(sky.pos.Sun.lon)}, ${dayLabel(sky.at)}.`,
@@ -501,7 +502,7 @@ export function buildSignAt(key, index, site, at = new Date()) {
     },
     {
       q: `How is the ${sign.name} horoscope calculated?`,
-      a: `From geocentric positions at 12:00 UTC, cached daily. The Moon's sign, degree, phase, retrogrades and houses come from that snapshot. The ${sign.name} reading is written copy.`,
+      a: `From geocentric positions at 12:00 UTC, computed once a day for this page. The Moon's sign, degree, phase, retrogrades and houses come from that snapshot. The ${sign.name} reading is written copy.`,
     },
   ];
 
@@ -517,7 +518,7 @@ export function buildSignAt(key, index, site, at = new Date()) {
 <p class="eyebrow">${sign.element} | ${sign.modality} | ruled by ${SIGN_RULER[key]}</p>
 <h1><span class="glyph">${sign.glyph}</span> ${sign.name} horoscope</h1>
 <p class="lede">Today, ${dayLabel(sky.at)}. Moon in ${moonSign.name}, ${sky.phaseName.toLowerCase()}, your ${ordinal(moonHouse)} house. Sun in ${sunSign.name}, your ${ordinal(sunHouse)} house.</p>
-<p class="small muted">Computed for ${instantStamp(sky.at)}. ${moonDayPath(sky)}. ${CACHING_LINE}</p>
+<p class="small muted">Computed for ${instantStamp(sky.at)}. ${moonDayPath(sky)}. ${SNAPSHOT_NOTE}</p>
 
 ${keyFacts(`Today for ${sign.name}`, [
     `Moon in ${moonSign.name} at ${degreeLabel(sky.pos.Moon.lon)}, ${Math.round(sky.illumination * 100)}% illuminated and ${sky.phaseName.toLowerCase()}.`,
@@ -597,7 +598,7 @@ function buildEphemeris(site) {
     jsonLd: [
       datasetSchema(site, {
         name: `Planetary positions, ${sky.day}`,
-        description: 'Apparent geocentric ecliptic longitudes of the ten planets at 12:00 UTC, with daily motion and retrograde state.',
+        description: 'Apparent geocentric ecliptic longitudes of the Sun, Moon and eight planets at 12:00 UTC, with daily motion and retrograde state.',
         path,
         modified: sky.day,
         variables: ['ecliptic longitude', 'zodiac sign', 'daily motion', 'retrograde state'],
@@ -609,7 +610,7 @@ function buildEphemeris(site) {
 <p class="eyebrow">Reference</p>
 <h1>Planetary positions today</h1>
 <p class="lede">Every planet's geocentric longitude, refreshed daily. The same values drive the horoscopes and the app.</p>
-<p class="small muted">Computed for ${instantStamp(sky.at)}. ${moonDayPath(sky)}. ${CACHING_LINE}</p>
+<p class="small muted">Computed for ${instantStamp(sky.at)}. ${moonDayPath(sky)}. ${SNAPSHOT_NOTE}</p>
 
 ${keyFacts('How to read this table', [
     'Longitude runs along the ecliptic in the tropical zodiac; 0 degrees Aries is the March equinox.',
@@ -618,7 +619,7 @@ ${keyFacts('How to read this table', [
   ])}
 
 <h2>Where are the planets today?</h2>
-${answer(`On ${dayLabel(sky.at)} the Sun is at ${degreeLabel(sky.pos.Sun.lon)} ${sunName(sky)} and the Moon at ${degreeLabel(sky.pos.Moon.lon)} ${moonName(sky)}, apparent geocentric longitudes at 12:00 UTC. ${sky.retro.length ? `${sky.retro.join(', ')} ${sky.retro.length === 1 ? 'is' : 'are'} retrograde.` : 'All ten planets are direct.'} The speed column shows daily change; the month table follows the five fastest bodies.`)}
+${answer(`On ${dayLabel(sky.at)} the Sun is at ${degreeLabel(sky.pos.Sun.lon)} ${sunName(sky)} and the Moon at ${degreeLabel(sky.pos.Moon.lon)} ${moonName(sky)}, apparent geocentric longitudes at 12:00 UTC. ${sky.retro.length ? `${sky.retro.join(', ')} ${sky.retro.length === 1 ? 'is' : 'are'} retrograde.` : 'All eight planets are direct.'} The Sun and Moon never turn retrograde. The speed column shows daily change; the month table follows the five fastest bodies.`)}
 
 <div class="card scroll">
 <table>
@@ -713,7 +714,7 @@ function buildRetrogrades(site) {
     body: `
 <p class="eyebrow">Reference</p>
 <h1>Retrograde planets right now</h1>
-<p class="lede">A retrograde planet is not moving backwards. For Mars and the outer planets the Earth overtakes it on the inside; for Mercury and Venus the planet passes the Earth on the inner track.</p>
+<p class="lede">A retrograde planet is not moving backwards. For Mars and the planets beyond it, Earth overtakes them on the inside of their orbit. Mercury and Venus lap Earth on the inner track.</p>
 <p class="small muted">Computed for ${instantStamp(sky.at)}.</p>
 
 ${keyFacts('Today', [
@@ -776,7 +777,7 @@ ${list.length ? `<div class="card scroll">
 </div>
 
 <h2>What a retrograde is not</h2>
-<p>The planet does not stop or go backwards. Mars and the outer planets look retrograde when the Earth overtakes them on the inside of the orbit. Mercury and Venus look retrograde when they pass the Earth on the inner track. The outer planets turn less often but stay retrograde for months, as the table above measures.</p>
+<p>The planet does not stop or go backwards. Mars and the planets beyond it look retrograde when Earth overtakes them on the inside of the orbit. Mercury and Venus look retrograde when they lap Earth on the inner track. The slower planets turn less often but stay retrograde for months, as the table above measures.</p>
 <p>The flag depends on vantage point: a chart cast on Mars would not see Mercury retrograde at the same moment.</p>
 <p><a href="/ephemeris">Back to the full ephemeris</a> | <a href="/forecast">What the sky is doing</a></p>
 
@@ -786,7 +787,7 @@ ${faqBlock(FAQ_RETRO, 'Retrograde questions')}
 }
 
 const FAQ_RETRO = [
-  { q: 'What does retrograde mean?', a: 'A planet appears to move backwards through the zodiac from Earth: Mars and the outer planets when the Earth overtakes them, Mercury and Venus when they pass the Earth on the inner track. It is a perspective effect. Astrologically it is read as a change of emphasis, usually toward revision rather than initiation.' },
+  { q: 'What does retrograde mean?', a: 'A planet appears to move backwards through the zodiac from Earth: Mars and the planets beyond it when Earth overtakes them, and Mercury and Venus when they lap Earth on the inner track. It is a perspective effect. Astrologically it is read as a change of emphasis, usually toward revision rather than initiation.' },
   { q: 'How long does Mercury retrograde last?', a: 'The span changes each cycle, so this page measures it instead of quoting a rule of thumb. The station list and the measured durations above are computed from the ephemeris for the current period, and they are the authority for it.' },
   { q: 'Should I avoid signing anything during a retrograde?', a: 'That is a popular rule and it is not a rule here. The app treats retrograde as a prompt to re-read, back up and confirm, which is useful advice whether or not the planet is involved.' },
 ];
@@ -818,17 +819,17 @@ ${keyFacts('Now', [
     `Moon in ${signOf(sky.pos.Moon.lon).name} at ${degreeLabel(sky.pos.Moon.lon)}, ${sky.phaseName.toLowerCase()}, ${Math.round(sky.illumination * 100)}% illuminated.`,
     `Sun in ${signOf(sky.pos.Sun.lon).name}; Mercury in ${signOf(sky.pos.Mercury.lon).name}; Venus in ${signOf(sky.pos.Venus.lon).name}; Mars in ${signOf(sky.pos.Mars.lon).name}.`,
     `${retroSentence(sky)}.`,
-    aspects.length ? `The tightest aspect in the sky is ${bodyName(aspects[0].a)} ${aspects[0].asp.name} ${bodyName(aspects[0].b)}, ${aspects[0].orb.toFixed(1)} degrees from exact.` : 'No major aspect between the planets is within three degrees right now.',
+    aspects.length ? `The tightest aspect in the sky is ${bodyName(aspects[0].a)} ${aspects[0].asp.name} ${bodyName(aspects[0].b)}, ${aspects[0].orb.toFixed(1)} degrees from exact.` : 'No major aspect between the ten bodies is within three degrees right now.',
   ])}
 
 <h2>What is the sky doing today?</h2>
-${answer(`The Moon is ${sky.phaseName.toLowerCase()} in ${signOf(sky.pos.Moon.lon).name}, ${Math.round(sky.illumination * 100)}% illuminated, with the Sun in ${signOf(sky.pos.Sun.lon).name}. ${aspects.length ? `${aspects.length} major aspects are within three degrees, the tightest being ${bodyName(aspects[0].a)} ${aspects[0].asp.name} ${bodyName(aspects[0].b)}.` : 'No major aspect is within three degrees.'} ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length > 1 ? 'are' : 'is'} retrograde.` : 'All planets are direct.'} The tables below list every aspect and the Moon's path through the week.`)}
+${answer(`The Moon is ${sky.phaseName.toLowerCase()} in ${signOf(sky.pos.Moon.lon).name}, ${Math.round(sky.illumination * 100)}% illuminated, with the Sun in ${signOf(sky.pos.Sun.lon).name}. ${aspects.length ? `${aspects.length} major aspects are within three degrees, the tightest being ${bodyName(aspects[0].a)} ${aspects[0].asp.name} ${bodyName(aspects[0].b)}.` : 'No major aspect is within three degrees.'} ${sky.retro.length ? `${listOf(sky.retro)} ${sky.retro.length > 1 ? 'are' : 'is'} retrograde.` : 'All eight planets are direct.'} The tables below list every aspect and the Moon's path through the week.`)}
 
 <h2>Major aspects in force</h2>
 ${aspects.length ? `
 <div class="card scroll">
 <table>
-  <caption>Angles between the ten planets within three degrees of exact, at ${dayLabel(sky.at)}. Closest first.</caption>
+  <caption>Angles between the ten bodies (the Sun, Moon and eight planets) within three degrees of exact, at ${dayLabel(sky.at)}. Closest first.</caption>
   <thead><tr><th>Aspect</th><th>Between</th><th class="num">Orb</th><th>Reads as</th></tr></thead>
   <tbody>${aspects.map((a) => `<tr>
     <td><span class="glyph">${a.asp.glyph}</span> ${a.asp.name}</td>
@@ -837,7 +838,7 @@ ${aspects.length ? `
     <td>${a.asp.tone}</td>
   </tr>`).join('')}</tbody>
 </table>
-</div>` : '<p>No aspect between the planets is inside a three degree orb at this moment. Quiet skies are common: the planets spend much of their time between exact contacts.</p>'}
+</div>` : '<p>No aspect between the ten bodies is inside a three degree orb at this moment. Quiet skies are common: the bodies spend much of their time between exact contacts.</p>'}
 <p class="small muted">Orb is the distance from exact, so a smaller number means a stronger aspect. The app shows the same list against your natal points, where a transit becomes personal.</p>
 
 <h2>The week ahead</h2>

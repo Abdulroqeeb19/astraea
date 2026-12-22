@@ -53,6 +53,48 @@ export function lettersSum(name, mode) {
   return sum;
 }
 
+/** Every reduction step, so a reader can check the arithmetic. */
+export function reduceSteps(n, keepMasters = true) {
+  if (!Number.isFinite(n) || n <= 0) return [];
+  const steps = [n];
+  let cur = n;
+  while (cur > 9) {
+    if (keepMasters && (cur === 11 || cur === 22 || cur === 33)) break;
+    cur = String(cur).split('').reduce((a, d) => a + Number(d), 0);
+    steps.push(cur);
+  }
+  return steps;
+}
+
+/**
+ * Letter-by-letter working for the name on file. Returns every Latin letter
+ * with its value, marks which letters count for the chosen mode, and keeps the
+ * sum and the reduction steps. The same function feeds the page and the
+ * tests, so the shown arithmetic cannot drift from the calculator.
+ */
+export function letterBreakdown(name, mode = 'all') {
+  const letters = [];
+  for (const ch of foldName(name)) {
+    if (!LETTERS[ch]) continue;
+    const vowel = VOWELS.has(ch);
+    const used = mode === 'all' || (mode === 'vowels' && vowel) || (mode === 'consonants' && !vowel);
+    letters.push({ ch, value: LETTERS[ch], vowel, used });
+  }
+  const counted = letters.filter((l) => l.used);
+  const total = counted.reduce((s, l) => s + l.value, 0);
+  return {
+    name: String(name ?? ''),
+    mode,
+    letters,
+    counted,
+    total,
+    reduced: total > 0 ? reduce(total) : null,
+    steps: reduceSteps(total),
+  };
+}
+
+export const PYTHAGOREAN = { ...LETTERS };
+
 export const NUMBERS = {
   1: {
     title: 'The Initiator', keyword: 'agency',
@@ -182,6 +224,10 @@ export function numerology(profile) {
     birthMonthNum: m,
     birthDay: d,
     birthMonth: m,
+    birthYear: y,
+    nameUsed: name,
+    lifePathRaw,
+    lifePathSteps: reduceSteps(lifePathRaw),
     challenges,
     challengeNumbers: challenges,
     karmicDebts,

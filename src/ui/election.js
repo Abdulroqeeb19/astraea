@@ -181,6 +181,7 @@ export function electionView(state) {
       <label class="el-check"><input type="checkbox" name="strict" ${e.strict ? 'checked' : ''}><span>Exclude a void-of-course Moon</span></label>
       <label class="el-check"><input type="checkbox" name="weekends" ${e.skipWeekends ? 'checked' : ''}><span>Weekdays only</span></label>
     </div>
+    <p class="el-hint">Times are local to ${e.lat != null ? esc(e.placeLabel || 'the chosen place') : 'the chosen place'}${e.tz ? ` (${esc(e.tz)})` : ''}. On the sample chart the location starts empty so the search uses your own place.</p>
 
     <div class="el-actions">
       <button class="btn primary" type="submit">${e.results ? 'Search again' : 'Find windows'}</button>
@@ -188,6 +189,11 @@ export function electionView(state) {
     </div>
     ${e.error ? `<p class="el-error state state-error" role="alert">${esc(e.error)}</p>` : ''}
   </form>
+
+  <details class="card el-method">
+    <summary>How the ranking works</summary>
+    <p class="small muted">Each candidate moment is scored from 0 to 100 from the chart of that moment at the chosen place. Suitability bands: High from 72, Good from 60, Workable from 48. The search keeps every moment with a score of 50 or more and no void-of-course Moon (when that option is on), then groups touching 20-minute steps into windows. A window score is 60 per cent of its average plus 40 per cent of its peak. Windows are sorted by score first, then by fewer warnings, then by how well the Moon sign suits the activity. Windows with a hard warning are moved below clean ones. If the strict rules leave nothing, the search shows the least compromised moments and says so.</p>
+  </details>
 
   <div id="el-output">${resultSection(state, natal)}</div>`;
 }

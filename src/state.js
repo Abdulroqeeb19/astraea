@@ -16,6 +16,8 @@ export const state = {
   month: null,
   events: null,
   eventFilter: 'all',
+  eventQuery: '',
+  eventPage: 1,
   analysis: 'overview',
   election: null,
   now: null,
@@ -47,6 +49,8 @@ export function resetState() {
   state.month = null;
   state.events = null;
   state.eventFilter = 'all';
+  state.eventQuery = '';
+  state.eventPage = 1;
   state.analysis = 'overview';
   state.election = null;
   state.now = null;

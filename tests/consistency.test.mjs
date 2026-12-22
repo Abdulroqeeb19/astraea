@@ -65,15 +65,27 @@ test('the 15 degree claim is qualified as an average', () => {
   }
 });
 
-test('the caching statement is identical on the three pages that make it', () => {
+test('the daily snapshot note is identical on the three pages that make it, with no developer caching words', () => {
   const pages = ['/ephemeris', '/horoscope', '/horoscope/aries']
     .map((p) => pageFor(p, new URL(`https://astraea.test${p}`)));
-  const lines = pages.map((page) => (page.body.match(/Caching: [^<]+/) || [])[0]);
-  assert.ok(lines.every(Boolean), 'every page carries the caching note');
+  const lines = pages.map((page) => (page.body.match(/This page uses one sky snapshot[^<]+/) || [])[0]);
+  assert.ok(lines.every(Boolean), 'every page carries the snapshot note');
   assert.equal(new Set(lines).size, 1, `the notes differ: ${lines.join(' | ')}`);
   for (const page of pages) {
     assert.ok(!/computed per request/i.test(page.body),
       `${page.path} still claims the sky is computed per request`);
+    assert.ok(!/\bcach(?:e|ed|ing)\b/i.test(page.body),
+      `${page.path} still uses developer caching language`);
+  }
+});
+
+test('every public page calls the Sun, Moon and planets bodies, not ten planets', () => {
+  for (const path of htmlPaths()) {
+    const page = pageFor(path, new URL(`https://astraea.test${path}`));
+    const text = readable(page.body);
+    assert.ok(!/ten planets/i.test(text), `${path} calls the ten bodies ten planets`);
+    assert.ok(!/all planets are direct/i.test(text), `${path} calls the Sun and Moon planets in the direct sentence`);
+    assert.ok(!/other planets/i.test(text), `${path} counts the Sun or Moon as another planet`);
   }
 });
 

@@ -139,7 +139,7 @@ ${list([...byGroup('about'), ...byGroup('legal')])}
 ## Facts worth quoting
 - Positions are apparent geocentric ecliptic longitudes in the tropical zodiac, computed with astronomy-engine.
 - Houses are Placidus by default, whole sign by choice, with an automatic Porphyry fallback above the polar circle.
-- Measured disagreement with the Swiss Ephemeris: under 20 arcseconds for the ten planets, under 10 for the Ascendant, Midheaven and cusps, checked at six reference instants.
+- Measured disagreement with the Swiss Ephemeris: under 20 arcseconds for the ten bodies (the Sun, Moon and eight planets), under 10 for the Ascendant, Midheaven and cusps, checked at six reference instants.
 - Numerology is Pythagorean, with master numbers 11, 22 and 33 kept unreduced.
 - A natal chart is computed in the browser. Only the optional digest and one-time unlocks store chart details on the server; the digest waits for double opt-in.
 - Astrology here is for entertainment and reflection and gives no medical, legal, financial or safety advice.
@@ -266,7 +266,7 @@ export function openapi(site) {
       title: 'Cosmoryth public sky API',
       version: '1.0.0',
       summary: 'Computed planetary positions and lunar state. Non-personal data only.',
-      description: 'Read-only endpoints over the same ephemeris the Cosmoryth app uses. No endpoint accepts or returns birth data, and no key is required. Responses are cached per UTC day.',
+      description: 'Read-only endpoints over the same ephemeris the Cosmoryth app uses. No endpoint accepts or returns birth data, and no key is required. Responses are computed once per UTC day.',
       contact: { url: `${site.url}/contact` },
       license: { name: 'Terms of use', url: `${site.url}/terms` },
     },
@@ -276,7 +276,7 @@ export function openapi(site) {
         get: {
           operationId: 'getSkyToday',
           summary: "Today's planetary positions and lunar state",
-          description: 'Apparent geocentric ecliptic longitudes for the ten planets at 12:00 UTC, with daily motion and retrograde state. Values are computed once per UTC day. `schemaVersion` and `libraryVersion` name the response shape and the ephemeris library that produced it.',
+          description: 'Apparent geocentric ecliptic longitudes for the ten bodies (the Sun, Moon and eight planets) at 12:00 UTC, with daily motion and retrograde state. Values are computed once per UTC day. `schemaVersion` and `libraryVersion` name the response shape and the ephemeris library that produced it.',
           responses: {
             200: {
               description: 'A snapshot of the sky.',

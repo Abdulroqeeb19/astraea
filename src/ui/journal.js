@@ -184,13 +184,14 @@ export function journalView(profile, entries) {
 
   if (!list.length) {
     return `
-    <p class="eyebrow">Journal | evidence</p>
-    <h1 style="margin-bottom:8px">Does the method hold?</h1>
-    <p class="muted" style="max-width:720px;margin-bottom:22px">Every green, yellow and red day can be marked once it is over. This page tallies how often each colour was right, for this chart.</p>
+    <p class="eyebrow">Journal | reflection</p>
+    <h1 style="margin-bottom:8px">A diary of coloured days</h1>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Every green, yellow and red day can be marked once it is over. This page is a personal record for reflection. It counts your own notes by colour for this chart. It does not test or prove any claim.</p>
     <div class="card journal-empty">
       <div class="journal-empty-mark"></div>
       <h3>Nothing marked yet</h3>
-      <p class="small muted">Open the Calendar, pick a day that has already passed, and answer one question in the Journal card. Seven markings is about where the numbers start to mean something.</p>
+      <p class="small muted">Open the Calendar, pick a day that has already passed, and answer one question in the Journal card. Use it to notice your own patterns, not to score the method.</p>
+      <p class="small muted">Your marks stay in this browser only. You can download them as a CSV file or delete them at any time.</p>
       <button class="btn primary" data-view="calendar">Go to the calendar</button>
     </div>`;
   }
@@ -201,7 +202,7 @@ export function journalView(profile, entries) {
     return `<div class="journal-bar">
       <span class="jb-name ${c}">${LABEL[c]}</span>
       <span class="jb-track"><i class="${c}" style="width:${b.marked ? Math.max(3, w) : 0}%"></i></span>
-      <span class="jb-value">${b.marked ? `${b.hits} / ${b.marked} | ${pct(b.rate)}` : 'not marked'}</span>
+      <span class="jb-value">${b.marked ? `${b.hits} of ${b.marked} marked as it went` : 'not marked'}</span>
     </div>`;
   }).join('');
 
@@ -215,30 +216,29 @@ export function journalView(profile, entries) {
     </div>`).join('');
 
   const thin = s.total < 7;
-  const headline = thin
-    ? `${s.hits} of ${s.total} marked ${s.total === 1 ? 'day' : 'days'} went as the colour said`
-    : `${pct(s.rate)} of coloured days went as called`;
+  const headline = `${s.hits} of ${s.total} marked ${s.total === 1 ? 'day' : 'days'} went as the colour suggested`;
 
   return `
-    <p class="eyebrow">Journal | evidence</p>
-    <h1 style="margin-bottom:8px">Does the method hold?</h1>
-    <p class="muted" style="max-width:720px;margin-bottom:22px">Your own record of whether green delivered, yellow felt thin and red resisted, tallied by colour for this exact chart. Nothing here is sent anywhere.</p>
+    <p class="eyebrow">Journal | reflection</p>
+    <h1 style="margin-bottom:8px">A diary of coloured days</h1>
+    <p class="muted" style="max-width:720px;margin-bottom:22px">Your own record of whether green delivered, yellow felt thin and red resisted, tallied by colour for this exact chart. This is a reflection diary only. It is not a test of the method, and a small tally says more about your week than about the sky. Your marks stay in this browser. Nothing here is sent anywhere.</p>
 
     <div id="journal-view" data-profile="${esc(profileKey(profile))}">
     <div class="card">
       <div class="journal-hero">
-        <div class="jh-num">${pct(s.rate)}</div>
+        <div class="jh-num">${s.total}</div>
         <div>
           <div class="hero-label">${headline}</div>
           <p class="small muted" style="margin-top:6px;max-width:58ch">${thin
-            ? `Keep marking. Under seven days this is anecdote, not evidence - the point is to find out slowly, not to win an argument today.`
-            : `A high overall rate can still hide one colour being consistently wrong.`}</p>
+            ? `Keep marking if it is useful to you. Under seven days this is a few notes, not a pattern.`
+            : `Read this as a prompt to look back on your own week. A tally is not proof of anything.`}</p>
         </div>
       </div>
       <div class="journal-bars">${rows}</div>
+      <p class="small muted">Storage: your journal is saved in this browser only, keyed to this chart. Download a copy or delete it below. Cleaning this browser's site data also removes it.</p>
       <div class="journal-actions">
         <button type="button" class="btn ghost sm" data-journal-export>Download as CSV</button>
-        <button type="button" class="linkish" data-journal-clear>Clear the whole journal</button>
+        <button type="button" class="linkish" data-journal-clear>Delete the whole journal</button>
       </div>
     </div>
 
@@ -250,7 +250,7 @@ export function journalView(profile, entries) {
     </div>
     </div>
 
-    <p class="tiny muted" style="margin-top:16px;max-width:820px;line-height:1.75">Scores are frozen at the moment you marked them, so a later recast cannot rewrite your record. Be as willing to mark a miss as a hit - a journal that only agrees with itself proves nothing.</p>`;
+    <p class="tiny muted" style="margin-top:16px;max-width:820px;line-height:1.75">Scores are frozen at the moment you marked them, so a later recast cannot rewrite your record. Be as willing to mark a miss as a hit. A diary that only agrees with itself is not useful for reflection.</p>`;
 }
 
 function toCsv(entries) {

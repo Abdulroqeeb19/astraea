@@ -137,9 +137,9 @@ function financialBody(d) {
   return `
   <div class="card voc-hero">
     <div class="voc-hero-copy">
-      <p class="eyebrow">Current financial climate</p>
-      <div class="voc-hero-title">Money is <span class="${band}">${BAND_LABEL[band].toLowerCase()}</span> right now</div>
-      <p class="muted small">Income is read from the ${esc(h2.signName)} 2nd house and its ruler ${esc(h2.ruler)}; shared money and debt from the ${esc(h8.signName)} 8th, ruled by ${esc(h8.ruler)}; what your standing pays from the ${esc(h10.signName)} 10th; and gains through the network from the ${esc(h11.signName)} 11th.</p>
+      <p class="eyebrow">Reflection prompt | current symbolic tone</p>
+      <div class="voc-hero-title">A moment to reflect on money</div>
+      <p class="muted small">Current tone: <span class="${band}">${BAND_LABEL[band].toLowerCase()}</span>. Use this page as a set of questions to consider, not as a forecast or a signal. Income is read from the ${esc(h2.signName)} 2nd house and its ruler ${esc(h2.ruler)}; shared money and debt from the ${esc(h8.signName)} 8th, ruled by ${esc(h8.ruler)}; what your standing pays from the ${esc(h10.signName)} 10th; and gains through the network from the ${esc(h11.signName)} 11th.</p>
       <div class="voc-hero-pills">
         <span class="pill ${f.investment.mercuryRetro ? 'violet' : 'green'}">${mercury}</span>
         <span class="pill">Venus in ${esc(f.planets[0].now.split(' | ')[0])}</span>
@@ -149,24 +149,24 @@ function financialBody(d) {
     </div>
     <div class="voc-gauge">
       <div class="voc-gauge-n">${avg}</div>
-      <div class="voc-gauge-l">money houses, averaged</div>
+      <div class="voc-gauge-l">money houses, averaged tone</div>
       ${bar(avg, band)}
-      <p class="tiny muted">Four houses, each scored from its cusp, its ruler\'s condition, natal occupants and live transits.</p>
+      <p class="tiny muted">Four houses, each given a symbolic tone from its cusp, its ruler\'s condition, natal occupants and live transits. The number is a reflection aid, not a prediction.</p>
     </div>
   </div>
 
   <section class="voc-block">
-    ${sectionHead('Where the money lives', 'second | eighth | tenth | eleventh')}
+    ${sectionHead('Money themes to reflect on', 'second | eighth | tenth | eleventh')}
     <div class="voc-house-grid">${houses.map(houseCard).join('')}</div>
   </section>
 
   <section class="voc-block">
-    ${sectionHead('The three planets of value', 'Venus | Jupiter | Saturn')}
+    ${sectionHead('Values to reflect on: Venus, Jupiter, Saturn', 'what you value and what you charge for it')}
     <div class="voc-planet-grid">${f.planets.map(moneyPlanetCard).join('')}</div>
   </section>
 
   <section class="voc-block">
-    ${sectionHead('Financial transit calendar', 'exact contacts, next six months')}
+    ${sectionHead('Financial reflection prompts', 'exact contacts, next six months')}
     <div class="voc-two">
       <div class="card voc-timeline">${timelineRows(f.activations, 'No exact money contact in the next six months.')}</div>
       <div class="voc-side">
@@ -178,10 +178,10 @@ function financialBody(d) {
           </div>`).join('') : '<p class="small muted">No Jupiter or Saturn house change in the next eighteen months.</p>'}
         </div>
         <div class="card">
-          <div class="card-head"><div class="card-title">Investment timing</div></div>
-          <p class="voc-mini-h">Openings</p>
-          ${f.investment.open.length ? f.investment.open.map((o) => `<div class="voc-mini-row"><b>${esc(o.dateLabel)}</b> ${esc(o.text)}</div>`).join('') : '<p class="small muted">No clean benefic contact in the window.</p>'}
-          <p class="voc-mini-h" style="margin-top:14px">Caution</p>
+          <div class="card-head"><div class="card-title">Investment reflection prompts</div></div>
+          <p class="voc-mini-h">Questions to consider</p>
+          ${f.investment.open.length ? f.investment.open.map((o) => `<div class="voc-mini-row"><b>${esc(o.dateLabel)}</b> ${esc(o.text)}</div>`).join('') : '<p class="small muted">No open benefic contact in the window.</p>'}
+          <p class="voc-mini-h" style="margin-top:14px">Points to review</p>
           ${f.investment.caution.length ? f.investment.caution.map((o) => `<div class="voc-mini-row"><b>${esc(o.dateLabel)}</b> ${esc(o.text)}</div>`).join('') : '<p class="small muted">No hard money contact in the window.</p>'}
           <p class="voc-caveat">${esc(f.investment.note)}</p>
         </div>
@@ -192,19 +192,19 @@ function financialBody(d) {
   <section class="voc-block">
     <div class="voc-three">
       <div class="card">
-        <div class="card-head"><div class="card-title">Income activations<small>2nd | 10th | 11th</small></div></div>
+        <div class="card-head"><div class="card-title">Income review prompts<small>2nd | 10th | 11th</small></div></div>
         ${f.income.length ? f.income.map((i) => `<div class="voc-mini-row"><b>${esc(i.dateLabel)}</b> ${esc(i.text)}</div>`).join('') : '<p class="small muted">Nothing exact in the window.</p>'}
       </div>
       <div class="card">
-        <div class="card-head"><div class="card-title">Debt-management timing<small>8th house contacts</small></div></div>
+        <div class="card-head"><div class="card-title">Debt review prompts<small>8th house contacts</small></div></div>
         ${f.debt.length ? f.debt.map((i) => `<div class="voc-mini-row"><b>${esc(i.dateLabel)}</b> ${esc(i.text)}</div>`).join('') : '<p class="small muted">No exact 8th-house contact in the window.</p>'}
         <p class="voc-caveat">Use a contact to review terms and consolidate - not to borrow more because the sky looks agreeable.</p>
       </div>
       <div class="card">
-        <div class="card-head"><div class="card-title">Business partnership indicators<small>7th and 8th houses</small></div><span class="pill">${esc(f.partnership.rating)}</span></div>
+        <div class="card-head"><div class="card-title">Partnership reflection prompts<small>7th and 8th houses</small></div><span class="pill">${esc(f.partnership.rating)}</span></div>
         ${f.partnership.lines.map((l) => `<p class="voc-mini-row">${esc(l)}.</p>`).join('')}
         <div class="voc-cta-row">
-          <button class="btn ghost sm" data-voc-election="financial-negotiation">Time a negotiation</button>
+          <button class="btn ghost sm" data-voc-election="financial-negotiation">Explore a negotiation date</button>
         </div>
       </div>
     </div>
@@ -241,7 +241,7 @@ function careerBody(d) {
   </div>
 
   <section class="voc-block">
-    ${sectionHead('Career strengths', 'read from the angles and the significators')}
+    ${sectionHead('Career themes to reflect on', 'read from the angles and the significators')}
     <div class="voc-strength-grid">
       ${c.strengths.map((s) => `<div class="voc-strength">
         <div class="voc-strength-glyph">${s.glyph}</div>
@@ -258,7 +258,7 @@ function careerBody(d) {
         ${c.themes.map((t) => `<div class="voc-theme"><div class="voc-theme-label">${esc(t.label)}</div><p>${esc(t.text)}</p></div>`).join('')}
       </div>
       <div class="card">
-        <div class="card-head"><div class="card-title">Where you work best<small>culture, pace, texture, structure</small></div></div>
+        <div class="card-head"><div class="card-title">Working conditions to consider<small>culture, pace, texture, structure</small></div></div>
         ${c.environments.map((e) => `<div class="voc-theme"><div class="voc-theme-label">${esc(e.label)}</div><p>${esc(e.text)}</p></div>`).join('')}
       </div>
     </div>
@@ -268,8 +268,8 @@ function careerBody(d) {
     <div class="card voc-ent">
       <div class="voc-ent-top">
         <div>
-          <div class="card-title">Entrepreneurship indicators</div>
-          <p class="muted small" style="margin-top:6px">Whether the chart\'s temperament leans toward building something of your own, or toward a structure that holds you.</p>
+          <div class="card-title">Working for yourself: indicators</div>
+          <p class="muted small" style="margin-top:6px">A reflective read on whether this chart\'s temperament leans toward building something of your own, or toward a structure that holds you.</p>
         </div>
         <span class="voc-badge ${ent.band}">${esc(ent.rating)}</span>
       </div>
@@ -280,31 +280,31 @@ function careerBody(d) {
   </section>
 
   <section class="voc-block">
-    ${sectionHead('Career transition periods', 'outer planets to the Midheaven, the 10th, the 6th, Sun and Saturn - next 18 months')}
+    ${sectionHead('Career review periods', 'outer planets to the Midheaven, the 10th, the 6th, Sun and Saturn - next 18 months')}
     <div class="card voc-timeline">${timelineRows(c.transitions, 'No outer-planet contact to the career axis in the next eighteen months.')}</div>
   </section>
 
   <section class="voc-block">
     <div class="voc-two">
       <div class="card">
-        <div class="card-head"><div class="card-title">Networking periods<small>contacts to the 11th house</small></div></div>
+        <div class="card-head"><div class="card-title">Networking prompts<small>contacts to the 11th house</small></div></div>
         <p class="voc-netline">${esc(c.networkingLine)}</p>
         ${c.networking.length ? c.networking.map((n) => `<div class="voc-mini-row"><b>${esc(n.dateLabel)}</b> ${esc(n.text)}</div>`).join('') : '<p class="small muted">No exact 11th-house contact in the next year.</p>'}
-        ${c.jupiterEleventh.length ? `<p class="voc-caveat">Jupiter enters your 11th house on ${esc(c.jupiterEleventh[0].when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))} - a year of alliances, referrals and group ventures.</p>` : ''}
+        ${c.jupiterEleventh.length ? `<p class="voc-caveat">Jupiter enters your 11th house on ${esc(c.jupiterEleventh[0].when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))} - a prompt to think about alliances, referrals and group work.</p>` : ''}
       </div>
       <div class="card">
-        <div class="card-head"><div class="card-title">Professional launch windows<small>best launch days in the business scan</small></div><button class="btn ghost sm" data-voc-election="company-launch">Open in Best dates</button></div>
+        <div class="card-head"><div class="card-title">Launch windows to reflect on<small>highest-ranked launch days in the business scan</small></div><button class="btn ghost sm" data-voc-election="company-launch">Open in Best dates</button></div>
         ${c.launchDays.length ? c.launchDays.map((w) => `<div class="voc-launch">
           <div>
             <div class="voc-launch-date">${esc(w.longDate)}</div>
-            <div class="voc-launch-sub">best moment ${String(w.hh).padStart(2, '0')}:00 at your place${w.voc ? ' | void Moon' : ''}</div>
+            <div class="voc-launch-sub">top-ranked time ${String(w.hh).padStart(2, '0')}:00 at your place${w.voc ? ' | void Moon' : ''}</div>
           </div>
           <div class="voc-launch-right">
             <span class="voc-badge ${w.color === 'green' ? 'good' : w.color === 'yellow' ? 'mixed' : 'hold'}">${w.score}</span>
             <button class="btn ghost sm" data-voc-election="company-launch:${w.iso}">Test</button>
           </div>
-        </div>`).join('') : '<p class="small muted">The scan found no strong launch day.</p>'}
-        <p class="voc-caveat">A launch window is the chart of a moment, judged at your birth place. Use the finder to test a different place and a 20-minute range.</p>
+        </div>`).join('') : '<p class="small muted">The scan found no higher-tone launch day.</p>'}
+        <p class="voc-caveat">A launch window is the chart of a moment, judged at your birth place. Use the finder to test a different place and a 20-minute range. Treat the result as a reflective prompt, not a guarantee.</p>
       </div>
     </div>
   </section>`;
@@ -315,7 +315,7 @@ function careerBody(d) {
 /* ------------------------------------------------------------------ */
 function businessCalendar(b) {
   const cells = b.days.map((day) => `<button class="voc-day ${day.color}" data-voc-election="company-launch:${day.iso}"
-      title="${esc(day.day + ' ' + day.monthShort)} - best ${day.best} for ${esc(day.bestKey)}">
+      title="${esc(day.day + ' ' + day.monthShort)} - tone ${day.best} for ${esc(day.bestKey)}">
       <span class="voc-day-n">${day.day}</span>
       <span class="voc-day-dow">${DOW[day.dow]}</span>
       <span class="voc-day-score">${day.best}</span>
@@ -336,33 +336,33 @@ function businessBody(d, state) {
   return `
   <div class="card voc-hero">
     <div class="voc-hero-copy">
-      <p class="eyebrow">Business timing</p>
-      <div class="voc-hero-title">Seven weeks of working moments</div>
-      <p class="muted small">Every day below is scored from the actual chart of a 10:00 and 15:00 start at your place, across seven business matters. Tap any day to test it in Best dates.</p>
+      <p class="eyebrow">Business timing | reflection prompts</p>
+      <div class="voc-hero-title">Seven weeks of working prompts</div>
+      <p class="muted small">Every day below has a symbolic tone from the chart of a 10:00 and 15:00 start at your place, across seven business matters. Use it as a prompt for reflection. Tap any day to test it in Best dates.</p>
       <div class="voc-hero-pills">
-        <span class="pill green">${b.climate.green} strong days</span>
-        <span class="pill amber">${b.climate.yellow} workable</span>
-        <span class="pill red">${b.climate.red} thin</span>
+        <span class="pill green">${b.climate.green} higher-tone days</span>
+        <span class="pill amber">${b.climate.yellow} mixed-tone</span>
+        <span class="pill red">${b.climate.red} lower-tone</span>
         <span class="pill">${esc(span)}</span>
       </div>
     </div>
     <div class="voc-gauge">
       <div class="voc-gauge-n">${b.bestDays[0]?.best ?? '-'}</div>
-      <div class="voc-gauge-l">best day score</div>
+      <div class="voc-gauge-l">top day tone</div>
       <p class="voc-caveat">Judged for ${esc(state.profile.place || 'your chart place')} at ${b.judgedFor.offset >= 0 ? '+' : '-'}${Math.abs(b.judgedFor.offset)}h. Change your birth data to move the place.</p>
     </div>
   </div>
 
   <section class="voc-block">
-    ${sectionHead('Business launch calendar')}
+    ${sectionHead('Business timing calendar', 'read as reflection prompts')}
     <div class="card voc-cal-card">
       ${businessCalendar(b)}
-      <p class="voc-caveat">Green - a strong chart for a beginning. Amber - workable with clean paperwork. Red - the Moon or the significators are compromised; build behind the scenes. The colour is the best of the seven matters that day.</p>
+      <p class="voc-caveat">Green - a higher-tone chart for a beginning. Amber - mixed, workable with clean paperwork. Red - the Moon or the significators are compromised; a prompt to build behind the scenes. The colour is the highest-ranked of the seven matters that day. This is symbolic timing, not a forecast of success.</p>
     </div>
   </section>
 
   <section class="voc-block">
-    ${sectionHead('Elections for each business matter', 'top days in the scan')}
+    ${sectionHead('Timing prompts for each business matter', 'top-ranked days in the scan')}
     <div class="voc-role-grid">
       ${b.roles.map((r) => `<div class="voc-role">
         <div class="voc-role-top">
@@ -384,7 +384,7 @@ function businessBody(d, state) {
   <section class="voc-block">
     <div class="voc-two">
       <div class="card">
-        <div class="card-head"><div class="card-title">Partnership compatibility<small>how alliances are wired in your chart</small></div><span class="pill">${esc(p.rating)}</span></div>
+        <div class="card-head"><div class="card-title">Partnership reflection prompts<small>how alliances are wired in your chart</small></div><span class="pill">${esc(p.rating)}</span></div>
         <div class="voc-scoreline" style="max-width:340px">${bar(p.score, p.band)}<span>${p.score}</span></div>
         ${p.lines.map((l) => `<p class="voc-mini-row">${esc(l)}.</p>`).join('')}
         <p class="voc-mini-h" style="margin-top:14px">Next clean moments to agree terms</p>
@@ -392,14 +392,14 @@ function businessBody(d, state) {
         <p class="voc-caveat">Compatibility here means the terms and timing your chart supports - for a two-person reading, compare both charts in the chart comparison view.</p>
       </div>
       <div class="card">
-        <div class="card-head"><div class="card-title">Business expansion periods<small>Jupiter and Saturn changing house</small></div></div>
+        <div class="card-head"><div class="card-title">Business weather periods<small>Jupiter and Saturn changing house</small></div></div>
         ${b.expansion.length ? b.expansion.slice(0, 6).map((e) => `<div class="voc-row">
           <span class="voc-row-date">${esc(e.dateLabel)}</span>
           <span class="voc-row-glyph">${e.bodyGlyph}</span>
           <div class="voc-row-body"><div class="voc-row-title">${esc(e.title)}</div><div class="voc-row-text">${esc(e.text)}</div></div>
           <span class="voc-row-tag ${e.tone}">${e.body === 'Jupiter' ? 'growth' : 'consolidate'}</span>
         </div>`).join('') : '<p class="small muted">No house change in the next eighteen months.</p>'}
-        <p class="voc-caveat">Expansion here is the seasonal weather for the business, not a signal to spend. Saturn periods are for consolidation; Jupiter periods for opening.</p>
+        <p class="voc-caveat">Expansion here is the seasonal weather for reflection, not a signal to spend or invest. Saturn periods are framed for consolidation; Jupiter periods for opening.</p>
       </div>
     </div>
   </section>
@@ -432,9 +432,9 @@ export function vocationView(state) {
   ${state.natal && state.natal.approx ? '<p class="db-caveat"><b>Birth time unknown:</b> the money houses and career angles are read from a noon chart, so the house placements below are approximate. The significators, signs and aspects are not.</p>' : ''}
   <p class="eyebrow">Money and work</p>
   <h1 style="margin-bottom:8px">Money, work, and the timing of both</h1>
-  <p class="muted" style="max-width:780px;margin-bottom:16px">Not a daily horoscope. Three specialised readings from your own chart: the houses and planets that carry money, the angles and significators that shape a career, and a calendar that scores the actual chart of each business moment.</p>
+  <p class="muted" style="max-width:780px;margin-bottom:16px">Not a daily horoscope and not a forecast. Three reflective readings from your own chart: the houses and planets that carry money, the angles and significators that shape a career, and a calendar that gives a symbolic tone to each business moment. Use them as prompts and questions.</p>
   <div class="voc-disclaimer">
-    <b>Symbolic astrology, not financial advice.</b> Nothing here is a prediction of markets, income or investment performance, and none of it replaces an accountant, a lawyer or your own judgement. The readings describe symbolism, temperament and timing - the decisions remain yours.
+    <b>Symbolic astrology for reflection, not financial advice.</b> Nothing here predicts markets, income, investment performance or the result of any decision, and none of it replaces an accountant, a lawyer or your own judgement. The readings describe symbolism, temperament and timing as prompts. The decisions remain yours.
   </div>
   <div class="an-tabs voc-tabs">
     ${SUBTABS.map(([k, label]) => `<button class="filter ${sub === k ? 'active' : ''}" data-voc="${k}">${label}</button>`).join('')}
