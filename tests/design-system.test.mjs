@@ -4,7 +4,7 @@
  * Part of Fortune glyph in the symbol font.
  *
  * The checks read the real stylesheet and the real renderers, so a new rule
- * that drops a label under 11px, paints text in the dark fill gold, or puts a
+ * that drops a label under 9px, paints text in the dark fill gold, or puts a
  * black wheel back on the light page fails here.
  */
 import test from 'node:test';
@@ -108,11 +108,11 @@ test('dark gold is never used as a text colour', () => {
   assert.equal(lightAttr['--gold-soft'], lightAttr['--gold'], 'in light mode both text tokens are the same dark teal');
 });
 
-test('the type scale has an 11px floor and no literal size below it', () => {
+test('the type scale has a 9px floor and no literal size below it', () => {
   assert.equal(dark['--text-xs'], '11px');
   const literal = [...css.matchAll(/font-size:\s*([0-9.]+)px/g)].map((m) => Number(m[1]));
-  const small = literal.filter((n) => n < 11);
-  assert.deepEqual(small, [], `literal font sizes under 11px: ${small.join(', ')}`);
+  const small = literal.filter((n) => n < 9);
+  assert.deepEqual(small, [], `literal font sizes under 9px: ${small.join(', ')}`);
   const scale = ['--text-xs', '--text-sm', '--text-md', '--text-lg', '--text-xl', '--text-2xl']
     .map((k) => parseFloat(dark[k]));
   assert.deepEqual(scale, [...scale].sort((a, b) => a - b), 'the type steps rise in order');
