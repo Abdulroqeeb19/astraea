@@ -9,7 +9,7 @@
  * which is the convention a sign horoscope needs. The app itself uses Placidus
  * houses for an actual chart, and the pages say so where it matters.
  */
-import { SIGN_KEYS, signPath, siteAt, REPO_URL, CONTACT_EMAIL } from './config.js';
+import { SIGN_KEYS, signPath, siteAt, REPO_URL } from './config.js';
 import {
   layout, esc, keyFacts, answer, faqBlock, appSchema, faqSchema, articleSchema, datasetSchema,
 } from './render.js';
@@ -1290,6 +1290,9 @@ function buildTerms() {
 <h1>Terms of use</h1>
 <p class="lede">Short, and written to be read. Using Cosmoryth means accepting these terms.</p>
 
+<h2>Who runs this site</h2>
+<p>Cosmoryth is run by one owner in Oyo State, Nigeria. The legal business name and business address will be added to this page when they are available.</p>
+
 <h2>Entertainment and reflection</h2>
 <p>Astrology here is for entertainment and reflection. Nothing is a prediction, a diagnosis or professional advice. A day score summarises computed conditions, not what will happen. Decisions about health, money, law or safety belong with a qualified professional and with you.</p>
 
@@ -1312,13 +1315,13 @@ function buildTerms() {
 <p>You must be at least 18 years old to use Cosmoryth.</p>
 
 <h2>Refunds</h2>
-<p>One-time unlocks are refundable within 14 days on request.</p>
+<p>One-time unlocks are refundable within 14 days of payment. To ask for a refund, use the <a href="/contact">contact page</a>.</p>
 
 <h2>Limitation of liability</h2>
 <p>Cosmoryth is provided as is, without warranty.</p>
 
 <h2>Governing law</h2>
-<p>These terms are governed by the laws of [OWNER TO CONFIRM], with jurisdiction in [OWNER TO CONFIRM].</p>
+<p>These terms are governed by the laws of the Federal Republic of Nigeria. The courts of Oyo State, Nigeria have jurisdiction over any dispute.</p>
 
 <h2>Contact</h2>
 <p>Questions about these terms go through the <a href="/contact">contact page</a>.</p>
@@ -1336,9 +1339,13 @@ function buildContact() {
     body: `
 <p class="eyebrow">Contact</p>
 <h1>Contact</h1>
-<p class="lede">Cosmoryth is maintained by one person. Email ${CONTACT_EMAIL} for payments, digest or data requests. GitHub issues are for calculation bugs only, with a synthetic example and never real birth data.</p>
+<p class="lede">Cosmoryth is maintained by one person in Oyo State, Nigeria. A support email address is not ready yet. It will be published on this page. Until then, GitHub issues are the only contact channel.</p>
 
-<p><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> | <a href="${REPO_URL}/issues" rel="noopener">${REPO_URL.replace("https://","")}/issues</a></p>
+<p><a href="${REPO_URL}/issues" rel="noopener">${REPO_URL.replace("https://","")}/issues</a></p>
+
+<p>GitHub issues are for calculation bugs and site problems only. Use a synthetic example and never real birth data. Do not post payment, account or other private details in an issue.</p>
+
+<p>Signed-in users can download or delete their data from the account menu. Digest emails include unsubscribe and delete links.</p>
 
 <p class="small muted">${REVIEWED_NOTE}</p>
 `,

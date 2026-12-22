@@ -16,6 +16,8 @@ import { PHASE_NAMES } from '../src/astro/lunar.js';
 import { CONTENT_STAMP } from '../src/data/content-stamp.js';
 import { buildNatalChart, transitsToNatal, transitToTransit } from '../src/astro/chart.js';
 import { positionsAt } from '../src/astro/astronomy.js';
+import { dominance } from '../src/astro/dominance.js';
+import { analysisView } from '../src/ui/analysis.js';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -197,6 +199,82 @@ test('numerology copy calls the score a composite wherever it is folded in', () 
   const pages = pageFor('/numerology', new URL('https://astraea.test/numerology'));
   assert.match(pages.body, /composite/i, 'the numerology page does not label the score composite');
   assert.match(pages.body, /component/i);
+});
+
+const PLANET_ORDER = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+
+test('dominance claims state their counting rule and match the chart', () => {
+  const charts = [
+    new Date(Date.UTC(1990, 5, 15, 18, 32)),
+    new Date(Date.UTC(1985, 0, 3, 9, 10)),
+    new Date(Date.UTC(2001, 8, 21, 23, 45)),
+  ].map((dateUTC) => buildNatalChart({
+    name: 'Test', dateUTC, lat: 51.5074, lon: -0.1278, offset: 0, place: 'London', houseSystem: 'placidus',
+  }));
+
+  for (const natal of charts) {
+    const dom = dominance(natal);
+    const text = dom.paragraphs.join('\n');
+
+    // The most populated sign must match the planet count in the chart.
+    const counts = new Map();
+    for (const p of natal.placements) {
+      if (!PLANET_ORDER.includes(p.body)) continue;
+      counts.set(p.sign, [...(counts.get(p.sign) || []), p.body]);
+    }
+    const max = Math.max(...[...counts.values()].map((l) => l.length));
+    const top = [...counts.entries()].filter(([, l]) => l.length === max);
+    assert.ok(text.includes(`${max} of 10`), 'the planet count is missing');
+    for (const [sign] of top) {
+      assert.ok(text.includes(SIGNS[sign].name), `the top sign ${SIGNS[sign].name} is missing`);
+    }
+    if (top.length > 1) assert.match(text, /share the largest planet count/);
+    else assert.match(text, /holds the most planets/);
+    assert.ok(!/ranked first by weighted emphasis/.test(text), 'the old tie-break claim is back');
+
+    // The counting rules appear next to the claims.
+    assert.match(text, /Counting rule: occupants are the ten planets only/);
+    assert.match(text, /House weight uses the same planet values/);
+    assert.match(text, /Element weights use the planet values only/);
+
+    // A tie is called a tie, never a single winner.
+    const topScore = dom.signs[0].score;
+    const tiedSigns = dom.signs.filter((s) => s.score === topScore);
+    if (tiedSigns.length > 1) assert.match(text, /Weighted emphasis is tied at the top between/);
+    else assert.match(text, /Weighted emphasis is highest in/);
+
+    const topHouse = dom.houses[0].score;
+    const tiedHouses = dom.houses.filter((h) => h.score === topHouse);
+    if (tiedHouses.length > 1) assert.match(text, /House weight is tied at the top between/);
+    else assert.match(text, /has the highest house weight/);
+    assert.ok(!/busiest department/.test(text), '"busiest department" is back');
+
+    // Each closed loop is listed once, in zodiac order.
+    const loopKeys = dom.loops.map((l) => l.slice().sort().join('|'));
+    assert.equal(new Set(loopKeys).size, loopKeys.length, `loops repeat: ${JSON.stringify(dom.loops)}`);
+    for (const loop of dom.loops) {
+      const ordered = loop.slice().sort((a, b) => PLANET_ORDER.indexOf(a) - PLANET_ORDER.indexOf(b));
+      assert.deepEqual(loop, ordered, `loop is not in zodiac order: ${loop.join(', ')}`);
+    }
+
+    // Condition scores are ordered, and every entry shows its score and a reason.
+    const lowScores = dom.weakest.map((p) => p.condition.score);
+    assert.deepEqual(lowScores, [...lowScores].sort((a, b) => a - b));
+    const highScores = dom.strongest.map((p) => p.condition.score);
+    assert.deepEqual(highScores, [...highScores].sort((a, b) => b - a));
+    for (const p of [...dom.strongest, ...dom.weakest]) {
+      assert.equal(typeof p.condition.score, 'number');
+      assert.ok(p.condition.label, 'condition label missing');
+      assert.ok(p.condition.essentialLabel || p.condition.notes.length, 'no reason beside the score');
+    }
+  }
+
+  // The old superlative headings and the difficulty claim do not come back.
+  const html = analysisView(charts[0], null, 'overview');
+  assert.ok(!/Hardest conditions|Best conditions|Strongest and weakest/.test(html), 'a superlative heading is back');
+  assert.match(html, /Highest condition scores/);
+  assert.match(html, /Lowest condition scores/);
+  assert.match(html, /not the difficulty of the life/);
 });
 
 test('Chiron and Lilith stay out of aspects, scores and transits', () => {

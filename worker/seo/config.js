@@ -203,7 +203,6 @@ export const ROUTES = [
 ];
 
 export const REPO_URL = 'https://github.com/Abdulroqeeb19/astraea';
-export const CONTACT_EMAIL = 'CONTACT_EMAIL';
 
 export const SIGN_KEYS = [
   'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',

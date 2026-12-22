@@ -111,6 +111,22 @@ test('no page leaks an unescaped value or an unresolved placeholder', () => {
   }
 });
 
+test('no page ships a placeholder, and the legal terms name the real terms', () => {
+  for (const path of ALL) {
+    const { html } = render(path);
+    assert.doesNotMatch(html, /\bCONTACT_EMAIL\b|\[OWNER TO CONFIRM\]|\[[A-Z][A-Z _-]{2,}\]/, `${path} ships a placeholder`);
+  }
+  const terms = render('/terms').html;
+  assert.match(terms, /laws of the Federal Republic of Nigeria/, 'governing law is not stated');
+  assert.match(terms, /Oyo State, Nigeria have jurisdiction/, 'jurisdiction is not stated');
+  assert.match(terms, /refundable within 14 days of payment/, 'refund window is not stated');
+  assert.match(terms, /at least 18 years old/, 'age limit is not stated');
+  assert.match(terms, /Oyo State, Nigeria\. The legal business name and business address will be added/, 'the operator statement is missing');
+  const contact = render('/contact').html;
+  assert.doesNotMatch(contact, /mailto:|CONTACT_EMAIL/, 'the contact page prints an unfinished email link');
+  assert.match(contact, /github\.com\/Abdulroqeeb19\/astraea\/issues/, 'the contact page has no working channel');
+});
+
 test('copy follows the house style: no em dash, no curly quotes, no emoji', () => {
   for (const path of ALL) {
     const { html } = render(path);

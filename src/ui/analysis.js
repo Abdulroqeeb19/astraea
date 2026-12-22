@@ -15,6 +15,20 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const scoreClass = (tone) => (tone === 'good' ? 'good' : tone === 'hard' ? 'hard' : 'mid');
 const signed = (n) => `${n >= 0 ? '+' : ''}${n}`;
 
+/** Each closed loop once, whatever planet the chain started from. */
+function loopList(loops) {
+  const seen = new Set();
+  const out = [];
+  for (const l of loops) {
+    const members = [...new Set(l)];
+    const key = members.slice().sort().join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(members.join(' and '));
+  }
+  return out;
+}
+
 const SUBTABS = [
   ['overview', 'Dominance'],
   ['placements', 'Placements'],
@@ -58,14 +72,14 @@ function overviewPanel(natal, dom) {
       <div class="card-head"><div class="card-title">Signs and houses<small>where the weight sits</small></div></div>
       <div class="an-mini-grid">
         ${signRows.map((s) => `<div class="an-mini">
-          <div class="an-mini-t">${esc(SIGNS[s.sign].name)}</div>
+          <div class="an-mini-t">${esc(SIGNS[s.sign].name)} | weight ${s.score}</div>
           <div class="an-mini-s">${esc(s.why.join(', '))}</div>
         </div>`).join('')}
       </div>
       <div class="an-mini-grid" style="margin-top:10px">
         ${houseRows.map((h) => `<div class="an-mini">
-          <div class="an-mini-t">${ordinal(h.house)} house</div>
-          <div class="an-mini-s">${esc(HOUSES[h.house - 1].theme)}</div>
+          <div class="an-mini-t">${ordinal(h.house)} house | weight ${h.score}</div>
+          <div class="an-mini-s">${esc(h.why.join(', '))}</div>
         </div>`).join('')}
       </div>
       <div class="an-tags">
@@ -88,7 +102,7 @@ function overviewPanel(natal, dom) {
       ${dom.finals.length
         ? dom.finals.map((f) => `<p class="an-para"><b>${esc(bodyName(f.final))}</b> holds ${esc(f.bodies.map(bodyName).join(', '))} - in ${esc(SIGNS[natal.points[f.final].sign].name)}, ${ordinal(natal.points[f.final].house)} house.</p>`).join('')
         : '<p class="an-para muted">No single dispositor: the chains close into loops, so authority in this chart is negotiated rather than fixed.</p>'}
-      ${dom.loops.length ? `<p class="an-note">Closed loop${dom.loops.length > 1 ? 's' : ''}: ${dom.loops.map((l) => esc([...new Set(l)].join(' and '))).join('; ')}</p>` : ''}
+      ${dom.loops.length ? `<p class="an-note">Closed loop${dom.loops.length > 1 ? 's' : ''}: ${loopList(dom.loops).map(esc).join('; ')}</p>` : ''}
       <div class="an-tags">
         ${dom.stelliums.map((s) => `<span class="chip gold">${esc(s.label)}: ${esc(s.bodies.map(bodyName).join(', '))}</span>`).join('')}
       </div>
@@ -105,21 +119,22 @@ function overviewPanel(natal, dom) {
       : '<p class="an-para muted">No grand trine, T-square, grand cross, yod or kite within the major orbs. The chart works through pairs rather than closed shapes.</p>'}
   </div>
 
-  <h2 class="an-h2">Strongest and weakest</h2>
+  <h2 class="an-h2">Condition scores</h2>
+  <p class="an-note" style="margin-bottom:12px">Each condition score adds the factors in the Dignity tab for one planet: essential dignity, triplicity, term, face, sect, solar phase, angularity, retrogression and reception. It scores the condition of the placement, not the difficulty of the life. Ties stay in zodiac order. The three highest and three lowest of the ten planets are shown with their score, label and first reason.</p>
   <div class="an-two">
     <div class="card">
-      <div class="card-head"><div class="card-title">Best conditions</div></div>
+      <div class="card-head"><div class="card-title">Highest condition scores</div></div>
       ${dom.strongest.map((p) => `<div class="an-strong">
         <div><b>${esc(bodyName(p.body))}</b> in ${esc(SIGNS[p.placement.sign].name)}, ${ordinal(p.placement.house)}
-        <div class="an-note">${esc(p.condition.essentialLabel)}${p.condition.angularity.key === 'angular' ? ' | angular' : ''}</div></div>
+        <div class="an-note">${esc(p.condition.label)} | ${esc(p.condition.notes[0] || p.condition.essentialLabel)}</div></div>
         <span class="an-score ${scoreClass(p.condition.tone)}">${signed(p.condition.score)}</span>
       </div>`).join('')}
     </div>
     <div class="card">
-      <div class="card-head"><div class="card-title">Hardest conditions</div></div>
+      <div class="card-head"><div class="card-title">Lowest condition scores</div></div>
       ${dom.weakest.map((p) => `<div class="an-strong">
         <div><b>${esc(bodyName(p.body))}</b> in ${esc(SIGNS[p.placement.sign].name)}, ${ordinal(p.placement.house)}
-        <div class="an-note">${esc(p.condition.notes[0] || p.condition.essentialLabel)}</div></div>
+        <div class="an-note">${esc(p.condition.label)} | ${esc(p.condition.notes[0] || p.condition.essentialLabel)}</div></div>
         <span class="an-score ${scoreClass(p.condition.tone)}">${signed(p.condition.score)}</span>
       </div>`).join('')}
     </div>
@@ -248,7 +263,7 @@ function dignityPanel(natal) {
       <span class="an-chain-end">${esc(bodyName(final))}</span>
       <span class="an-note">${esc(bodies.map(bodyName).join(', '))} resolve here</span>
     </div>`).join('')}
-    ${report.dispositors.loops.size ? `<p class="an-note">Closed loops: ${[...report.dispositors.loops.values()].map((l) => esc([...new Set(l.chain.map((c) => c.from))].join(' and '))).join('; ')}</p>` : ''}
+    ${report.dispositors.loops.size ? `<p class="an-note">Closed loops: ${loopList([...report.dispositors.loops.values()].map((l) => l.chain.map((c) => c.from))).map(esc).join('; ')}</p>` : ''}
   </div>`;
 }
 

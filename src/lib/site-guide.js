@@ -41,7 +41,7 @@ TABS
 
 COLOURS AND SCORES
 Each day's score blends the Moon's sign and phase, its void-of-course share, transits to the natal chart and the personal number for that day.
-- Green, labelled Favorable: attempt, ask, begin. The strongest days.
+- Green, labelled Favorable: attempt, ask, begin. Favorable days.
 - Yellow, labelled Mixed: a thin veil, mixed conditions, proceed with care.
 - Red, labelled Challenging: withhold, protect, do not launch.
 A colour is a summary, not a command. The reasons under a selected day show what moved the score. Badges on calendar days mark things like the Moon changing sign or a lunation falling that day.

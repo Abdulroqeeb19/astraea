@@ -226,11 +226,14 @@ export function dominance(natal) {
     if (!PLANETS.includes(p.body)) continue;
     const angular = [1, 4, 7, 10].includes(p.house);
     const w = (p.body === 'Sun' || p.body === 'Moon' ? 1.5 : 1) * (angular ? 1.35 : 1);
-    houseScore.set(p.house, (houseScore.get(p.house) || 0) + w);
+    if (!houseScore.has(p.house)) houseScore.set(p.house, { score: 0, why: [] });
+    const e = houseScore.get(p.house);
+    e.score += w;
+    e.why.push(`${bodyName(p.body)} ${Math.round(w * 100) / 100}`);
   }
   const houses = [...houseScore.entries()]
-    .map(([house, score]) => ({ house, score }))
-    .sort((a, b) => b.score - a.score);
+    .map(([house, e]) => ({ house, score: Math.round(e.score * 100) / 100, why: e.why }))
+    .sort((a, b) => b.score - a.score || a.house - b.house);
 
   const stelliums = findStelliums(natal);
   const configurations = findConfigurations(natal);
@@ -239,12 +242,25 @@ export function dominance(natal) {
   const modalities = Object.entries(natal.balance.modalities).sort((a, b) => b[1] - a[1]);
   const missing = ELEMENTS.filter((e) => (natal.balance.elements[e] || 0) === 0);
 
-  const strongest = [...planets].sort((a, b) => b.condition.score - a.condition.score).slice(0, 3);
-  const weakest = [...planets].sort((a, b) => a.condition.score - b.condition.score).slice(0, 3);
+  /* Ties follow zodiac order, so the first three and last three never depend
+     on the order the sort happened to see. */
+  const zodiac = (a, b) => PLANETS.indexOf(a.body) - PLANETS.indexOf(b.body);
+  const strongest = [...planets].sort((a, b) => b.condition.score - a.condition.score || zodiac(a, b)).slice(0, 3);
+  const weakest = [...planets].sort((a, b) => a.condition.score - b.condition.score || zodiac(a, b)).slice(0, 3);
 
+  /* One entry per closed loop: every planet in the loop yields the same chain
+     starting from a different point, so rotate to a stable key and keep it once. */
   const dispositors = finalDispositors(natal);
   const finals = [...dispositors.byFinal.entries()].map(([final, bodies]) => ({ final, bodies }));
-  const loops = [...dispositors.loops.values()].map((l) => l.chain.map((c) => c.from));
+  const seenLoops = new Set();
+  const loops = [];
+  for (const l of dispositors.loops.values()) {
+    const members = [...new Set(l.chain.map((c) => c.from))];
+    const key = members.slice().sort().join();
+    if (seenLoops.has(key)) continue;
+    seenLoops.add(key);
+    loops.push(members.slice().sort((a, b) => PLANETS.indexOf(a) - PLANETS.indexOf(b)));
+  }
 
   /* narrative */
   const top = planets.slice(0, 3);
@@ -266,13 +282,41 @@ export function dominance(natal) {
       : 'They do not aspect each other tightly, so the chart runs on parallel tracks - you can be excellent in one mode while the other stalls, and the work is to translate between them.')
   );
 
-  const popLine = topCount
-    ? `${SIGNS[mostPopulated[0]].name} ${populationTied ? 'shares the largest planet count' : 'holds the most planets'} (${topCount} of 10: ${mostPopulated[1].join(', ')}${populationTied ? ', ranked first by weighted emphasis' : ''}). `
-    : '';
+  /* Every superlative states its counting rule and the evidence beside it. */
+  const joinAnd = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items.join(''));
+  const tiedPopulation = population.filter(([, list]) => list.length === topCount);
+  const populationLine = !topCount ? ''
+    : tiedPopulation.length > 1
+      ? `${joinAnd(tiedPopulation.map(([s, list]) => `${SIGNS[s].name} (${list.join(', ')})`))} share the largest planet count at ${topCount} of 10. `
+      : `${SIGNS[mostPopulated[0]].name} holds the most planets (${topCount} of 10: ${mostPopulated[1].join(', ')}). `;
+
+  const topSignScore = signs[0].score;
+  const tiedSigns = signs.filter((s) => s.score === topSignScore);
+  const emphasisLine = tiedSigns.length > 1
+    ? `Weighted emphasis is tied at the top between ${joinAnd(tiedSigns.map((s) => `${SIGNS[s.sign].name} (${s.score}: ${s.why.join(', ')})`))}. `
+    : `Weighted emphasis is highest in ${SIGNS[signs[0].sign].name} (${signs[0].score}: ${signs[0].why.join(', ')}). `;
+
+  const topHouseScore = houses[0].score;
+  const tiedHouses = houses.filter((h) => h.score === topHouseScore);
+  const houseLine = tiedHouses.length > 1
+    ? `House weight is tied at the top between ${joinAnd(tiedHouses.map((h) => `the ${ordinal(h.house)} house (${h.score}: ${h.why.join(', ')})`))}. `
+    : `The ${ordinal(houses[0].house)} house has the highest house weight (${houses[0].score}: ${houses[0].why.join(', ')}) - ${HOUSES[houses[0].house - 1].theme}. `;
+
+  const elementList = ELEMENTS.map((e) => `${e} ${natal.balance.elements[e] || 0}`).join(', ');
+  const topElements = ELEMENTS.filter((e) => (natal.balance.elements[e] || 0) === elements[0][1]);
+  const lowElements = ELEMENTS.filter((e) => (natal.balance.elements[e] || 0) === elements[3][1]);
+  const topElementLine = topElements.length > 1
+    ? `the largest element weights are ${joinAnd(topElements)}`
+    : `its strongest element is ${ELEMENT_TEXT[elements[0][0]]}`;
+  const lowElementLine = lowElements.length > 1
+    ? `the lowest element weights are ${joinAnd(lowElements)}`
+    : `the thinnest is ${elements[3][0]}`;
+
   paragraphs.push(
-    `${popLine}Weighted emphasis, which adds the Ascendant and Midheaven, is highest in ${SIGNS[signs[0].sign].name} (${signs[0].why.join(', ')}), so the chart\'s default style is ${SIGNS[signs[0].sign].keyword}. ` +
-    `The ${ordinal(houses[0].house)} house is the busiest department - ${HOUSES[houses[0].house - 1].theme} - and it keeps demanding attention whether or not you have chosen it. ` +
-    `Its strongest element is ${ELEMENT_TEXT[elements[0][0]]}; the thinnest is ${elements[3][0]}${missing.length ? `, with no planets at all in ${missing.join(' or ')}` : ''}.`
+    `Counting rule: occupants are the ten planets only; planets count 1 each, the Sun and Moon 1.5, the Ascendant 3 and the Midheaven 2. ` +
+    `${populationLine}${emphasisLine}` +
+    `House weight uses the same planet values and adds 35 per cent in the angular houses 1, 4, 7 and 10. ${houseLine}` +
+    `Element weights use the planet values only: ${elementList}. The chart\'s default style is ${SIGNS[signs[0].sign].keyword}; ${topElementLine}; ${lowElementLine}${missing.length ? `, with no planets at all in ${missing.join(' or ')}` : ''}.`
   );
 
   const rulerCond = conds[chartRuler];
@@ -293,7 +337,7 @@ export function dominance(natal) {
     elements, modalities, missing,
     strongest, weakest,
     chartRuler, rulerCond,
-    finals, loops: loops.filter((l, i) => loops.findIndex((x) => x.join() === l.join()) === i),
+    finals, loops,
     paragraphs,
     dominantElement: elements[0][0],
     dominantModality: modalities[0][0],
