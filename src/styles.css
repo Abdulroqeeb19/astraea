@@ -2145,8 +2145,8 @@ body:has(.modal-back) .ai { display: none; }
    so the full words Favorable, Mixed and Challenging fit inside the cell.
    Scoped to tablet only so phone keeps its own padding and hidden state. */
 @media (min-width: 761px) and (max-width: 900px) {
-  .cal-grid { gap: 4px; }
-  .day { padding-left: 4px; padding-right: 4px; }
+  .cal-grid { gap: 2px; }
+  .day { padding-left: 2px; padding-right: 2px; }
   .day .dmid { flex-wrap: wrap; }
   .day .state { font-size: var(--text-2xs); letter-spacing: -0.5px; }
 }
