@@ -1952,6 +1952,14 @@ body:has(.modal-back) .ai { display: none; }
 
 /* ---------------- remedies redesign ---------------- */
 .remedies-view { display: grid; gap: var(--s5); }
+.remedy-focus-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.remedy-focus-nav label { font-weight: 600; }
+.remedy-focus-nav select { min-width: 0; }
+.remedy-focus-nav button { white-space: nowrap; }
+.remedy-options { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.remedy-option { min-height: 40px; }
+.remedy-focus-detail { display: grid; gap: var(--s3); }
+.remedy-focus-detail section { display: grid; gap: var(--s1); }
 .remedies-head {
   display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s4); flex-wrap: wrap;
 }

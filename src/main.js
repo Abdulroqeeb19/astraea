@@ -810,7 +810,10 @@ function pageFromHistory() {
   const sharedProfile = profileFromHash(window.location.hash);
   if (sharedProfile) { openSharedChart(sharedProfile); return; }
   const next = viewFromLocation();
-  if (next.view === state.view && (next.view !== 'today' || next.dbPage === state.dbPage)) return;
+  if (next.view === state.view && next.view !== 'remedies' && (next.view !== 'today' || next.dbPage === state.dbPage)) return;
+  if (next.view === state.view && next.view === 'remedies') {
+    // Always re-render so a changed ?focus=... is reflected.
+  }
   state.view = next.view;
   if (next.view === 'today') state.dbPage = next.dbPage;
   render();

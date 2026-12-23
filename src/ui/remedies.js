@@ -1,5 +1,6 @@
 import { state } from '../state.js';
 import { chartFactsText } from '../lib/format.js';
+import { SIGNS, PLANETS, HOUSES, ordinal } from '../data/content.js';
 import { transitsToNatal } from '../astro/chart.js';
 import {
   selectRemedies, traditionKey, favoriteRemediesKey, MODULES, TRADITIONS, ALL_REMEDIES, SOURCES,
@@ -24,6 +25,20 @@ const FOCUS_CHOICES = [
   ['mood', 'Mood and energy'],
   ['crisis', 'I need urgent help now'],
 ];
+
+// Planet-focused remedies: each option maps to a natal placement.
+const FOCUS_OPTIONS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+function focusFromUrl() {
+  try { return new URLSearchParams(window.location.search).get('focus'); } catch (e) { return null; }
+}
+function validFocus(value) {
+  const v = String(value || '').toLowerCase();
+  return FOCUS_OPTIONS.some((o) => o.toLowerCase() === v);
+}
+function focusBody(value) {
+  const v = String(value || '').toLowerCase();
+  return FOCUS_OPTIONS.find((o) => o.toLowerCase() === v) || null;
+}
 
 function loadJson(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
@@ -231,9 +246,88 @@ function remedyCard(r) {
     </article>`;
 }
 
+function focusDetailHtml(planet, natal) {
+  const p = (natal.placements || []).find((x) => x.body === planet);
+  if (!p) return '';
+  const sign = SIGNS[p.sign];
+  const house = p.house;
+  const houseTheme = (HOUSES[house - 1] || {}).theme || 'this area of life';
+  const degree = (Number(p.lon) % 30).toFixed(1);
+  const aspects = (natal.aspects || []).filter((a) => a.a === planet || a.b === planet).slice(0, 6);
+  const aspectLines = aspects.length
+    ? aspects.map((a) => {
+        const other = a.a === planet ? a.b : a.a;
+        return `<li>${esc(planet)} ${esc(a.name || a.key)} ${esc(other)}, orb ${Number(a.orb).toFixed(1)}°</li>`;
+      }).join('')
+    : '<li>No major aspects within orb.</li>';
+  const avoidMap = {
+    Sun: 'Avoid tying your worth to being seen; rest is not failure.',
+    Moon: 'Avoid swallowing feelings to keep the peace; name them early.',
+    Mercury: 'Avoid answering before you have heard the whole message.',
+    Venus: 'Avoid pleasing at the cost of your own limit.',
+    Mars: 'Avoid acting on the first surge; wait one breath.',
+    Jupiter: 'Avoid promising more than you can deliver.',
+    Saturn: 'Avoid turning discipline into self-punishment.',
+    Uranus: 'Avoid forcing change on people who did not ask.',
+    Neptune: 'Avoid confusing a mood for a fact.',
+    Pluto: 'Avoid controlling what you can only influence.',
+  };
+  const avoid = avoidMap[planet] || 'Avoid acting on impulse when tired.';
+  return `
+    <section class="remedy-focus-detail" data-remedy-focus-detail="${esc(planet.toLowerCase())}">
+      <h2>${esc(planet)} in ${esc(sign.name)}, ${esc(ordinal(house))} house</h2>
+      <section class="remedy-why">
+        <h3>Why it applies to this chart</h3>
+        <p>${esc(planet)} is in ${esc(sign.name)} at ${esc(degree)}°, in the ${esc(ordinal(house))} house (${esc(houseTheme)}). ${esc(sign.essence)}.</p>
+        <ul>${aspectLines}</ul>
+      </section>
+      <section class="remedy-daily">
+        <h3>What it may look like in daily life</h3>
+        <p>You may notice ${esc(sign.keyword)} themes in the area of ${esc(houseTheme)}. ${aspects.length ? `The aspects above colour how this plays out with others.` : `With no tight aspects, this placement works more quietly on its own.`}</p>
+      </section>
+      <section class="remedy-actions">
+        <h3>3 specific actions</h3>
+        <ol>
+          <li><strong>What:</strong> Note one moment today where ${esc(planet)} shows up as ${esc(sign.name)} (${esc(sign.keyword)}). <strong>When:</strong> each evening. <strong>How often:</strong> daily. <strong>How long:</strong> 5 minutes for 7 days.</li>
+          <li><strong>What:</strong> In the area of ${esc(houseTheme)}, take one small step that fits ${esc(sign.name)}. <strong>When:</strong> a chosen weekday. <strong>How often:</strong> weekly. <strong>How long:</strong> 15 minutes for 4 weeks.</li>
+          <li><strong>What:</strong> Review your notes and adjust one habit. <strong>When:</strong> end of week. <strong>How often:</strong> weekly. <strong>How long:</strong> 10 minutes for 3 weeks.</li>
+        </ol>
+      </section>
+      <section class="remedy-avoid">
+        <h3>One thing to avoid</h3>
+        <p>${esc(avoid)}</p>
+      </section>
+      <section class="remedy-reflection">
+        <h3>Reflection question</h3>
+        <p>How does ${esc(planet)} in ${esc(sign.name)} in the ${esc(ordinal(house))} house ask you to act next?</p>
+      </section>
+    </section>`;
+}
+
+function focusNavHtml(focusKey, focusValid) {
+  return `
+    <div class="remedy-focus-nav">
+      <label for="remedy-focus-select">Focus</label>
+      <select id="remedy-focus-select" name="focus" data-remedy-focus>
+        <option value="" ${!focusValid ? 'selected' : ''}>All options</option>
+        ${FOCUS_OPTIONS.map((o) => `<option value="${esc(o.toLowerCase())}" ${o.toLowerCase() === String(focusKey || '').toLowerCase() ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+      </select>
+      ${focusValid ? '<button type="button" class="btn ghost sm" data-remedy-back>Back to all options</button>' : ''}
+    </div>`;
+}
+
 export function renderRemedies() {
   if (!state.natal || !state.num) {
     return `<div class="card"><h2>Remedies</h2><p class="small muted">Cast a chart first.</p></div>`;
+  }
+  const focusKey = focusFromUrl();
+  const focusValid = validFocus(focusKey);
+  const focusPlanet = focusValid ? focusBody(focusKey) : null;
+  if (focusValid && focusPlanet) {
+    return `<div class="remedies-view">
+      ${focusNavHtml(focusKey, true)}
+      ${focusDetailHtml(focusPlanet, state.natal)}
+    </div>`;
   }
   const focus = selectedFocus();
   if (focus === 'crisis') {
@@ -275,75 +369,8 @@ export function renderRemedies() {
   const consistency = activeMod === 'A' ? (result.consistencyNote || '') : '';
 
   let html = `<div class="remedies-view">
-    <header class="remedies-head">
-      <div class="remedies-head-title">
-        <h1>Remedies</h1>
-        <p class="remedies-lede">Practices matched to your chart and numbers.</p>
-      </div>
-      <div class="remedies-head-controls">
-        <button type="button" class="btn ghost sm" data-remedies-saved>Saved (${favCount})</button>
-        <details class="remedies-personalise"${personaliseOpen ? ' open' : ''}>
-          <summary class="btn ghost sm">Personalise</summary>
-          <div class="remedies-personalise-panel">
-            <div class="field">
-              <label for="remedy-focus">Areas I would like to focus on</label>
-              <select id="remedy-focus">
-                ${FOCUS_CHOICES.map(([v, l]) => `<option value="${esc(v)}" ${v === focus ? 'selected' : ''}>${esc(l)}</option>`).join('')}
-              </select>
-            </div>
-            <div class="field">
-              <label for="remedy-tradition">Faith tradition (optional, opt-in)</label>
-              <select id="remedy-tradition">
-                <option value="" ${tradition === '' ? 'selected' : ''}>None selected</option>
-                ${Object.entries(TRADITIONS).map(([k, t]) => `<option value="${esc(k)}" ${k === tradition ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
-              </select>
-            </div>
-            <p class="small muted">Faith-based content is shown only after you choose a tradition. Your choice is stored in this browser.</p>
-            <p class="small muted">Your focus and tradition stay on this device. Nothing is sent to a server.</p>
-          </div>
-        </details>
-      </div>
-    </header>
-
-    <nav class="remedy-tabs" role="tablist" aria-label="Remedy modules">${tabs}</nav>
-
-    <section class="remedy-module-intro">
-      <p class="remedy-module-intro-text">${esc(intro)}</p>
-      ${consistency ? `<p class="remedy-consistency-note">${esc(consistency)}</p>` : ''}
-      <details class="remedy-about">
-        <summary>About this module</summary>
-        <p class="small">${esc(about)}</p>
-      </details>
-    </section>`;
-
-  if (activeMod === 'D' && !tradition) {
-    html += `<div class="remedy-empty"><p>Choose a tradition to begin.</p></div>`;
-  } else {
-    html += `<div class="remedy-grid">${visible.map(remedyCard).join('')}</div>`;
-    if (more > 0) {
-      html += `<button type="button" class="btn ghost sm remedy-view-all" data-remedy-showmore="${esc(activeMod)}">View all ${all.length}</button>`;
-    }
-    if (!all.length) {
-      html += `<p class="small muted">No remedies match this chart for this module.</p>`;
-    }
-  }
-
-  // Favorites
-  const favIds = [...favorites()];
-  const favRemedies = ALL_REMEDIES.filter((r) => favIds.includes(r.id));
-  html += `<details class="remedies-favorites" data-remedies-favorites>
-    <summary class="sr-only">Saved favorites</summary>
-    <div class="remedies-favorites-panel">
-      <h2>Saved favorites</h2>
-      ${favRemedies.length ? favRemedies.map((r) => `<p>${esc(r.title)}</p>`).join('') : '<p class="small muted">No saved remedies yet.</p>'}
-    </div>
-  </details>`;
-
-  html += `<footer class="remedies-foot">
-    <a href="#" class="remedies-sources-link" data-open-sources>Browse all sources</a>
-  </footer>
-
-  <div class="sr-only" aria-live="polite" data-export-status></div>
+    ${focusNavHtml(focusKey, false)}
+    <div class="remedy-options">${FOCUS_OPTIONS.map((o) => `<button type="button" class="remedy-option" data-remedy-option="${esc(o.toLowerCase())}" data-focus="${esc(o.toLowerCase())}" data-remedy-focus-option="${esc(o.toLowerCase())}">${esc(o)}</button>`).join('')}</div>
   </div>`;
   return html;
 }
@@ -367,6 +394,36 @@ export function wireRemedies(root, { onChange } = {}) {
       if (onChange) onChange();
     });
   }
+
+  const focusNavSelect = root.querySelector('#remedy-focus-select');
+  if (focusNavSelect) {
+    focusNavSelect.addEventListener('change', () => {
+      const value = focusNavSelect.value;
+      const url = new URL(window.location.href);
+      if (value) url.searchParams.set('focus', value);
+      else url.searchParams.delete('focus');
+      window.history.pushState(null, '', `${url.pathname}${url.search}`);
+      if (onChange) onChange();
+    });
+  }
+  root.querySelectorAll('[data-remedy-back]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('focus');
+      window.history.pushState(null, '', `${url.pathname}${url.search}`);
+      if (onChange) onChange();
+    });
+  });
+  root.querySelectorAll('[data-remedy-option], [data-remedy-focus-option], [data-focus]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const value = btn.getAttribute('data-remedy-option') || btn.getAttribute('data-remedy-focus-option') || btn.getAttribute('data-focus');
+      if (!value) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set('focus', value);
+      window.history.pushState(null, '', `${url.pathname}${url.search}`);
+      if (onChange) onChange();
+    });
+  });
 
   const tabButtons = [...root.querySelectorAll('[data-remedy-tab]')];
   tabButtons.forEach((btn) => {
