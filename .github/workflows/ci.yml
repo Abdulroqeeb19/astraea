@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The content stamp reads the history of the content files for the
           # reviewed date and the changelog, so a shallow clone is not enough.
