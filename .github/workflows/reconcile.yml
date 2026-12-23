@@ -23,7 +23,7 @@ jobs:
       - name: Reconcile
         env:
           RECONCILE_TOKEN: ${{ secrets.RECONCILE_TOKEN }}
-          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+          BASE_URL: https://cosmoryth.freebuff.site
         run: |
           set -euo pipefail
           if [ -z "${RECONCILE_TOKEN}" ]; then
@@ -58,7 +58,7 @@ jobs:
       - name: Purge unconfirmed signups
         env:
           MAINTENANCE_TOKEN: ${{ secrets.MAINTENANCE_TOKEN }}
-          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+          BASE_URL: https://cosmoryth.freebuff.site
         run: |
           set -euo pipefail
           if [ -z "${MAINTENANCE_TOKEN}" ]; then

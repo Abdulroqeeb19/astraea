@@ -23,7 +23,7 @@ jobs:
       - name: Download the export
         env:
           BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
-          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+          BASE_URL: https://cosmoryth.freebuff.site
         run: |
           set -euo pipefail
           if [ -z "${BACKUP_TOKEN}" ]; then
