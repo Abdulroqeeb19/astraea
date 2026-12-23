@@ -106,10 +106,10 @@ export function renderWheel(natal) {
     const a1 = angleOf(natal, startLon);
     const a2 = angleOf(natal, startLon + 30);
     const color = `var(--w-el-${SIGNS[i].element})`;
-    s += `<path d="${arcPath(C, C, R.zodiacInner, R.zodiacOuter, a2, a1)}" fill="none" stroke="currentColor" style="stroke:var(--w-line-inner)" stroke-width="0.6" />`;
+    s += `<path d="${arcPath(C, C, R.zodiacInner, R.zodiacOuter, a2, a1)}" fill="none" stroke="currentColor" style="stroke:${color}" stroke-width="0.6" />`;
     const mid = angleOf(natal, startLon + 15);
     const [gx, gy] = polar(C, C, (R.zodiacInner + R.zodiacOuter) / 2, mid);
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="26" style="fill:${color}" fill-opacity="0.92" font-family="${SYMBOL_FONT}">${glyph(SIGNS[i].glyph)}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="11" style="fill:${color};font-weight:700;font-weight:bold" font-weight="bold" font-family="${TEXT_FONT}">${SIGNS[i].name}</text>`;
   }
 
   /* degree ticks: 5 and 30 degrees only */
@@ -199,7 +199,7 @@ export function renderWheel(natal) {
     const [t1x, t1y] = polar(C, C, R.zodiacInner - 9, angleOf(natal, p.lon));
     const [t2x, t2y] = polar(C, C, R.zodiacInner - 16, angleOf(natal, p.lon));
     s += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" style="stroke:var(--w-mark)" stroke-width="1" />`;
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="24" style="fill:var(--w-planet)" font-family="${SYMBOL_FONT}">${glyph(PLANETS[p.body]?.glyph ?? '')}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="24" font-weight="bold" style="fill:var(--w-planet);font-weight:700;font-weight:bold" font-family="${SYMBOL_FONT}">${glyph(PLANETS[p.body]?.glyph ?? '')}</text>`;
     const degTxt = `${Math.floor(p.lon % 30)}°`;
     s += `<text class="wdeg" x="${dx.toFixed(1)}" y="${(dy + 3.5).toFixed(1)}" text-anchor="middle" font-size="11" letter-spacing="0.2" style="fill:var(--w-deg)" font-family="${TEXT_FONT}">${degTxt}${p.retro ? `<tspan font-size="9" style="fill:var(--w-retro)" dx="2">Rx</tspan>` : ''}</text>`;
   }
@@ -207,7 +207,7 @@ export function renderWheel(natal) {
   /* centre */
   const rising = SIGNS[natal.asc / 30 | 0];
   s += `<circle cx="${C}" cy="${C}" r="36" style="fill:var(--w-center-bg);stroke:var(--w-center-line)" stroke-width="0.8" />`;
-  s += `<text x="${C}" y="${C + 1}" text-anchor="middle" font-size="21" style="fill:var(--w-rising)" font-family="${SYMBOL_FONT}">${glyph(rising.glyph)}</text>`;
+  s += `<text x="${C}" y="${C + 1}" text-anchor="middle" font-size="9" font-weight="bold" style="fill:var(--w-rising);font-weight:700;font-weight:bold" font-family="${TEXT_FONT}">${rising.name}</text>`;
   s += `<text x="${C}" y="${C + 19}" text-anchor="middle" font-size="9" letter-spacing="1.6" style="fill:var(--w-rising-label)" font-family="${TEXT_FONT}">RISING</text>`;
 
   s += `</svg>`;
@@ -283,11 +283,11 @@ export function renderBiWheel(natalA, natalB, aspects = []) {
 
   for (const p of (natalA.placements || [])) {
     const [gx, gy] = polar(C, C, R.innerPlanet, ang(p.lon));
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="17" style="fill:var(--w-name)" font-family="${TEXT_FONT}">${p.body}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="17" font-weight="bold" style="fill:var(--w-name);font-weight:700;font-weight:bold" font-family="${TEXT_FONT}">${p.body}</text>`;
   }
   for (const p of (natalB.placements || [])) {
     const [gx, gy] = polar(C, C, R.outerPlanet, ang(p.lon));
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="17" style="fill:var(--w-name)" font-family="${TEXT_FONT}">${p.body}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="17" font-weight="bold" style="fill:var(--w-name);font-weight:700;font-weight:bold" font-family="${TEXT_FONT}">${p.body}</text>`;
   }
 
   s += `</svg>`;
