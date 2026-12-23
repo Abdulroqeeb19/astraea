@@ -22,7 +22,7 @@ jobs:
       - name: The site answers
         env:
           METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
-          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+          BASE_URL: https://cosmoryth.freebuff.site
         run: |
           set -euo pipefail
           body=$(mktemp)
@@ -58,7 +58,7 @@ jobs:
       - name: The digest is fresh
         env:
           METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
-          BASE_URL: https://astraea-project-hrsbi6.freebuff.site
+          BASE_URL: https://cosmoryth.freebuff.site
         run: |
           set -euo pipefail
           if [ -z "${METRICS_TOKEN}" ]; then
