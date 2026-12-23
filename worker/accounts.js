@@ -232,6 +232,11 @@ export async function deleteAccount(env, user) {
   if (address) {
     await env.DB.prepare('DELETE FROM auth_codes WHERE email = ?').bind(address).run();
   }
+  /* Push subscriptions are tied to the account too. The table is created on
+     first use, so a deployment that never enabled push has none to clear. */
+  try {
+    await env.DB.prepare('DELETE FROM push_subscriptions WHERE user_sub = ?').bind(user.sub).run();
+  } catch { /* no push table on this deployment */ }
 }
 
 async function endSession(request, env) {

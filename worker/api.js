@@ -739,10 +739,15 @@ async function verifyUnlock(request, env, ctx) {
   if (amount < amountFor(feature, env)) {
     return json({ ok: false, error: 'The amount paid does not match the price.' }, 400);
   }
+  /* Same rule as the webhook: the price is set in naira, so a payment in
+     another currency does not buy it, whatever its numeric amount. */
+  const currency = String(data.currency || '');
+  if (currency !== 'NGN') {
+    return json({ ok: false, error: 'That payment is not in naira.' }, 400);
+  }
 
   const store = await openEntitlements(env.DB);
   const ref = data.reference || reference;
-  const currency = data.currency || 'NGN';
   await store.recordPayment({ reference: ref, sub: user.sub, feature, chartKey, amount, currency, status: 'success' });
   await store.grant(user.sub, feature, chartKey, { reference: ref, amount, currency });
   return json({ ok: true, feature, chartKey, unlocks: await store.listFor(user.sub) });
@@ -999,7 +1004,9 @@ async function submitTransfer(request, env, ctx) {
 /* Tell the owner by mail that a claim landed. A missing key, a missing address
    or an unhappy mail API must never lose the claim: it is already in D1. */
 async function notifyOwner(env, claim, appUrl) {
-  const recipients = String(env.OWNER_EMAIL || '')
+  /* Both names are accepted: OWNER_EMAIL in the docs, and OWNER_EMAILS on a
+     deployment that already sets the plural form. */
+  const recipients = String(env.OWNER_EMAIL || env.OWNER_EMAILS || '')
     .split(',')
     .map((address) => { try { return normalizeEmail(address); } catch { return ''; } })
     .filter(Boolean);

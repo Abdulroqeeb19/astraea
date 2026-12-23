@@ -1087,6 +1087,18 @@ test('a transfer claim is queued, and only the owner can approve it into an unlo
   } finally { h.restore(); }
 });
 
+test('a claim still reaches the owner when the deployment sets OWNER_EMAILS', async () => {
+  const h = harness({ env: { ...BANK_ENV, OWNER_EMAIL: '', OWNER_EMAILS: 'ops@astraea.test, second@astraea.test' } });
+  try {
+    const res = await call(h.env, '/api/transfers', {
+      method: 'POST', body: transferBody({ transferRef: 'TRX-9010' }), ctx: signedIn('user-5'),
+    });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).notified, true);
+    assert.deepEqual(h.sent.map((m) => m.to[0]), ['ops@astraea.test', 'second@astraea.test']);
+  } finally { h.restore(); }
+});
+
 /* ---------------------------------------------------------------- */
 /* payments: a grant, then a refund that takes it back              */
 /* ---------------------------------------------------------------- */
@@ -1153,6 +1165,45 @@ test('the webhook grants a paid feature and a full refund takes it back', async 
     assert.equal((await handleApi(forged, h.env, new URL(forged.url), {
       user: async () => null, sameOrigin: () => false,
     })).status, 401, 'an unsigned refund event is refused');
+  } finally { h.restore(); }
+});
+
+test('a verify call grants only a successful naira payment at the full price', async () => {
+  const h = harness({ env: { PAYSTACK_SECRET_KEY: 'sk_test_verify_probe' } });
+  const reference = 'COSMORYTH-analysis-verify-1';
+  const key = chartKey(PROFILE);
+  const paid = (over = {}) => ({
+    status: 'success', reference, amount: 650000, currency: 'NGN',
+    metadata: { sub: 'user-1', feature: 'analysis', chartKey: key }, ...over,
+  });
+  let current = paid();
+  global.fetch = async (url, init) => {
+    assert.equal(String(url), `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`);
+    assert.equal(init.headers.Authorization, 'Bearer sk_test_verify_probe');
+    return { ok: true, status: 200, json: async () => ({ status: true, data: current }) };
+  };
+  try {
+    current = paid({ currency: 'USD' });
+    const wrongCurrency = await call(h.env, '/api/paystack/verify', {
+      method: 'POST', body: { reference }, ctx: signedIn('user-1'),
+    });
+    assert.equal(wrongCurrency.status, 400);
+    assert.equal(h.db.unlocks.length, 0, 'a dollar amount equal to the naira number is not the price');
+
+    current = paid({ amount: 640000 });
+    const short = await call(h.env, '/api/paystack/verify', {
+      method: 'POST', body: { reference }, ctx: signedIn('user-1'),
+    });
+    assert.equal(short.status, 400);
+    assert.equal(h.db.unlocks.length, 0);
+
+    current = paid();
+    const ok = await call(h.env, '/api/paystack/verify', {
+      method: 'POST', body: { reference }, ctx: signedIn('user-1'),
+    });
+    assert.equal(ok.status, 200);
+    assert.equal((await ok.json()).ok, true);
+    assert.deepEqual(h.db.unlocks, [{ user_sub: 'user-1', feature: 'analysis', chart_key: key, reference }]);
   } finally { h.restore(); }
 });
 

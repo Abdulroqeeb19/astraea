@@ -547,6 +547,31 @@ test('deleting the account removes the sign-in row and every session', async () 
   assert.equal(e.DB.db.prepare('SELECT COUNT(*) AS n FROM auth_sessions').get().n, 0);
 });
 
+test('deleting the account also drops its push subscriptions', async () => {
+  const e = env();
+  const { cookie } = await signUp(e, { email: 'push@example.com' });
+  const user = await getUser(get('/', cookie), e);
+  e.DB.db.exec('CREATE TABLE push_subscriptions (endpoint TEXT PRIMARY KEY, p256dh TEXT, auth TEXT, user_sub TEXT, created_at TEXT NOT NULL)');
+  const add = e.DB.db.prepare('INSERT INTO push_subscriptions (endpoint, user_sub, created_at) VALUES (?, ?, ?)');
+  add.run('https://push.example/1', user.sub, new Date().toISOString());
+  add.run('https://push.example/2', 'someone-else', new Date().toISOString());
+
+  const res = await handleApi(
+    new Request('https://astraea.test/api/me/delete', {
+      method: 'POST', headers: { origin: 'https://astraea.test', cookie },
+    }),
+    e,
+    new URL('https://astraea.test/api/me/delete'),
+    { user: async () => user, sameOrigin: () => true },
+  );
+  assert.equal(res.status, 200);
+  const left = e.DB.db.prepare('SELECT endpoint, user_sub FROM push_subscriptions').all()
+    .map((r) => ({ endpoint: r.endpoint, user_sub: r.user_sub }));
+  assert.deepEqual(left, [
+    { endpoint: 'https://push.example/2', user_sub: 'someone-else' },
+  ]);
+});
+
 test('the account pages never mention Freebuff and legacy freebuff links are gone', async () => {
   const e = env();
   const page = await handleAuth(get('/auth/signin'), e, new URL('https://astraea.test/auth/signin'));
