@@ -13,7 +13,7 @@ import { buildNatalChart } from '../src/astro/chart.js';
 import { analysisView } from '../src/ui/analysis.js';
 import { letterBreakdown, reduceSteps, PYTHAGOREAN } from '../src/astro/numerology.js';
 import { defaultElection } from '../src/lib/election-default.js';
-import { journalView } from '../src/ui/journal.js';
+import { journalView, entriesFor, record, forget, clearAll, clearAllCharts } from '../src/ui/journal.js';
 import { monthIcs } from '../src/ui/calendar.js';
 import { collectEvents } from '../src/astro/forecast.js';
 import { handleAuth, hashPassword } from '../worker/accounts.js';
@@ -231,6 +231,38 @@ test('Journal drops the pattern claim and keeps export, delete and storage priva
   assert.match(filled, /Nothing here is sent anywhere/);
   assert.ok(!/went as called|not evidence|proves nothing/.test(filled), 'old tally wording is back');
   assert.match(empty, /download them as a CSV file or delete them at any time/);
+});
+
+test('Journal storage drops empty chart keys and account deletion clears every chart', () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  try {
+    const a = { name: 'Alex Rivera', date: '1990-06-15', time: '14:32', lat: 40.7128, lon: -74.006, houseSystem: 'placidus' };
+    const b = { name: 'Sam Doe', date: '1985-01-02', time: '08:00', lat: 6.45, lon: 3.39, houseSystem: 'placidus' };
+    const fields = { iso: '2026-12-01', color: 'green', score: 70 };
+    record(a, fields, 'played', 'A');
+    record(b, fields, 'missed', 'B');
+    assert.equal(Object.keys(JSON.parse(store.get('cosmoryth.journal.v1'))).length, 2);
+
+    forget(a, '2026-12-01');
+    const afterForget = JSON.parse(store.get('cosmoryth.journal.v1'));
+    assert.equal(Object.keys(afterForget).length, 1, 'the empty chart key is removed');
+    assert.deepEqual(Object.keys(entriesFor(a)), []);
+
+    clearAll(b);
+    assert.equal(store.has('cosmoryth.journal.v1'), false, 'the last empty chart removes the journal key');
+
+    record(a, fields, 'played', 'A');
+    record(b, fields, 'missed', 'B');
+    clearAllCharts();
+    assert.equal(store.has('cosmoryth.journal.v1'), false, 'account deletion removes every chart');
+  } finally {
+    delete globalThis.localStorage;
+  }
 });
 
 /* ------------------------------------------------------------------ */

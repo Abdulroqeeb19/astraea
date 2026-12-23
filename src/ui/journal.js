@@ -53,8 +53,13 @@ export function entriesFor(profile) {
 
 function save(profile, entries) {
   const all = readAll();
-  all[profileKey(profile)] = entries;
-  writeAll(all);
+  const key = profileKey(profile);
+  if (entries && Object.keys(entries).length) all[key] = entries;
+  else delete all[key];
+  if (Object.keys(all).length) writeAll(all);
+  else {
+    try { localStorage.removeItem(KEY); } catch { /* storage blocked */ }
+  }
 }
 
 export function record(profile, fields, verdict, note) {
@@ -81,6 +86,11 @@ export function forget(profile, iso) {
 export function clearAll(profile) {
   save(profile, {});
   return {};
+}
+
+/** Remove the journal for every chart in this browser. Used when the account is deleted. */
+export function clearAllCharts() {
+  try { localStorage.removeItem(KEY); } catch { /* storage blocked */ }
 }
 
 /* ------------------------------------------------------------------ */

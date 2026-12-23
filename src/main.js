@@ -20,7 +20,7 @@ import {
 import { profileFromHash } from './lib/share.js';
 import { chartImageSvg, chartImageBlob, chartImageName, symbolFontDataUrl, shareImageBlob } from './lib/chart-image.js';
 import { subscribeCard, wireSubscribe, gateSubscribe } from './ui/subscribe.js';
-import { journalCard, wireJournal, entriesFor, journalView, wireJournalView, clearAll } from './ui/journal.js';
+import { journalCard, wireJournal, entriesFor, journalView, wireJournalView, clearAllCharts } from './ui/journal.js';
 import { buildPlaybook } from './lib/playbook.js';
 import { downloadPlaybookPdf } from './lib/playbook-pdf.js';
 import {
@@ -680,8 +680,8 @@ function render({ scroll = true } = {}) {
       if (!res.ok) throw new Error(data.error || 'Deletion failed.');
 
       /* The account is gone on the server, so this device's own copy goes too:
-         the journal for this chart and the saved birth profile. */
-      clearAll(state.profile);
+         the journal for every chart and the saved birth profile. */
+      clearAllCharts();
       try { localStorage.removeItem(STORE); } catch (e) { /* storage blocked */ }
       state.profile = { ...DEFAULT_PROFILE };
       state.shared = false;
