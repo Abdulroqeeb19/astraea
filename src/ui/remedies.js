@@ -1,6 +1,10 @@
 import { state } from '../state.js';
 import { SIGNS, HOUSES, ordinal } from '../data/content.js';
 import { esc } from '../lib/format.js';
+import { transitsToNatal } from '../astro/chart.js';
+import {
+  selectRemedies, TRADITIONS, SOURCES, deduplicateSources, sourceDisplayName, triggerChip, formatMetaRow,
+} from '../lib/remedies.js';
 
 // Planet-focused remedies: each option maps to a natal placement.
 const FOCUS_OPTIONS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
@@ -15,11 +19,125 @@ function focusBody(value) {
   const v = String(value || '').toLowerCase();
   return FOCUS_OPTIONS.find((o) => o.toLowerCase() === v) || null;
 }
+function traditionFromUrl() {
+  try { return new URLSearchParams(window.location.search).get('tradition'); } catch (e) { return null; }
+}
+function validTradition(value) {
+  const v = String(value || '').toLowerCase();
+  return Object.keys(TRADITIONS).includes(v) ? v : null;
+}
+function traditionsFor(value) {
+  const t = validTradition(value);
+  return t ? [t] : Object.keys(TRADITIONS);
+}
 
-function focusDetailHtml(planet, natal) {
+function triggerTouchesPlanet(trigger, planet) {
+  const want = String(planet || '').toLowerCase();
+  const names = [];
+  if (trigger.type === 'aspect') names.push(trigger.a, trigger.b);
+  else if (trigger.type === 'retrograde' || trigger.type === 'dignity') names.push(trigger.body);
+  else if (trigger.type === 'transit') names.push(trigger.natalPoint, trigger.transit);
+  return names.some((n) => String(n || '').toLowerCase() === want);
+}
+
+function detailAllowed(detail, approx) {
+  if (!approx) return true;
+  const t = detail.trigger || {};
+  if (t.type === 'house_emphasis') return false;
+  if (t.type === 'stellium' && t.sign == null) return false;
+  return true;
+}
+
+function matchedRemedies(natal, num, planet, tradition) {
+  const transits = state.sky?.trans ? transitsToNatal(natal, state.sky.trans, 2.5) : [];
+  const result = selectRemedies({ natal, num, transits, traditions: traditionsFor(tradition), limit: 3, showMore: true });
+  const approx = !!natal.approx;
+  const rows = [];
+  for (const e of result.allEvaluated) {
+    const details = (e.matchedTriggerDetails || []).filter((d) => detailAllowed(d, approx));
+    if (!details.length) continue;
+    rows.push({
+      ...e.remedy,
+      matchedTriggerDetails: details,
+      sourceLabel: e.sourceLabel,
+      strength: e.strength,
+      touchesFocus: details.some((d) => triggerTouchesPlanet(d.trigger, planet)),
+    });
+  }
+  rows.sort((a, b) => (Number(b.touchesFocus) - Number(a.touchesFocus)) || (b.strength - a.strength));
+  return rows.slice(0, 3);
+}
+
+function sourceRowsHtml(remedy) {
+  return deduplicateSources(remedy.source_refs, remedy).map((group) => {
+    const src = SOURCES.find((s) => s.id === group.source_id);
+    if (!src) return '';
+    const statusText = src.status === 'verified' ? 'Verified' : src.status === 'disputed' ? 'Disputed' : 'Needs review';
+    const backs = (group.backs || []).join('; ');
+    const note = (group.refs || []).map((ref) => {
+      if (ref.quote) return `<p class="small">"${esc(ref.quote)}"</p>`;
+      if (ref.claim_note) return `<p class="small muted">${esc(ref.claim_note)}</p>`;
+      return '';
+    }).filter(Boolean).join('');
+    return `
+      <li class="remedy-source-row">
+        <div class="remedy-source-head">
+          <span class="remedy-source-name">${esc(sourceDisplayName(src))}</span>
+          <span class="source-status source-status-${esc(src.status)}">${esc(statusText)}</span>
+          <a class="remedy-source-link" href="${esc(src.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open source in new tab"><span aria-hidden="true">↗</span><span class="sr-only">(opens in new tab)</span></a>
+        </div>
+        ${backs ? `<p class="small muted">${esc(backs)}</p>` : ''}
+        ${note}
+      </li>`;
+  }).filter(Boolean).join('');
+}
+
+function remedyCardHtml(r) {
+  const chips = (r.matchedTriggerDetails || []).map((d) => {
+    const chip = triggerChip(d.trigger, (d.values || []).join('; '));
+    return `<span class="remedy-chip${chip.badge ? ' remedy-chip-badge' : ''}" aria-label="${esc(chip.label)}">${esc(chip.compact)}</span>`;
+  }).join('');
+  const steps = (r.steps || []).map((s) => `<li>${esc(s)}</li>`).join('');
+  const meta = formatMetaRow(r).split(' · ').filter(Boolean);
+  const sources = sourceRowsHtml(r);
+  const sourceCount = deduplicateSources(r.source_refs, r).length;
+  return `
+    <article class="remedy-card is-expanded" data-remedy-id="${esc(r.id)}">
+      <div class="remedy-card-top"><span class="remedy-eyebrow">${esc(r.sourceLabel || r.module)}</span></div>
+      <h4 class="remedy-title">${esc(r.title)}</h4>
+      <p class="remedy-summary">${esc(r.summary)}</p>
+      <div class="remedy-because">
+        <span class="remedy-because-label">Because</span>
+        <div class="remedy-chips">${chips}</div>
+      </div>
+      <div class="remedy-meta" aria-label="Duration, effort and timing">${meta.map((m, i) => `${i ? '<span class="remedy-meta-sep" aria-hidden="true">·</span>' : ''}<span class="remedy-meta-item">${esc(m)}</span>`).join('')}</div>
+      <ol class="remedy-steps">${steps}</ol>
+      ${r.safety_notes ? `<p class="small muted">${esc(r.safety_notes)}</p>` : ''}
+      ${sources ? `<details class="remedy-sources-disclosure"><summary>Sources (${sourceCount})</summary><div class="remedy-sources-panel"><ul class="remedy-sources-list">${sources}</ul></div></details>` : ''}
+    </article>`;
+}
+
+function remedyLibraryHtml(remedies) {
+  if (!remedies.length) {
+    return `
+      <section class="remedy-library">
+        <h3>Sourced remedies</h3>
+        <p class="small muted">No sourced remedy in the library matches this chart yet.</p>
+      </section>`;
+  }
+  return `
+    <section class="remedy-library">
+      <h3>Sourced remedies for this chart</h3>
+      <p class="small muted">Each practice comes from the remedy library and links to its sources.</p>
+      <div class="remedy-grid">${remedies.map(remedyCardHtml).join('')}</div>
+    </section>`;
+}
+
+function focusDetailHtml(planet, natal, num, tradition) {
   const p = (natal.placements || []).find((x) => x.body === planet);
   if (!p) return '';
   const sign = SIGNS[p.sign];
+  const approx = !!natal.approx;
   const house = p.house;
   const houseTheme = (HOUSES[house - 1] || {}).theme || 'this area of life';
   const degree = (Number(p.lon) % 30).toFixed(1);
@@ -30,57 +148,42 @@ function focusDetailHtml(planet, natal) {
         return `<li>${esc(planet)} ${esc(a.name || a.key)} ${esc(other)}, orb ${Number(a.orb).toFixed(1)}°</li>`;
       }).join('')
     : '<li>No major aspects within orb.</li>';
-  const avoidMap = {
-    Sun: 'Avoid tying your worth to being seen; rest is not failure.',
-    Moon: 'Avoid swallowing feelings to keep the peace; name them early.',
-    Mercury: 'Avoid answering before you have heard the whole message.',
-    Venus: 'Avoid pleasing at the cost of your own limit.',
-    Mars: 'Avoid acting on the first surge; wait one breath.',
-    Jupiter: 'Avoid promising more than you can deliver.',
-    Saturn: 'Avoid turning discipline into self-punishment.',
-    Uranus: 'Avoid forcing change on people who did not ask.',
-    Neptune: 'Avoid confusing a mood for a fact.',
-    Pluto: 'Avoid controlling what you can only influence.',
-  };
-  const avoid = avoidMap[planet] || 'Avoid acting on impulse when tired.';
+  const remedies = matchedRemedies(natal, num, planet, tradition);
   return `
     <section class="remedy-focus-detail" data-remedy-focus-detail="${esc(planet.toLowerCase())}">
-      <h2>${esc(planet)} in ${esc(sign.name)}, ${esc(ordinal(house))} house</h2>
+      <h2>${esc(planet)} in ${esc(sign.name)}${approx ? '' : `, ${esc(ordinal(house))} house`}</h2>
       <section class="remedy-why">
         <h3>Why it applies to this chart</h3>
-        <p>${esc(planet)} is in ${esc(sign.name)} at ${esc(degree)}°, in the ${esc(ordinal(house))} house (${esc(houseTheme)}). ${esc(sign.essence)}.</p>
+        <p>${approx
+          ? `${esc(planet)} is in ${esc(sign.name)} at ${esc(degree)}°. ${esc(sign.essence)}.`
+          : `${esc(planet)} is in ${esc(sign.name)} at ${esc(degree)}°, in the ${esc(ordinal(house))} house (${esc(houseTheme)}). ${esc(sign.essence)}.`}</p>
         <ul>${aspectLines}</ul>
       </section>
       <section class="remedy-daily">
         <h3>What it may look like in daily life</h3>
-        <p>You may notice ${esc(sign.keyword)} themes in the area of ${esc(houseTheme)}. ${aspects.length ? `The aspects above colour how this plays out with others.` : `With no tight aspects, this placement works more quietly on its own.`}</p>
+        <p>You may notice ${esc(sign.keyword)} themes in daily life${approx ? '' : ` in the area of ${esc(houseTheme)}`}. ${aspects.length ? `The aspects above colour how this plays out with others.` : `With no tight aspects, this placement works more quietly on its own.`}</p>
       </section>
-      <section class="remedy-actions">
-        <h3>3 specific actions</h3>
-        <ol>
-          <li><strong>What:</strong> Note one moment today where ${esc(planet)} shows up as ${esc(sign.name)} (${esc(sign.keyword)}). <strong>When:</strong> each evening. <strong>How often:</strong> daily. <strong>How long:</strong> 5 minutes for 7 days.</li>
-          <li><strong>What:</strong> In the area of ${esc(houseTheme)}, take one small step that fits ${esc(sign.name)}. <strong>When:</strong> a chosen weekday. <strong>How often:</strong> weekly. <strong>How long:</strong> 15 minutes for 4 weeks.</li>
-          <li><strong>What:</strong> Review your notes and adjust one habit. <strong>When:</strong> end of week. <strong>How often:</strong> weekly. <strong>How long:</strong> 10 minutes for 3 weeks.</li>
-        </ol>
-      </section>
-      <section class="remedy-avoid">
-        <h3>One thing to avoid</h3>
-        <p>${esc(avoid)}</p>
-      </section>
+      ${remedyLibraryHtml(remedies)}
       <section class="remedy-reflection">
         <h3>Reflection question</h3>
-        <p>How does ${esc(planet)} in ${esc(sign.name)} in the ${esc(ordinal(house))} house ask you to act next?</p>
+        <p>How does ${esc(planet)} in ${esc(sign.name)}${approx ? '' : ` in the ${esc(ordinal(house))} house`} ask you to act next?</p>
       </section>
     </section>`;
 }
 
-function focusNavHtml(focusKey, focusValid) {
+function focusNavHtml(focusKey, focusValid, tradition) {
+  const selectedTradition = validTradition(tradition) || '';
   return `
     <div class="remedy-focus-nav">
       <label for="remedy-focus-select">Focus</label>
       <select id="remedy-focus-select" name="focus" data-remedy-focus>
         <option value="" ${!focusValid ? 'selected' : ''}>All options</option>
         ${FOCUS_OPTIONS.map((o) => `<option value="${esc(o.toLowerCase())}" ${o.toLowerCase() === String(focusKey || '').toLowerCase() ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+      </select>
+      <label for="remedy-tradition-select">Faith tradition</label>
+      <select id="remedy-tradition-select" name="tradition" data-remedy-tradition>
+        <option value="" ${!selectedTradition ? 'selected' : ''}>All traditions</option>
+        ${Object.entries(TRADITIONS).map(([key, t]) => `<option value="${esc(key)}" ${key === selectedTradition ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
       </select>
       ${focusValid ? '<button type="button" class="btn ghost sm" data-remedy-back>Back to all options</button>' : ''}
     </div>`;
@@ -93,15 +196,16 @@ export function renderRemedies() {
   const focusKey = focusFromUrl();
   const focusValid = validFocus(focusKey);
   const focusPlanet = focusValid ? focusBody(focusKey) : null;
+  const tradition = traditionFromUrl();
   if (focusValid && focusPlanet) {
     return `<div class="remedies-view">
-      ${focusNavHtml(focusKey, true)}
-      ${focusDetailHtml(focusPlanet, state.natal)}
+      ${focusNavHtml(focusKey, true, tradition)}
+      ${focusDetailHtml(focusPlanet, state.natal, state.num, tradition)}
     </div>`;
   }
 
   return `<div class="remedies-view">
-    ${focusNavHtml(focusKey, false)}
+    ${focusNavHtml(focusKey, false, tradition)}
     <div class="remedy-options">${FOCUS_OPTIONS.map((o) => `<button type="button" class="remedy-option" data-remedy-option="${esc(o.toLowerCase())}" data-focus="${esc(o.toLowerCase())}" data-remedy-focus-option="${esc(o.toLowerCase())}">${esc(o)}</button>`).join('')}</div>
   </div>`;
 }
@@ -114,6 +218,17 @@ export function wireRemedies(root, { onChange } = {}) {
       const url = new URL(window.location.href);
       if (value) url.searchParams.set('focus', value);
       else url.searchParams.delete('focus');
+      window.history.pushState(null, '', `${url.pathname}${url.search}`);
+      if (onChange) onChange();
+    });
+  }
+  const traditionNavSelect = root.querySelector('#remedy-tradition-select');
+  if (traditionNavSelect) {
+    traditionNavSelect.addEventListener('change', () => {
+      const value = traditionNavSelect.value;
+      const url = new URL(window.location.href);
+      if (value) url.searchParams.set('tradition', value);
+      else url.searchParams.delete('tradition');
       window.history.pushState(null, '', `${url.pathname}${url.search}`);
       if (onChange) onChange();
     });
