@@ -117,7 +117,7 @@ function tightAspectText(planet, aspects) {
 function whyText(planet, sign, house, houseTheme, aspects) {
   const P = PLANETS[planet] || { keyword: planet.toLowerCase() };
   const tight = aspects[0];
-  const houseClause = house ? ` sits in your ${ordinal(house)} house of ${houseTheme} and` : '';
+  const houseClause = house ? ` sits in your ${ordinal(house)} house of ${houseTheme}, and it` : '';
   const aspectText = tight
     ? ` Your tightest aspect is ${tightAspectText(planet, aspects)}.`
     : ' No major aspect touches it, so it expresses more simply.';
@@ -160,17 +160,18 @@ function reflectionQuestion(planet, sign, house, houseTheme, aspects) {
   const place = house ? ` in your ${ordinal(house)} house of ${houseTheme}` : '';
   const tight = aspects[0];
   const pull = tight ? ` when your ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))}` : '';
+  const yourPull = tight ? ` your ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))}` : '';
   switch (planet) {
     case 'Sun': return `Where are you ready to let your Sun in ${sign.name} be fully seen${place}${tight ? `, even${pull} makes you hold back` : ''}?`;
     case 'Moon': return `What helps your Moon in ${sign.name} feel safe enough to rest${place}${tight ? `, even${pull} keeps the feeling stirred up` : ''}?`;
-    case 'Mercury': return `What are you trying to say with your Mercury in ${sign.name}${place}${tight ? `, and where does${pull.replace(' when your', ' your')} make the message harder to hear` : ''}?`;
+    case 'Mercury': return `What are you trying to say with your Mercury in ${sign.name}${place}${tight ? `, and where does${yourPull} make the message harder to hear` : ''}?`;
     case 'Venus': return `What do you truly value${place}, and how does your Venus in ${sign.name} help you ask for it${tight ? `, even${pull} is at work` : ''}?`;
     case 'Mars': return `Where are you pushing hardest${place}, and how could your Mars in ${sign.name} turn that drive into one clear move${tight ? ` instead of fighting your ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))}` : ''}?`;
     case 'Jupiter': return `Where is your Jupiter in ${sign.name} asking you to take a wider view${place}${tight ? `, even${pull} makes you doubt the opening` : ''}?`;
-    case 'Saturn': return `What structure are you building${place} with your Saturn in ${sign.name}, and which limit${tight ? ` does${pull.replace(' when your', ' your')} ask you to respect` : ' are you ready to accept'}?`;
-    case 'Uranus': return `Where do you need to break the pattern${place}, and how does your Uranus in ${sign.name} show the way${tight ? ` ${pull.replace(' when your', 'when your')} pulls you back` : ''}?`;
+    case 'Saturn': return `What structure are you building${place} with your Saturn in ${sign.name}, and which limit${tight ? ` does${yourPull} ask you to respect` : ' are you ready to accept'}?`;
+    case 'Uranus': return `Where do you need to break the pattern${place}, and how does your Uranus in ${sign.name} show the way${tight ? `,${pull} pulls you back` : ''}?`;
     case 'Neptune': return `Where are the edges softening${place}, and how can your Neptune in ${sign.name} help you find a clear shore${tight ? ` despite your ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))}` : ''}?`;
-    case 'Pluto': return `What is your Pluto in ${sign.name} asking you to release${place}, and what are you unwilling to carry any longer${tight ? ` ${pull.replace(' when your', 'when your')} brings the pressure` : ''}?`;
+    case 'Pluto': return `What is your Pluto in ${sign.name} asking you to release${place}, and what are you unwilling to carry any longer${tight ? `,${pull} brings the pressure` : ''}?`;
     default: return `What is your ${planet} in ${sign.name} asking of you${place}${tight ? pull : ''}?`;
   }
 }
@@ -269,10 +270,30 @@ function lifePathNumber(r) {
   return String(details[0].trigger.values?.[0] ?? '');
 }
 
-function mergeLifePathCard(n, group) {
+export function mergeLifePathCard(n, group) {
   const steps = [...new Set(group.flatMap((r) => r.steps || []))];
   const notes = [...new Set(group.flatMap((r) => (r.safety_notes ? [r.safety_notes] : [])))];
-  const sourceIds = [...new Set(group.flatMap((r) => (r.source_refs || []).map((ref) => ref.source_id)))];
+  const seen = new Set();
+  const refs = [];
+  for (const r of group) {
+    for (const ref of (r.source_refs || [])) {
+      if (!ref || typeof ref !== 'object') continue;
+      const locator = ref.supports === 'step' && typeof ref.step_index === 'number'
+        ? `step:${ref.step_index}`
+        : ref.supports === 'trigger'
+          ? `trigger:${ref.trigger_id}`
+          : 'summary';
+      const key = `${ref.source_id}::${locator}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const mergedRef = { ...ref };
+      if (mergedRef.supports === 'step') {
+        mergedRef.supports = 'summary';
+        mergedRef.step_index = null;
+      }
+      refs.push(mergedRef);
+    }
+  }
   const duration = [...new Set(group.map((r) => r.duration).filter(Boolean))].join(', ');
   return {
     id: `life-path-${n}`,
@@ -284,7 +305,7 @@ function mergeLifePathCard(n, group) {
     safetyNotes: notes.join(' '),
     duration,
     matchedTriggerDetails: [{ trigger: { type: 'numerology', field: 'lifePath', values: [Number.isFinite(Number(n)) ? Number(n) : n] } }],
-    refs: sourceIds.map((source_id) => ({ source_id })),
+    refs,
   };
 }
 
@@ -440,19 +461,20 @@ function numbersUsed(num) {
 }
 
 function calcHtml(planet, p, sign, house, degree, aspects, tradition, scopeGroups) {
+  const aspectList = aspects
+    .map((a) => `${planet} ${aspectName(a)} ${bodyName(aspectOther(a, planet))}, orb ${Number(a.orb).toFixed(1)}°`)
+    .join('; ');
+  const nums = numbersUsed(state.num);
+  const hasReview = scopeGroups.some((group) => group.sources.some((s) => s.status === 'needs_review'));
+  const traditionLabel = validTradition(tradition) ? TRADITIONS[validTradition(tradition)].label : 'All traditions';
   const rows = [
     ['Focus', planet],
     ['Sign', sign.name],
     ['Degree', `${degree}°`],
     ...(house ? [['House', `${ordinal(house)} house`]] : []),
     ['Motion', p.retro ? 'Retrograde' : 'Direct'],
-    ['Faith tradition', validTradition(tradition) ? TRADITIONS[validTradition(tradition)].label : 'All traditions'],
+    ['Faith tradition', traditionLabel],
   ];
-  const aspectList = aspects
-    .map((a) => `${planet} ${aspectName(a)} ${bodyName(aspectOther(a, planet))}, orb ${Number(a.orb).toFixed(1)}°`)
-    .join('; ');
-  const nums = numbersUsed(state.num);
-  const hasReview = scopeGroups.some((group) => group.sources.some((s) => s.status === 'needs_review'));
   const rowHtml = rows.map(([k, v]) => `<div class="rp-calc-row"><p class="rp-note">${esc(k)}</p><p class="rp-calc-value">${esc(v)}</p></div>`).join('');
   return `<section class="rp-section">
     <details class="rp-calc">
@@ -528,7 +550,6 @@ export function renderRemedies() {
   const focusPlanet = focusBody(queryParam('focus'));
   const tradition = queryParam('tradition');
   const scopeGroups = traditionSources(tradition);
-  const scope = scopeHtml([]);
 
   if (!focusPlanet) {
     return `<div class="remedies-view">
@@ -555,7 +576,7 @@ export function renderRemedies() {
       <div class="rp-titleblock"><h1>Remedies</h1><p class="rp-note">This chart has no placement for that focus.</p></div>
       ${controlsHtml(null, tradition)}
       ${linksHtml(false)}
-      ${scope}
+      ${scopeHtml([])}
     </header>
   </div>`;
   }
@@ -579,7 +600,7 @@ export function renderRemedies() {
       </div>
       ${controlsHtml(focusPlanet, tradition)}
       ${linksHtml(true)}
-      ${scope}
+      ${scopeHtml([])}
     </header>
     <section class="rp-section">
       <h2>Why it applies</h2>

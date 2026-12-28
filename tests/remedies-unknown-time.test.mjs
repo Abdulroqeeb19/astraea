@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { buildNatalChart } from '../src/astro/chart.js';
 import { state } from '../src/state.js';
-import { renderRemedies } from '../src/ui/remedies.js';
+import { renderRemedies, mergeLifePathCard } from '../src/ui/remedies.js';
 
 function chart(approx) {
   const natal = buildNatalChart({
@@ -57,14 +57,19 @@ test('remedies for a timed chart still show the house and the sourced remedies',
 });
 
 test('the remedies page has a page-level scope and safety note with tradition source links', () => {
-  for (const focus of ['sun', '']) {
-    const html = renderWith(chart(false), '', focus);
-    assert.match(html, /data-remedy-scope-note/);
-    assert.match(html, /Remedies are reflection prompts/);
-    assert.match(html, /not medical or financial advice/);
-    assert.match(html, /data-remedy-scope-note[\s\S]*href="https:\/\/quran\.com\/al-baqarah\/153"/);
-    assert.match(html, /data-remedy-scope-note[\s\S]*href="https:\/\/www\.biblegateway\.com/);
-  }
+  const all = renderWith(chart(false), '', '');
+  assert.match(all, /data-remedy-scope-note/);
+  assert.match(all, /Remedies are reflection prompts/);
+  assert.match(all, /not medical or financial advice/);
+  const allScope = all.match(/<section class="rp-scope" data-remedy-scope-note[\s\S]*?<\/section>/);
+  assert.ok(allScope, 'scope note section is present');
+  assert.match(allScope[0], /href="https:\/\/quran\.com\/al-baqarah\/153"/);
+  assert.match(allScope[0], /href="https:\/\/www\.biblegateway\.com/);
+  const focus = renderWith(chart(false), '', 'sun');
+  const focusScope = focus.match(/<section class="rp-scope" data-remedy-scope-note[\s\S]*?<\/section>/);
+  assert.ok(focusScope, 'scope note section is present');
+  assert.doesNotMatch(focusScope[0], /href="https:\/\/quran\.com/);
+  assert.doesNotMatch(focusScope[0], /href="https:\/\/www\.biblegateway\.com/);
   const christianOnly = renderWith(chart(false), 'christian');
   assert.match(christianOnly, /href="https:\/\/www\.biblegateway\.com/);
   assert.doesNotMatch(christianOnly, /href="https:\/\/quran\.com/);
@@ -136,6 +141,38 @@ test('Life Path cards with the same number are merged into one card', () => {
   assert.doesNotMatch(html, /data-remedy-id="a-life-path-7"/);
   assert.doesNotMatch(html, /data-remedy-id="c-life-path-7"/);
   assert.match(html, /Life Path 7 practice/);
+});
+
+test('a merged Life Path card drops stale step_index values but keeps quotes', () => {
+  const a = {
+    id: 'a-life-path-7',
+    source_refs: [
+      { source_id: 'src-1', supports: 'step', step_index: 0, trigger_id: null, claim_note: null, quote: 'Kept quote A' },
+      { source_id: 'src-2', supports: 'trigger', step_index: 2, trigger_id: 0, claim_note: 'note B', quote: null },
+    ],
+    steps: ['Step one'],
+    safety_notes: 'note',
+    duration: '5 minutes',
+    summary: 'Summary A.',
+  };
+  const b = {
+    id: 'c-life-path-7',
+    source_refs: [
+      { source_id: 'src-1', supports: 'step', step_index: 1, trigger_id: null, claim_note: null, quote: 'Kept quote B' },
+    ],
+    steps: ['Step two'],
+    safety_notes: null,
+    duration: '7 minutes',
+    summary: 'Summary B.',
+  };
+  const merged = mergeLifePathCard(7, [a, b]);
+  assert.equal(merged.id, 'life-path-7');
+  for (const ref of merged.refs) {
+    if (ref.supports === 'step') assert.equal(ref.step_index, null);
+  }
+  const quotes = merged.refs.map((r) => r.quote).filter(Boolean);
+  assert.ok(quotes.includes('Kept quote A'));
+  assert.ok(quotes.includes('Kept quote B'));
 });
 
 test('the first card is open, headers are tappable and the calculation details start closed', () => {
