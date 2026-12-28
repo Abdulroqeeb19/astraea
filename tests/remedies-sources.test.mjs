@@ -18,6 +18,7 @@ const APPROVED_SOURCE_DOMAINS = [
   'igbostudies.org',
   'journals.ezenwaohaetorc.org',
   'journals.unizik.edu.ng',
+  'najp.journal.unizik.edu.ng',
   'link.springer.com',
   'penelope.uchicago.edu',
   'quran.com',

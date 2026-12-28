@@ -98,19 +98,20 @@ function remedyCardHtml(r) {
     return `<span class="remedy-chip${chip.badge ? ' remedy-chip-badge' : ''}" aria-label="${esc(chip.label)}">${esc(chip.compact)}</span>`;
   }).join('');
   const steps = (r.steps || []).map((s) => `<li>${esc(s)}</li>`).join('');
-  const meta = formatMetaRow(r).split(' · ').filter(Boolean);
+  const meta = formatMetaRow(r).split(' \u00b7 ').filter(Boolean);
   const sources = sourceRowsHtml(r);
   const sourceCount = deduplicateSources(r.source_refs, r).length;
+  const traditionLabel = r.tradition && TRADITIONS[r.tradition] ? TRADITIONS[r.tradition].label : '';
   return `
-    <article class="remedy-card is-expanded" data-remedy-id="${esc(r.id)}">
-      <div class="remedy-card-top"><span class="remedy-eyebrow">${esc(r.sourceLabel || r.module)}</span></div>
+    <article class="remedy-card is-expanded" data-remedy-id="${esc(r.id)}"${r.tradition ? ` data-remedy-tradition="${esc(r.tradition)}"` : ''}>
+      <div class="remedy-card-top"><span class="remedy-eyebrow">${esc(r.sourceLabel || r.module)}${traditionLabel ? ` &middot; ${esc(traditionLabel)}` : ''}</span></div>
       <h4 class="remedy-title">${esc(r.title)}</h4>
       <p class="remedy-summary">${esc(r.summary)}</p>
       <div class="remedy-because">
         <span class="remedy-because-label">Because</span>
         <div class="remedy-chips">${chips}</div>
       </div>
-      <div class="remedy-meta" aria-label="Duration, effort and timing">${meta.map((m, i) => `${i ? '<span class="remedy-meta-sep" aria-hidden="true">·</span>' : ''}<span class="remedy-meta-item">${esc(m)}</span>`).join('')}</div>
+      <div class="remedy-meta" aria-label="Duration, effort and timing">${meta.map((m, i) => `${i ? '<span class="remedy-meta-sep" aria-hidden="true">&middot;</span>' : ''}<span class="remedy-meta-item">${esc(m)}</span>`).join('')}</div>
       <ol class="remedy-steps">${steps}</ol>
       ${r.safety_notes ? `<p class="small muted">${esc(r.safety_notes)}</p>` : ''}
       ${sources ? `<details class="remedy-sources-disclosure"><summary>Sources (${sourceCount})</summary><div class="remedy-sources-panel"><ul class="remedy-sources-list">${sources}</ul></div></details>` : ''}
@@ -123,6 +124,7 @@ function remedyLibraryHtml(remedies) {
       <section class="remedy-library">
         <h3>Sourced remedies</h3>
         <p class="small muted">No sourced remedy in the library matches this chart yet.</p>
+        <p class="small muted">Try another focus planet, another faith tradition, or both.</p>
       </section>`;
   }
   return `
@@ -130,6 +132,49 @@ function remedyLibraryHtml(remedies) {
       <h3>Sourced remedies for this chart</h3>
       <p class="small muted">Each practice comes from the remedy library and links to its sources.</p>
       <div class="remedy-grid">${remedies.map(remedyCardHtml).join('')}</div>
+    </section>`;
+}
+
+function traditionSourceRows(tradition) {
+  const chosen = validTradition(tradition);
+  const keys = chosen ? [chosen] : Object.keys(TRADITIONS);
+  return keys.map((key) => ({
+    key,
+    label: TRADITIONS[key].label,
+    sources: SOURCES.filter((s) => s.tradition === key && (s.modules || []).includes('D')),
+  })).filter((group) => group.sources.length);
+}
+
+function traditionSourcesHtml(tradition) {
+  const groups = traditionSourceRows(tradition);
+  if (!groups.length) return '';
+  const count = groups.reduce((n, group) => n + group.sources.length, 0);
+  const body = groups.map((group) => `
+      <div class="remedy-tradition-source-group">
+        <h4>${esc(group.label)}</h4>
+        <ul class="remedy-tradition-source-list">${group.sources.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(sourceDisplayName(s))}</a></li>`).join('')}</ul>
+      </div>`).join('');
+  return `
+    <details class="remedy-tradition-sources">
+      <summary>Sources for faith-tradition practices (${count})</summary>
+      <div class="remedy-tradition-sources-panel">${body}</div>
+    </details>`;
+}
+
+function pendingReviewNoteHtml(tradition) {
+  const sources = traditionSourceRows(tradition).flatMap((group) => group.sources);
+  if (!sources.some((s) => s.status === 'needs_review')) return '';
+  return `
+      <p class="small muted" data-remedy-review-note>Sources marked Needs review are linked for reference. A reviewer has not yet checked them, and faith-tradition practices still need a reviewer from that tradition.</p>`;
+}
+
+function scopeNoteHtml(tradition) {
+  return `
+    <section class="remedy-scope-note" data-remedy-scope-note aria-label="Scope and safety">
+      <h2>Scope and safety</h2>
+      <p>Remedies are reflection prompts. They are not medical or financial advice. Where a practice comes from a faith tradition, the remedy card shows the source behind it, and the list below links to the sources for each tradition.</p>
+      ${pendingReviewNoteHtml(tradition)}
+      ${traditionSourcesHtml(tradition)}
     </section>`;
 }
 
@@ -186,6 +231,8 @@ function focusNavHtml(focusKey, focusValid, tradition) {
         ${Object.entries(TRADITIONS).map(([key, t]) => `<option value="${esc(key)}" ${key === selectedTradition ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
       </select>
       ${focusValid ? '<button type="button" class="btn ghost sm" data-remedy-back>Back to all options</button>' : ''}
+      <button type="button" class="btn ghost sm" data-remedy-copy-link>Copy link</button>
+      <span class="small muted remedy-copy-status" data-remedy-copy-status role="status" aria-live="polite"></span>
     </div>`;
 }
 
@@ -200,12 +247,14 @@ export function renderRemedies() {
   if (focusValid && focusPlanet) {
     return `<div class="remedies-view">
       ${focusNavHtml(focusKey, true, tradition)}
+      ${scopeNoteHtml(tradition)}
       ${focusDetailHtml(focusPlanet, state.natal, state.num, tradition)}
     </div>`;
   }
 
   return `<div class="remedies-view">
     ${focusNavHtml(focusKey, false, tradition)}
+    ${scopeNoteHtml(tradition)}
     <div class="remedy-options">${FOCUS_OPTIONS.map((o) => `<button type="button" class="remedy-option" data-remedy-option="${esc(o.toLowerCase())}" data-focus="${esc(o.toLowerCase())}" data-remedy-focus-option="${esc(o.toLowerCase())}">${esc(o)}</button>`).join('')}</div>
   </div>`;
 }
@@ -241,6 +290,34 @@ export function wireRemedies(root, { onChange } = {}) {
       if (onChange) onChange();
     });
   });
+  const copyBtn = root.querySelector('[data-remedy-copy-link]');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async () => {
+      const status = root.querySelector('[data-remedy-copy-status]');
+      const link = window.location.href;
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(link);
+          ok = true;
+        }
+      } catch (e) { ok = false; }
+      if (!ok) {
+        try {
+          const input = document.createElement('textarea');
+          input.value = link;
+          input.setAttribute('readonly', '');
+          input.style.position = 'fixed';
+          input.style.opacity = '0';
+          document.body.appendChild(input);
+          input.select();
+          ok = typeof document.execCommand === 'function' && document.execCommand('copy');
+          input.remove();
+        } catch (e) { ok = false; }
+      }
+      if (status) status.textContent = ok ? 'Link copied.' : 'Could not copy the link. Copy it from the address bar.';
+    });
+  }
   root.querySelectorAll('[data-remedy-option], [data-remedy-focus-option], [data-focus]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const value = btn.getAttribute('data-remedy-option') || btn.getAttribute('data-remedy-focus-option') || btn.getAttribute('data-focus');

@@ -1956,6 +1956,21 @@ body:has(.modal-back) .ai { display: none; }
 .remedy-focus-nav label { font-weight: 600; }
 .remedy-focus-nav select { min-width: 0; }
 .remedy-focus-nav button { white-space: nowrap; }
+.remedy-copy-status { color: var(--muted); }
+.remedy-copy-status:empty { display: none; }
+.remedy-scope-note {
+  display: grid; gap: var(--s2); padding: var(--s4);
+  border: 1px solid var(--line-soft); border-radius: var(--radius-md);
+  background: var(--panel); color: var(--body);
+  font-size: var(--text-sm); line-height: var(--leading-body);
+}
+.remedy-scope-note h2 { margin: 0; font-family: var(--serif); font-size: var(--text-lg); color: var(--ivory); }
+.remedy-scope-note p { margin: 0; max-width: 74ch; }
+.remedy-tradition-sources summary { cursor: pointer; color: var(--gold-soft); font-size: var(--text-sm); }
+.remedy-tradition-sources-panel { display: grid; gap: var(--s3); margin-top: var(--s2); }
+.remedy-tradition-source-group h4 { margin: 0 0 var(--s1); font-size: var(--text-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--gold-soft); }
+.remedy-tradition-source-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--text-sm); }
+.remedy-tradition-source-list a { color: var(--body); }
 .remedy-options { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .remedy-option { min-height: 40px; }
 .remedy-focus-detail { display: grid; gap: var(--s3); }
