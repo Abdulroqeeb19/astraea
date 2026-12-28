@@ -34,11 +34,8 @@ function renderWith(natal, tradition = '', focus = 'sun') {
 }
 
 test('a focus with no matching remedy gives a next step', () => {
-  state.natal = { approx: false, placements: [{ body: 'Pluto', sign: 0, lon: 0.5, house: 1, retro: false }], aspects: [], points: {}, balance: null, birthMoon: null };
-  state.num = {};
-  const dom = new JSDOM('<!doctype html>', { url: 'https://cosmoryth.freebuff.site/chart/remedies?focus=pluto' });
-  globalThis.window = dom.window;
-  const html = renderRemedies();
+  const natal = { approx: false, placements: [{ body: 'Pluto', sign: 0, lon: 0.5, house: 1, retro: false }], aspects: [], points: {}, balance: null, birthMoon: null };
+  const html = renderWith(natal, '', 'pluto');
   assert.match(html, /No sourced remedy in the library matches this chart yet/);
   assert.match(html, /Try another focus planet, another faith tradition, or both/);
 });
@@ -48,7 +45,6 @@ test('remedies for an unknown birth time show no house and no house-based remedy
   assert.match(html, /data-remedy-focus-detail="sun"/);
   assert.match(html, /data-remedy-id=/);
   assert.match(html, /Sources \(\d+\)/);
-  assert.doesNotMatch(html, /3 specific actions/);
   assert.doesNotMatch(html, /\bhouse\b/i);
   assert.doesNotMatch(html, /area of/i);
 });

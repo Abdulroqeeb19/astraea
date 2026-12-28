@@ -1900,57 +1900,7 @@ body:has(.modal-back) .ai { display: none; }
 .pwa-banner[hidden] { display: none !important; }
 .pwa-banner-text { font-size: 13px; }
 
-/* Remedies: sources behind each practice */
-.remedy-sources {
-  margin-top: 12px; padding-top: 10px;
-  border-top: 1px solid var(--line-soft);
-}
-.remedy-sources-title {
-  font-size: var(--text-xs); letter-spacing: .14em; text-transform: uppercase;
-  color: var(--muted-2); margin-bottom: 6px;
-}
-.remedy-sources ul {
-  list-style: none; margin: 0; padding: 0;
-  display: flex; flex-wrap: wrap; gap: 6px 14px;
-}
-.remedy-sources li { font-size: var(--text-sm); overflow-wrap: anywhere; }
-.remedy-sources a { text-underline-offset: 2px; }
-.remedy-sources a:hover { color: var(--ivory); }
-
-/* Remedies: card padding and spacing */
-.remedy-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s3);
-  margin-bottom: var(--s3);
-}
-.remedy-head h3 {
-  font-family: var(--serif);
-  font-size: var(--text-xl);
-  font-weight: 500;
-  line-height: var(--leading-tight);
-}
-.remedy-controls {
-  display: grid;
-  gap: var(--s3);
-  margin: var(--s4) 0;
-  padding: var(--s4);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-md);
-  background: var(--panel);
-}
-.remedy-controls label {
-  font-size: var(--text-sm);
-  color: var(--muted-2);
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-.remedy-controls select {
-  min-height: var(--control-h);
-}
-
-/* ---------------- remedies redesign ---------------- */
+/* ---------------- remedies ---------------- */
 .remedies-view { display: grid; gap: var(--s5); }
 .remedy-focus-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .remedy-focus-nav label { font-weight: 600; }
@@ -1975,35 +1925,6 @@ body:has(.modal-back) .ai { display: none; }
 .remedy-option { min-height: 40px; }
 .remedy-focus-detail { display: grid; gap: var(--s3); }
 .remedy-focus-detail section { display: grid; gap: var(--s1); }
-.remedies-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s4); flex-wrap: wrap;
-}
-.remedies-head-title h1 { margin: 0; }
-.remedies-lede { color: var(--muted); font-size: var(--text-md); margin-top: var(--s1); }
-.remedies-head-controls { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
-.remedies-personalise { position: relative; }
-.remedies-personalise summary { list-style: none; cursor: pointer; }
-.remedies-personalise summary::-webkit-details-marker { display: none; }
-.remedies-personalise-panel {
-  position: absolute; right: 0; top: calc(100% + var(--s2)); z-index: 20;
-  width: min(360px, 90vw); padding: var(--s4); background: var(--bg-2);
-  border: 1px solid var(--line-soft); border-radius: var(--radius-md);
-  box-shadow: 0 16px 40px -24px rgba(var(--gold-rgb), .4);
-}
-.remedy-tabs {
-  display: flex; flex-wrap: wrap; gap: var(--s2); padding-bottom: var(--s1);
-}
-.remedy-tab {
-  flex: 0 0 auto; min-height: var(--control-h); padding: 0 var(--s4);
-  border: 1px solid var(--line-soft); border-radius: var(--radius-pill);
-  background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap;
-  font-size: var(--text-sm);
-}
-.remedy-tab.is-active { color: var(--gold-soft); border-color: var(--gold-soft); background: rgba(var(--gold-rgb), .1); }
-.remedy-module-intro { display: grid; gap: var(--s2); }
-.remedy-module-intro-text { color: var(--body); font-size: var(--text-md); max-width: 70ch; }
-.remedy-consistency-note { color: var(--muted); font-size: var(--text-sm); }
-.remedy-about summary { cursor: pointer; color: var(--gold-soft); font-size: var(--text-sm); }
 .remedy-grid { display: grid; grid-template-columns: 1fr; gap: var(--s4); }
 @media (min-width: 900px) { .remedy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .remedy-card {
@@ -2015,17 +1936,8 @@ body:has(.modal-back) .ai { display: none; }
   font-size: var(--text-xs); letter-spacing: .12em; text-transform: uppercase;
   color: var(--gold-soft); padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius-pill);
 }
-.remedy-favorite {
-  width: var(--tap); height: var(--tap); border: 0; background: transparent;
-  color: var(--muted); cursor: pointer; font-size: 18px; border-radius: 50%;
-}
-.remedy-favorite:hover { color: var(--gold-soft); background: var(--hover); }
 .remedy-title { font-family: var(--serif); font-size: var(--text-xl); line-height: var(--leading-tight); }
-.remedy-summary {
-  color: var(--body); font-size: var(--text-md); line-height: var(--leading-body);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.remedy-card.is-expanded .remedy-summary { -webkit-line-clamp: unset; display: block; }
+.remedy-summary { color: var(--body); font-size: var(--text-md); line-height: var(--leading-body); }
 .remedy-because { display: flex; align-items: baseline; gap: var(--s2); flex-wrap: wrap; }
 .remedy-because-label { font-size: var(--text-xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-2); }
 .remedy-chips { display: flex; gap: var(--s1); flex-wrap: wrap; }
@@ -2036,18 +1948,10 @@ body:has(.modal-back) .ai { display: none; }
 .remedy-chip-badge { font-family: var(--sans); }
 .remedy-meta { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; color: var(--muted); font-size: var(--text-sm); }
 .remedy-meta-sep { color: var(--muted-2); }
-.remedy-toggle { justify-self: start; }
-.remedy-expanded { display: grid; gap: var(--s3); margin-top: var(--s2); }
-.remedy-expanded[hidden] { display: none; }
 .remedy-steps { margin: 0; padding-left: 20px; color: var(--body); }
 .remedy-steps li { margin-bottom: var(--s1); line-height: var(--leading-body); }
-.remedy-why-block h4 { margin: 0 0 var(--s1); font-family: var(--serif); font-size: var(--text-lg); }
-.remedy-why-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s1); }
-.remedy-why-value { color: var(--body); }
-.remedy-why-source { margin-left: var(--s2); color: var(--muted); font-size: var(--text-sm); }
 .remedy-sources-disclosure summary { cursor: pointer; color: var(--gold-soft); font-size: var(--text-sm); }
 .remedy-sources-panel { display: grid; gap: var(--s2); margin-top: var(--s2); }
-.remedy-sources-panel-head { display: flex; justify-content: flex-end; }
 .remedy-sources-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s2); }
 .remedy-source-row {
   display: grid; gap: var(--s1); padding: var(--s2); border: 1px solid var(--line-soft);
@@ -2062,19 +1966,6 @@ body:has(.modal-back) .ai { display: none; }
   border-radius: var(--radius-sm);
 }
 .remedy-source-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.remedy-source-details summary { cursor: pointer; color: var(--muted); font-size: var(--text-sm); }
-.remedy-source-detail-body { display: grid; gap: var(--s1); margin-top: var(--s1); }
-.remedy-missing-source { color: var(--muted); font-size: var(--text-sm); font-style: italic; }
-.remedy-share { margin-top: var(--s2); }
-.remedy-share-summary { cursor: pointer; color: var(--gold-soft); font-size: var(--text-sm); }
-.remedy-share-menu { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s2); }
-.remedy-expanded-note { color: var(--muted); font-style: italic; }
-.remedy-health-footer { color: var(--muted); font-size: var(--text-sm); border-top: 1px solid var(--line-soft); padding-top: var(--s2); }
-.remedies-favorites { margin-top: var(--s4); }
-.remedies-favorites-panel { display: grid; gap: var(--s2); padding: var(--s4); border: 1px solid var(--line-soft); border-radius: var(--radius-md); }
-.remedies-foot { margin-top: var(--s4); }
-.remedies-sources-link { color: var(--muted); font-size: var(--text-sm); text-decoration: underline; }
-.remedy-empty { padding: var(--s6); text-align: center; color: var(--muted); }
 .source-status { font-size: var(--text-xs); }
 
 /* ---------------- chart symbol legend ---------------- */

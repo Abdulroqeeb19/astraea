@@ -23,10 +23,10 @@ export const MODULES = {
 };
 
 export const TRADITIONS = {
-  islamic: { label: 'Islamic', file: dIslamic },
-  christian: { label: 'Christian', file: dChristian },
-  yoruba: { label: 'Yoruba traditional', file: dYoruba },
-  igbo: { label: 'Igbo traditional', file: dIgbo },
+  islamic: { label: 'Islamic' },
+  christian: { label: 'Christian' },
+  yoruba: { label: 'Yoruba traditional' },
+  igbo: { label: 'Igbo traditional' },
 };
 
 export const ALL_REMEDIES = [

@@ -8,25 +8,19 @@ import {
 
 // Planet-focused remedies: each option maps to a natal placement.
 const FOCUS_OPTIONS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
-function focusFromUrl() {
-  try { return new URLSearchParams(window.location.search).get('focus'); } catch (e) { return null; }
-}
-function validFocus(value) {
-  const v = String(value || '').toLowerCase();
-  return FOCUS_OPTIONS.some((o) => o.toLowerCase() === v);
+
+function queryParam(name) {
+  return new URLSearchParams(window.location.search).get(name);
 }
 function focusBody(value) {
   const v = String(value || '').toLowerCase();
   return FOCUS_OPTIONS.find((o) => o.toLowerCase() === v) || null;
 }
-function traditionFromUrl() {
-  try { return new URLSearchParams(window.location.search).get('tradition'); } catch (e) { return null; }
-}
 function validTradition(value) {
   const v = String(value || '').toLowerCase();
-  return Object.keys(TRADITIONS).includes(v) ? v : null;
+  return Object.hasOwn(TRADITIONS, v) ? v : null;
 }
-function traditionsFor(value) {
+function traditionKeys(value) {
   const t = validTradition(value);
   return t ? [t] : Object.keys(TRADITIONS);
 }
@@ -40,17 +34,16 @@ function triggerTouchesPlanet(trigger, planet) {
   return names.some((n) => String(n || '').toLowerCase() === want);
 }
 
+/* An unknown birth time gives no house, so skip triggers that need one. */
 function detailAllowed(detail, approx) {
   if (!approx) return true;
   const t = detail.trigger || {};
-  if (t.type === 'house_emphasis') return false;
-  if (t.type === 'stellium' && t.sign == null) return false;
-  return true;
+  return t.type !== 'house_emphasis' && !(t.type === 'stellium' && t.sign == null);
 }
 
 function matchedRemedies(natal, num, planet, tradition) {
   const transits = state.sky?.trans ? transitsToNatal(natal, state.sky.trans, 2.5) : [];
-  const result = selectRemedies({ natal, num, transits, traditions: traditionsFor(tradition), limit: 3, showMore: true });
+  const result = selectRemedies({ natal, num, transits, traditions: traditionKeys(tradition), showMore: true });
   const approx = !!natal.approx;
   const rows = [];
   for (const e of result.allEvaluated) {
@@ -68,8 +61,8 @@ function matchedRemedies(natal, num, planet, tradition) {
   return rows.slice(0, 3);
 }
 
-function sourceRowsHtml(remedy) {
-  return deduplicateSources(remedy.source_refs, remedy).map((group) => {
+function sourceRowsHtml(groups) {
+  return groups.map((group) => {
     const src = SOURCES.find((s) => s.id === group.source_id);
     if (!src) return '';
     const statusText = src.status === 'verified' ? 'Verified' : src.status === 'disputed' ? 'Disputed' : 'Needs review';
@@ -99,11 +92,11 @@ function remedyCardHtml(r) {
   }).join('');
   const steps = (r.steps || []).map((s) => `<li>${esc(s)}</li>`).join('');
   const meta = formatMetaRow(r).split(' \u00b7 ').filter(Boolean);
-  const sources = sourceRowsHtml(r);
-  const sourceCount = deduplicateSources(r.source_refs, r).length;
+  const sourceGroups = deduplicateSources(r.source_refs, r);
+  const sources = sourceRowsHtml(sourceGroups);
   const traditionLabel = r.tradition && TRADITIONS[r.tradition] ? TRADITIONS[r.tradition].label : '';
   return `
-    <article class="remedy-card is-expanded" data-remedy-id="${esc(r.id)}"${r.tradition ? ` data-remedy-tradition="${esc(r.tradition)}"` : ''}>
+    <article class="remedy-card" data-remedy-id="${esc(r.id)}"${r.tradition ? ` data-remedy-tradition="${esc(r.tradition)}"` : ''}>
       <div class="remedy-card-top"><span class="remedy-eyebrow">${esc(r.sourceLabel || r.module)}${traditionLabel ? ` &middot; ${esc(traditionLabel)}` : ''}</span></div>
       <h4 class="remedy-title">${esc(r.title)}</h4>
       <p class="remedy-summary">${esc(r.summary)}</p>
@@ -114,7 +107,7 @@ function remedyCardHtml(r) {
       <div class="remedy-meta" aria-label="Duration, effort and timing">${meta.map((m, i) => `${i ? '<span class="remedy-meta-sep" aria-hidden="true">&middot;</span>' : ''}<span class="remedy-meta-item">${esc(m)}</span>`).join('')}</div>
       <ol class="remedy-steps">${steps}</ol>
       ${r.safety_notes ? `<p class="small muted">${esc(r.safety_notes)}</p>` : ''}
-      ${sources ? `<details class="remedy-sources-disclosure"><summary>Sources (${sourceCount})</summary><div class="remedy-sources-panel"><ul class="remedy-sources-list">${sources}</ul></div></details>` : ''}
+      ${sources ? `<details class="remedy-sources-disclosure"><summary>Sources (${sourceGroups.length})</summary><div class="remedy-sources-panel"><ul class="remedy-sources-list">${sources}</ul></div></details>` : ''}
     </article>`;
 }
 
@@ -135,18 +128,14 @@ function remedyLibraryHtml(remedies) {
     </section>`;
 }
 
-function traditionSourceRows(tradition) {
-  const chosen = validTradition(tradition);
-  const keys = chosen ? [chosen] : Object.keys(TRADITIONS);
-  return keys.map((key) => ({
-    key,
+function traditionSources(tradition) {
+  return traditionKeys(tradition).map((key) => ({
     label: TRADITIONS[key].label,
     sources: SOURCES.filter((s) => s.tradition === key && (s.modules || []).includes('D')),
   })).filter((group) => group.sources.length);
 }
 
-function traditionSourcesHtml(tradition) {
-  const groups = traditionSourceRows(tradition);
+function traditionSourcesHtml(groups) {
   if (!groups.length) return '';
   const count = groups.reduce((n, group) => n + group.sources.length, 0);
   const body = groups.map((group) => `
@@ -161,20 +150,17 @@ function traditionSourcesHtml(tradition) {
     </details>`;
 }
 
-function pendingReviewNoteHtml(tradition) {
-  const sources = traditionSourceRows(tradition).flatMap((group) => group.sources);
-  if (!sources.some((s) => s.status === 'needs_review')) return '';
-  return `
-      <p class="small muted" data-remedy-review-note>Sources marked Needs review are linked for reference. A reviewer has not yet checked them, and faith-tradition practices still need a reviewer from that tradition.</p>`;
-}
-
-function scopeNoteHtml(tradition) {
+function scopeNoteHtml(groups) {
+  const sources = groups.flatMap((group) => group.sources);
+  const reviewNote = sources.some((s) => s.status === 'needs_review')
+    ? `<p class="small muted" data-remedy-review-note>Sources marked Needs review are linked for reference. A reviewer has not yet checked them, and faith-tradition practices still need a reviewer from that tradition.</p>`
+    : '';
   return `
     <section class="remedy-scope-note" data-remedy-scope-note aria-label="Scope and safety">
       <h2>Scope and safety</h2>
       <p>Remedies are reflection prompts. They are not medical or financial advice. Where a practice comes from a faith tradition, the remedy card shows the source behind it, and the list below links to the sources for each tradition.</p>
-      ${pendingReviewNoteHtml(tradition)}
-      ${traditionSourcesHtml(tradition)}
+      ${reviewNote}
+      ${traditionSourcesHtml(groups)}
     </section>`;
 }
 
@@ -216,21 +202,21 @@ function focusDetailHtml(planet, natal, num, tradition) {
     </section>`;
 }
 
-function focusNavHtml(focusKey, focusValid, tradition) {
+function focusNavHtml(focusPlanet, tradition) {
   const selectedTradition = validTradition(tradition) || '';
   return `
     <div class="remedy-focus-nav">
       <label for="remedy-focus-select">Focus</label>
-      <select id="remedy-focus-select" name="focus" data-remedy-focus>
-        <option value="" ${!focusValid ? 'selected' : ''}>All options</option>
-        ${FOCUS_OPTIONS.map((o) => `<option value="${esc(o.toLowerCase())}" ${o.toLowerCase() === String(focusKey || '').toLowerCase() ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+      <select id="remedy-focus-select">
+        <option value="" ${focusPlanet ? '' : 'selected'}>All options</option>
+        ${FOCUS_OPTIONS.map((o) => `<option value="${esc(o.toLowerCase())}" ${o === focusPlanet ? 'selected' : ''}>${esc(o)}</option>`).join('')}
       </select>
       <label for="remedy-tradition-select">Faith tradition</label>
-      <select id="remedy-tradition-select" name="tradition" data-remedy-tradition>
-        <option value="" ${!selectedTradition ? 'selected' : ''}>All traditions</option>
+      <select id="remedy-tradition-select">
+        <option value="" ${selectedTradition ? '' : 'selected'}>All traditions</option>
         ${Object.entries(TRADITIONS).map(([key, t]) => `<option value="${esc(key)}" ${key === selectedTradition ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
       </select>
-      ${focusValid ? '<button type="button" class="btn ghost sm" data-remedy-back>Back to all options</button>' : ''}
+      ${focusPlanet ? '<button type="button" class="btn ghost sm" data-remedy-back>Back to all options</button>' : ''}
       <button type="button" class="btn ghost sm" data-remedy-copy-link>Copy link</button>
       <span class="small muted remedy-copy-status" data-remedy-copy-status role="status" aria-live="polite"></span>
     </div>`;
@@ -240,92 +226,43 @@ export function renderRemedies() {
   if (!state.natal || !state.num) {
     return `<div class="card"><h2>Remedies</h2><p class="small muted">Cast a chart first.</p></div>`;
   }
-  const focusKey = focusFromUrl();
-  const focusValid = validFocus(focusKey);
-  const focusPlanet = focusValid ? focusBody(focusKey) : null;
-  const tradition = traditionFromUrl();
-  if (focusValid && focusPlanet) {
-    return `<div class="remedies-view">
-      ${focusNavHtml(focusKey, true, tradition)}
-      ${scopeNoteHtml(tradition)}
-      ${focusDetailHtml(focusPlanet, state.natal, state.num, tradition)}
-    </div>`;
-  }
-
+  const focusPlanet = focusBody(queryParam('focus'));
+  const tradition = queryParam('tradition');
   return `<div class="remedies-view">
-    ${focusNavHtml(focusKey, false, tradition)}
-    ${scopeNoteHtml(tradition)}
-    <div class="remedy-options">${FOCUS_OPTIONS.map((o) => `<button type="button" class="remedy-option" data-remedy-option="${esc(o.toLowerCase())}" data-focus="${esc(o.toLowerCase())}" data-remedy-focus-option="${esc(o.toLowerCase())}">${esc(o)}</button>`).join('')}</div>
+    ${focusNavHtml(focusPlanet, tradition)}
+    ${scopeNoteHtml(traditionSources(tradition))}
+    ${focusPlanet
+      ? focusDetailHtml(focusPlanet, state.natal, state.num, tradition)
+      : `<div class="remedy-options">${FOCUS_OPTIONS.map((o) => `<button type="button" class="remedy-option" data-remedy-option="${esc(o.toLowerCase())}">${esc(o)}</button>`).join('')}</div>`}
   </div>`;
 }
 
 export function wireRemedies(root, { onChange } = {}) {
-  const focusNavSelect = root.querySelector('#remedy-focus-select');
-  if (focusNavSelect) {
-    focusNavSelect.addEventListener('change', () => {
-      const value = focusNavSelect.value;
-      const url = new URL(window.location.href);
-      if (value) url.searchParams.set('focus', value);
-      else url.searchParams.delete('focus');
-      window.history.pushState(null, '', `${url.pathname}${url.search}`);
-      if (onChange) onChange();
-    });
-  }
-  const traditionNavSelect = root.querySelector('#remedy-tradition-select');
-  if (traditionNavSelect) {
-    traditionNavSelect.addEventListener('change', () => {
-      const value = traditionNavSelect.value;
-      const url = new URL(window.location.href);
-      if (value) url.searchParams.set('tradition', value);
-      else url.searchParams.delete('tradition');
-      window.history.pushState(null, '', `${url.pathname}${url.search}`);
-      if (onChange) onChange();
-    });
-  }
-  root.querySelectorAll('[data-remedy-back]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('focus');
-      window.history.pushState(null, '', `${url.pathname}${url.search}`);
-      if (onChange) onChange();
-    });
+  const navigate = (key, value) => {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+    window.history.pushState(null, '', `${url.pathname}${url.search}`);
+    if (onChange) onChange();
+  };
+
+  const focusSelect = root.querySelector('#remedy-focus-select');
+  if (focusSelect) focusSelect.addEventListener('change', () => navigate('focus', focusSelect.value));
+  const traditionSelect = root.querySelector('#remedy-tradition-select');
+  if (traditionSelect) traditionSelect.addEventListener('change', () => navigate('tradition', traditionSelect.value));
+  const backBtn = root.querySelector('[data-remedy-back]');
+  if (backBtn) backBtn.addEventListener('click', () => navigate('focus', ''));
+  root.querySelectorAll('[data-remedy-option]').forEach((btn) => {
+    btn.addEventListener('click', () => navigate('focus', btn.dataset.remedyOption));
   });
+
   const copyBtn = root.querySelector('[data-remedy-copy-link]');
   if (copyBtn) {
     copyBtn.addEventListener('click', async () => {
       const status = root.querySelector('[data-remedy-copy-status]');
-      const link = window.location.href;
-      let ok = false;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(link);
-          ok = true;
-        }
-      } catch (e) { ok = false; }
-      if (!ok) {
-        try {
-          const input = document.createElement('textarea');
-          input.value = link;
-          input.setAttribute('readonly', '');
-          input.style.position = 'fixed';
-          input.style.opacity = '0';
-          document.body.appendChild(input);
-          input.select();
-          ok = typeof document.execCommand === 'function' && document.execCommand('copy');
-          input.remove();
-        } catch (e) { ok = false; }
-      }
+      let ok = true;
+      try { await navigator.clipboard.writeText(window.location.href); } catch { ok = false; }
       if (status) status.textContent = ok ? 'Link copied.' : 'Could not copy the link. Copy it from the address bar.';
     });
   }
-  root.querySelectorAll('[data-remedy-option], [data-remedy-focus-option], [data-focus]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const value = btn.getAttribute('data-remedy-option') || btn.getAttribute('data-remedy-focus-option') || btn.getAttribute('data-focus');
-      if (!value) return;
-      const url = new URL(window.location.href);
-      url.searchParams.set('focus', value);
-      window.history.pushState(null, '', `${url.pathname}${url.search}`);
-      if (onChange) onChange();
-    });
-  });
 }
