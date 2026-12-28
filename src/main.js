@@ -830,6 +830,24 @@ window.addEventListener('pageshow', (event) => {
 function measureTopbar() {
   const bar = document.querySelector('header.topbar');
   if (bar) document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`);
+  centerActiveTabs();
+}
+
+/* Keep the current view tab in the middle of its strip, and mark the strip
+   as scrolling so the edge fade only shows when there is more to see. */
+function centerActiveTabs() {
+  for (const nav of document.querySelectorAll('nav.tabs')) {
+    if (nav.closest('[hidden]') || !nav.clientWidth) continue;
+    const scrolls = nav.scrollWidth > nav.clientWidth + 1;
+    nav.classList.toggle('is-scroll', scrolls);
+    if (!scrolls) continue;
+    const active = nav.querySelector('.tab.active');
+    if (!active) continue;
+    const n = nav.getBoundingClientRect();
+    const a = active.getBoundingClientRect();
+    const left = nav.scrollLeft + (a.left - n.left) - (nav.clientWidth - a.width) / 2;
+    nav.scrollLeft = Math.max(0, Math.min(left, nav.scrollWidth - nav.clientWidth));
+  }
 }
 window.addEventListener('resize', measureTopbar);
 

@@ -19,9 +19,9 @@ function chart(approx) {
   return natal;
 }
 
-function renderWith(natal, tradition = '', focus = 'sun') {
+function renderWith(natal, tradition = '', focus = 'sun', num = 1) {
   state.natal = natal;
-  state.num = 1;
+  state.num = num;
   const params = new URLSearchParams();
   if (focus) params.set('focus', focus);
   if (tradition) params.set('tradition', tradition);
@@ -88,4 +88,63 @@ test('the remedies page states the review status and offers a copy link button',
   assert.match(html, /Sources marked Needs review are linked for reference/);
   assert.match(html, /data-remedy-copy-link/);
   assert.match(html, /data-remedy-copy-status/);
+});
+
+test('the page follows the set order and the reading text uses planet, sign, house and aspect', () => {
+  const html = renderWith(chart(false));
+  const order = ['Why it applies', 'Daily life', '3 actions', 'One thing to avoid', 'Reflection question', 'Other practices from your chart', 'Calculation details'];
+  let last = -1;
+  for (const heading of order) {
+    const at = html.indexOf(`>${heading}<`);
+    assert.ok(at > last, `${heading} comes after the section before it`);
+    last = at;
+  }
+  assert.match(html, /Your Sun in Gemini sits in your 9th house/);
+  assert.match(html, /Your tightest aspect is your quincunx to Saturn/);
+  assert.match(html, /<ol class="rp-steps">(<li>[^<]+<\/li>){3}<\/ol>/);
+  assert.match(html, /Where are you ready to let your Sun in Gemini be fully seen in your 9th house/);
+  assert.doesNotMatch(html, /area of life/i);
+  assert.doesNotMatch(html, /\. [a-z]/);
+});
+
+test('aspects are listed from the smallest orb and main remedies match the focus planet', () => {
+  const natal = chart(false);
+  const html = renderWith(natal);
+  const small = html.indexOf('Sun quincunx Saturn');
+  const wide = html.indexOf('Sun square Moon');
+  assert.ok(small >= 0 && wide > small, 'the tighter quincunx comes before the square');
+  assert.match(html, /No practice in the library matches your Sun directly yet/);
+  const forSun = html.match(/data-remedy-group="focus"[\s\S]*?data-remedy-group="other"/)[0];
+  assert.doesNotMatch(forSun, /data-remedy-id=/);
+  const mars = renderWith(natal, '', 'mars');
+  const marsFocus = mars.match(/data-remedy-group="focus">([\s\S]*?)<\/div>\s*<\/div>\s*<div class="rp-group">/)[1];
+  assert.match(marsFocus, /data-remedy-id="b-house-6"/);
+});
+
+test('raw trigger values use plain words', () => {
+  const html = renderWith(chart(false));
+  assert.match(html, /Strong water and earth/);
+  assert.match(html, /Cardinal and fixed emphasis/);
+  assert.doesNotMatch(html, /dominantElement|dominantModality|personalYear|lifePath/);
+});
+
+test('Life Path cards with the same number are merged into one card', () => {
+  const natal = { approx: false, placements: [{ body: 'Sun', sign: 2, lon: 3.2, house: 1, retro: false }], aspects: [], points: {}, balance: null, birthMoon: null };
+  const html = renderWith(natal, '', 'sun', { lifePath: 7 });
+  assert.match(html, /data-remedy-id="life-path-7"/);
+  assert.match(html, /data-remedy-merged="[^"]*a-life-path-7[^"]*c-life-path-7/);
+  assert.doesNotMatch(html, /data-remedy-id="a-life-path-7"/);
+  assert.doesNotMatch(html, /data-remedy-id="c-life-path-7"/);
+  assert.match(html, /Life Path 7 practice/);
+});
+
+test('the first card is open, headers are tappable and the calculation details start closed', () => {
+  const html = renderWith(chart(false));
+  const cards = [...html.matchAll(/<details class="rp-card"[\s\S]*?<summary class="rp-card-head">/g)];
+  assert.ok(cards.length > 1);
+  assert.match(cards[0][0], /^<details[^>]* open>/);
+  for (const card of cards.slice(1)) assert.doesNotMatch(card[0], / open>/);
+  assert.match(html, /<details class="rp-calc">/);
+  assert.doesNotMatch(html, /<details class="rp-calc" open>/);
+  assert.match(html, /data-remedy-back>All options<\/button>/);
 });
