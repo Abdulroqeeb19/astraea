@@ -1,4 +1,4 @@
-import { buildNatalChart, interAspects, houseOverlays } from './astro/chart.js';
+import { buildNatalChart, interAspects, houseOverlays, transitsToNatal } from './astro/chart.js';
 import { positionsAt, inSignParts, norm360, houseOf, deltaTSeconds } from './astro/astronomy.js';
 import { ACCURACY } from './data/accuracy.js';
 import * as F from './astro/forecast.js';
@@ -464,6 +464,26 @@ function renderChart() {
           <div class="item"><div class="k">Next eclipse</div><div class="v">${sky.eclipse ? `${sky.eclipse.label} | ${sky.eclipse.local.getDate()} ${MONTHS_SHORT[sky.eclipse.local.getMonth()]}` : '-'}</div></div>
           <div class="item"><div class="k">Moon sign mood</div><div class="v">${SIGNS[sky.moonSign].moonMood}</div></div>
         </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-head">
+          <div class="card-title">Transits now<small>current sky against your natal chart | computed ${instantStamp(sky.computedAt)}</small></div>
+        </div>
+        ${(() => {
+          const trans = (state.sky && state.sky.trans) ? state.sky.trans : {};
+          const hits = transitsToNatal(natal, trans);
+          if (!hits.length) return '<p class="muted small">No tight transits right now.</p>';
+          return `<div class="aspect-list">${hits.slice(0, 12).map((h) => {
+            const retro = trans[h.transit] && trans[h.transit].retro;
+            return `<div class="aspect-item">
+              <span class="g asp-glyph ${h.aspect.tone || 'adjust'}">${h.aspect.glyph}</span>
+              <span class="t">${esc(h.transit)} ${esc(h.aspect.name.toLowerCase())} ${esc(bodyName(h.natalPoint))}</span>
+              <span class="o">${h.orb.toFixed(1)}° | ${h.applying ? 'applying' : 'separating'}${retro ? ' | retrograde' : ''}</span>
+            </div>`;
+          }).join('')}</div>
+          <p class="tiny muted" style="margin-top:8px">Year ${sky.computedAt.getFullYear()}, ${sky.computedAt.toISOString().slice(0,16).replace('T',' ')} UTC. Orb limit 2.5°. See Money and work for full timing and duration.</p>`;
+        })()}
       </div>
 
       <div class="card" style="margin-bottom:18px">
