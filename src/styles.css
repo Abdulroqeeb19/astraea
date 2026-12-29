@@ -415,7 +415,8 @@ nav.tabs.is-scroll {
    sit in the second row of the header. */
 .subbar { border-top: 1px solid var(--line-soft); }
 .subbar[hidden] { display: none; }
-nav.subtabs { max-width: var(--container); margin: 0 auto; padding: 2px var(--s6) var(--s2); }
+nav.subtabs { max-width: var(--container); margin: 0 auto; padding: 2px var(--s6) var(--s2); display: flex; gap: 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+nav.subtabs::-webkit-scrollbar { display: none; }
 nav.subtabs[hidden] { display: none; }
 
 .moon-chip {
@@ -1284,8 +1285,12 @@ footer.site .legal { margin-top: 26px; padding-top: 18px; border-top: 1px solid 
 .an-scorebar { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; }
 .an-scorebar .an-fact-h { margin: 0; }
 
-.an-table-wrap { padding: 6px; overflow-x: auto; }
+.an-table-wrap { padding: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .an-table { width: 100%; min-width: 780px; border-collapse: collapse; font-size: 11.5px; }
+@media (max-width: 620px) {
+  .an-table { min-width: 640px; font-size: 10.5px; }
+  .an-table th, .an-table td { padding: 6px 7px; }
+}
 .an-table th {
   text-align: left; font-weight: 500; font-size: var(--text-xs); letter-spacing: .16em; text-transform: uppercase;
   color: var(--muted-2); padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap;

@@ -56,6 +56,7 @@ export function chartFactsText(profile, natal) {
     `Place: ${profile.place || 'not set'}`,
     `Timezone rule: ${zone} (IANA timezone database through the browser Intl API)`,
     `House system: ${natal.houseSystem === 'whole' ? 'whole sign' : 'Placidus, with Porphyry fallback above the polar circle'}${natal.approx ? '; birth time unknown, cast for 12:00 local' : ''}`,
+    `Rulership: traditional seven-planet rulers (modern outer-planet rulers shown alongside in the house table)`,
     `Delta T: ${deltaTSeconds(dateUTC).toFixed(1)} s`,
     `Ephemeris: ${ACCURACY.library.name} ${ACCURACY.library.version} (VSOP87 planetary series)`,
     `Zodiac: tropical, apparent geocentric ecliptic longitude of date`,

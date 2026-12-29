@@ -9,6 +9,7 @@ import {
   ordinal, ELEMENT_TEXT, MODALITY_TEXT, WEEKDAY_RULER,
 } from './data/content.js';
 import { dignityReport } from './astro/dignity.js';
+import { dominance } from './astro/dominance.js';
 import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
 import { defaultElection } from './lib/election-default.js';
 import { renderWheel, renderBiWheel, moonDisc } from './ui/wheel.js';
@@ -429,6 +430,12 @@ function renderChart() {
           </div>
         </div>
         <p class="small" style="color:var(--body);font-family:var(--serif);font-size:16.5px;line-height:1.55">${chartNarrative(natal)}</p>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-head"><div class="card-title">Ranked reading<small>top themes with evidence</small></div></div>
+        ${(() => { const d = dominance(natal); return d.paragraphs.map((p) => `<p class="small" style="color:var(--body);font-family:var(--serif);font-size:16.5px;line-height:1.55;margin-bottom:10px">${esc(p)}</p>`).join(''); })()}
+        <p class="tiny muted">Top planet: ${esc(dominance(natal).planets[0].body)} (weight ${dominance(natal).planets[0].weight} of 100). Top sign: ${esc(SIGNS[dominance(natal).signs[0].sign].name)}. Top house: ${ordinal(dominance(natal).houses[0].house)}.</p>
       </div>
 
       <div class="card" style="margin-bottom:18px">

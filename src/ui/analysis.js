@@ -34,7 +34,7 @@ function methodCard(natal) {
     <div class="an-method-grid">
       <div>
         <h3>Condition score</h3>
-        <p class="small muted">An integer for one planet. Scale and labels: Strong at 8 or more, Sound from 4 to 7, Mixed from -3 to 3, Compromised from -8 to -7, Difficult at -9 or lower. Factors: domicile +5, exaltation +4, detriment -5, fall -4, triplicity ruler +3 (participating +1), term ruler +2, face ruler +1, in sect +2, out of sect -2, cazimi +5, combust -4, under the beams -2, angular +3, succedent +1, cadent -2, retrograde -2, each mutual reception +3. The outer planets skip the traditional factors (triplicity, term, face, sect, reception). Confidence: ${condConf.label.toLowerCase()}, ${condConf.note}</p>
+        <p class="small muted">An integer for one planet. Scale and labels: Strong at 8 or more, Sound from 4 to 7, Mixed from -3 to 3, Compromised from -8 to -7, Difficult at -9 or lower. Band advice: Strong means lean on this placement; Sound means use it steadily; Mixed means context decides; Compromised means support it; Difficult means do not force it. Factors: domicile +5, exaltation +4, detriment -5, fall -4, triplicity ruler +3 (participating +1), term ruler +2, face ruler +1, in sect +2, out of sect -2, cazimi +5, combust -4, under the beams -2, angular +3, succedent +1, cadent -2, retrograde -2, each mutual reception +3. The outer planets skip the traditional factors (triplicity, term, face, sect, reception). Confidence: ${condConf.label.toLowerCase()}, ${condConf.note}</p>
       </div>
       <div>
         <h3>Dominance weight (0 to 100)</h3>

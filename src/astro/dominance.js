@@ -149,7 +149,7 @@ export function dominance(natal) {
   // How many house cusps each planet rules.
   const houseRulerships = new Map();
   for (let i = 0; i < 12; i++) {
-    const ruler = SIGN_RULERS[Math.floor(natal.cusps[i + 1] / 30)];
+    const ruler = TRAD_RULERS[Math.floor(natal.cusps[i + 1] / 30)];
     houseRulerships.set(ruler, (houseRulerships.get(ruler) || 0) + 1);
   }
 
