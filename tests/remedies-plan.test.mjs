@@ -21,7 +21,7 @@ function sample() {
   return { natal, num };
 }
 
-function renderWith({ focus = '', tradition = '', budget = 40 } = {}) {
+function renderWith({ focus = '', tradition = '', budget = 40, dismissed = [] } = {}) {
   const { natal, num } = sample();
   state.natal = natal;
   state.num = num;
@@ -34,7 +34,7 @@ function renderWith({ focus = '', tradition = '', budget = 40 } = {}) {
   });
   globalThis.window = dom.window;
   globalThis.localStorage = dom.window.localStorage;
-  localStorage.setItem('cosmoryth.remedyPlan.v1', JSON.stringify({ budget }));
+  localStorage.setItem('cosmoryth.remedyPlan.v1', JSON.stringify({ budget, dismissed }));
   return renderRemedies();
 }
 
@@ -234,4 +234,81 @@ test('dismissed remedies stay out of the plan and a replaced slot changes only o
     const before = base.priorities.find((p) => p.planet === other.planet);
     assert.equal(other.item.id, before.item.id, 'other slots stay the same');
   }
+});
+
+test('match reasons read as plain English sentences, not labelled fragments', () => {
+  const { natal, num } = sample();
+  const plan = buildPlan({ natal, num, traditionChoice: 'all', budget: 40 });
+  const reasons = [
+    ...plan.ranked.map((r) => r.item.matchReason),
+    ...plan.maintenance.map((r) => r.item.matchReason),
+    ...plan.library.map((r) => r.matchReason),
+    ...plan.ranked.flatMap((r) => r.alternatives.map((a) => a.reason)),
+  ];
+  assert.ok(reasons.length > 40);
+  for (const reason of reasons) {
+    if (reason.startsWith('Not matched to a placement')) {
+      assert.match(reason, /\.$/);
+      continue;
+    }
+    assert.match(reason, /^[A-Z][^:]* has a difficulty score of \d+ of 100\./, `reason does not start with a sentence: ${reason}`);
+    assert.doesNotMatch(reason, /Criteria with points|Matched trigger|Missing data|\bRule:|\bScores? \d+ of 100\./, reason);
+    assert.match(reason, /\.$/, reason);
+  }
+  const sun = plan.ranked.find((r) => r.planet === 'Sun').item.matchReason;
+  assert.match(sun, /^Sun in Gemini in the 9th house has a difficulty score of 14 of 100\./);
+  assert.match(sun, /Hard aspects add 14 points: /);
+  assert.match(sun, /The ruler of your 9th house is Mercury in Gemini, domicile, so it adds no points\./);
+  assert.match(sun, /Matches the Sun when the Sun has a square/);
+  const mars = plan.ranked.find((r) => r.planet === 'Mars').item.matchReason;
+  assert.match(mars, /Essential dignity subtracts 10 points because Mars is in domicile in Aries\./);
+  assert.match(mars, /The 6th house is one of the three houses scored as difficult, so it adds 15 points\./);
+  const html = renderWith({ tradition: 'all' });
+  assert.doesNotMatch(html, /Criteria with points|Matched trigger|<dt>Match reason<\/dt><dd data-match-reason>[^<]*\bRule:|<dt>Match reason<\/dt><dd data-match-reason>[^<]*Missing data:/);
+});
+
+test('a dismissed practice with no alternative is named and does not fall back to a false empty message', () => {
+  const { natal, num } = sample();
+  const plan = buildPlan({ natal, num, focus: 'Sun', traditionChoice: 'none', budget: 40, dismissed: ['p-sun', 'sun-visibility'] });
+  assert.equal(plan.priorities.length, 0);
+  assert.deepEqual(plan.unfilled, [{ planet: 'Sun', title: 'Morning Light and One Visible Aim' }]);
+  const html = renderWith({ focus: 'sun', tradition: 'none', dismissed: ['p-sun', 'sun-visibility'] });
+  assert.match(html, /data-remedy-unfilled="Sun">You dismissed Morning Light and One Visible Aim for Sun, and no alternative practice is left for that placement with the current filters\./);
+  assert.doesNotMatch(html, /data-priority-planet="Sun"/);
+  assert.doesNotMatch(html, /No placement in this chart is difficult enough/);
+  assert.doesNotMatch(html, /No priority practice fits the current time budget/);
+  assert.match(html, /data-remedy-restore>/);
+  // In the all options view the planet is named once in the priorities section, not silently dropped.
+  const all = renderWith({ tradition: 'none', dismissed: ['p-sun', 'sun-visibility'] });
+  assert.match(all, /data-remedy-unfilled="Sun"/);
+  assert.doesNotMatch(all, /data-priority-planet="Sun"/);
+  // A planet with a library alternative still fills its slot after dismissal.
+  const moon = buildPlan({ natal, num, focus: 'Moon', traditionChoice: 'none', budget: 40, dismissed: ['p-moon', 'moon-rest'] });
+  assert.equal(moon.priorities[0].item.id, 'c-moon-sign');
+  assert.deepEqual(moon.unfilled, []);
+});
+
+test('a practice that exceeds the daily budget is kept out of top priorities and the page gives the reason', () => {
+  const { natal, num } = sample();
+  const focus = buildPlan({ natal, num, focus: 'Mars', traditionChoice: 'none', budget: 10 });
+  assert.equal(focus.priorities.length, 0);
+  assert.equal(focus.minutesPerDay, 0);
+  assert.deepEqual(focus.overBudget, [{ planet: 'Mars', title: 'One Clear Aim and a Rest Block', durationMin: 15 }]);
+  assert.ok(focus.budgetNotes.some((n) => /One Clear Aim and a Rest Block needs 15 minutes, which is more than your 10 minute budget\./.test(n)));
+  assert.ok(!focus.otherPriorities.some((p) => p.item.id === 'p-mars'), 'the over budget practice is not shown as another priority');
+  const html = renderWith({ focus: 'mars', tradition: 'none', budget: 10 });
+  assert.match(html, /data-budget-note>One Clear Aim and a Rest Block needs 15 minutes, which is more than your 10 minute budget\./);
+  assert.doesNotMatch(html, /No placement in this chart is difficult enough/);
+  assert.doesNotMatch(html, /data-remedy-check=/);
+  assert.doesNotMatch(html, /No priority practice fits the current time budget\. Raise the budget or restore dismissed practices\./);
+  const all = buildPlan({ natal, num, traditionChoice: 'none', budget: 10 });
+  assert.ok(all.minutesPerDay <= 10);
+  assert.equal(all.priorities[0].item.id, 'p-uranus');
+  assert.ok(!all.priorities.some((p) => p.item.durationMin > 10));
+  assert.ok(all.overBudget.some((o) => o.planet === 'Mars'));
+  assert.ok(all.budgetNotes.some((n) => /One Clear Aim and a Rest Block for Mars needs 15 minutes a day, which is more than your 10 minute budget\./.test(n)));
+  assert.ok(all.otherPriorities.some((p) => p.item.id === 'p-mars'), 'ranked lower list still shows the practice with the budget note');
+  const htmlAll = renderWith({ tradition: 'none', budget: 10 });
+  assert.match(htmlAll, /data-budget-note>One Clear Aim and a Rest Block for Mars needs 15 minutes a day, which is more than your 10 minute budget\./);
+  assert.match(htmlAll, /Total time per day<\/p><p><b>10 minutes/);
 });

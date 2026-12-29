@@ -46,7 +46,7 @@ test('remedies for an unknown birth time show no house and state the missing dat
   const placement = html.match(/data-placement>([^<]+)</)[1];
   assert.doesNotMatch(placement, /house/);
   assert.match(html, /Birth time is unknown, so the house and its ruler are not used/);
-  assert.match(html, /Missing data/);
+  assert.match(html, /Birth time is unknown, so the house and its ruler are not used/);
   assert.doesNotMatch(html, /in the \d+(?:st|nd|rd|th) house/);
 });
 

@@ -219,7 +219,7 @@ function evalTrigger(trigger, ctx) {
       const ok = count >= min || (trigger.personal && hasPersonal);
       if (ok) {
         strength = hasPersonal ? 0.8 : Math.min(1, count / 5);
-        matched.push(`House ${house} emphasis (${count} placements${hasPersonal ? ', personal planet' : ''})`);
+        matched.push(`House ${house} emphasis (${count} placement${count === 1 ? '' : 's'}${hasPersonal ? ', personal planet' : ''})`);
       }
       return { ok, strength, matched };
     }

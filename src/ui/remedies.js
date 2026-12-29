@@ -191,8 +191,8 @@ function priorityCardHtml(pr, { open, screenState, isMaintenance }) {
       ${sourcesHtml(item)}
       <div class="rp-card-actions">
         <button type="button" class="rp-btn" data-remedy-dismiss="${esc(item.id)}" data-family="${esc(item.family)}" data-planet="${esc(pr.planet)}">Dismiss as not for me</button>
-        <button type="button" class="rp-btn" data-remedy-replace data-planet="${esc(pr.planet)}">Replace with alternative</button>
-        <button type="button" class="rp-btn" data-remedy-regenerate data-planet="${esc(pr.planet)}">Regenerate this slot</button>
+        ${(pr.alternatives || []).length ? `<button type="button" class="rp-btn" data-remedy-replace data-planet="${esc(pr.planet)}">Replace with alternative</button>
+        <button type="button" class="rp-btn" data-remedy-regenerate data-planet="${esc(pr.planet)}">Regenerate this slot</button>` : ''}
       </div>
       ${alternatives ? `<details class="rp-alts" data-remedy-alts><summary>Alternative practices for ${esc(pr.planet)} (${esc(String(pr.alternatives.length))})</summary><ul class="rp-alt-list">${alternatives}</ul></details>` : '<p class="rp-note">No alternative practice is left for this slot with the current filters.</p>'}
     </div>
@@ -472,9 +472,18 @@ export function renderRemedies() {
     </div>`;
   }
 
-  const emptyPlan = !plan.priorities.length && !plan.maintenance.length
+  const anyDifficult = FOCUS_PLANETS.some((p) => plan.profiles[p] && plan.profiles[p].difficult);
+  const emptyPlan = !anyDifficult
     ? `<p class="rp-note" data-remedy-empty>No placement in this chart is difficult enough to need a remedy right now. The full library is below for reference.</p>`
     : '';
+  const unfilled = plan.unfilled || [];
+  const unfilledShown = focus ? unfilled.filter((u) => u.planet === focus) : unfilled;
+  const unfilledHtml = unfilledShown.map((u) => `<p class="rp-note" data-remedy-unfilled="${esc(u.planet)}">You dismissed ${esc(u.title)} for ${esc(u.planet)}, and no alternative practice is left for that placement with the current filters. Restore dismissed practices or change the tradition choice to see another option.</p>`).join('');
+  const focusDismissed = !!focus && unfilled.some((u) => u.planet === focus);
+  const budgetReason = plan.budgetNotes.length ? plan.budgetNotes[plan.budgetNotes.length - 1] : '';
+  const emptyPriorityText = focus
+    ? (focusDismissed ? '' : (budgetReason || 'No priority practice fits the current time budget. Raise the budget or restore dismissed practices.'))
+    : (budgetReason || (unfilled.length ? '' : 'No priority practice fits the current time budget. Raise the budget or restore dismissed practices.'));
 
   return `<div class="remedies-view" data-remedy-focus-detail="${esc((focus || 'all').toLowerCase())}" data-remedy-tradition="${esc(chosen || '')}">
     ${head}
@@ -485,7 +494,8 @@ export function renderRemedies() {
     <section class="rp-section rp-priorities" data-remedy-priorities>
       <h2>${focusMaintenance ? 'No remedy needed' : 'Top priorities'}</h2>
       ${focusMaintenance ? '<p class="rp-note" data-remedy-no-remedy>This placement scored below 12 of 100, so no remedy is needed. One optional maintenance practice is offered below.</p>' : ''}
-      ${priorityCards || (focusMaintenance ? '' : '<p class="rp-note">No priority practice fits the current time budget. Raise the budget or restore dismissed practices.</p>')}
+      ${priorityCards || (focusMaintenance || !emptyPriorityText ? '' : `<p class="rp-note">${esc(emptyPriorityText)}</p>`)}
+      ${unfilledHtml}
       ${maintenanceCards ? `<div class="rp-other">${focusMaintenance ? '' : '<h2>No remedy needed, optional maintenance</h2><p class="rp-note">These placements scored below 12 of 100. Each offers one optional maintenance practice only.</p>'}<div class="rp-cards">${maintenanceCards}</div></div>` : ''}
       ${otherCards ? `<div class="rp-other"><h2>Other practices from your chart</h2><p class="rp-note">Other practices for this placement and other ranked placements, with duplicate practice families removed.</p><div class="rp-cards">${otherCards}</div></div>` : ''}
     </section>

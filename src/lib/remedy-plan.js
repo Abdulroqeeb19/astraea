@@ -194,13 +194,33 @@ export function problemFor(profile) {
 function evidenceSentence(profile) {
   const parts = [];
   const place = profile.house ? ' in the ' + ordinal(profile.house) + ' house' : '';
-  parts.push(profile.planet + ' in ' + profile.sign.name + place + ' scores ' + profile.score + ' of 100');
-  const positives = profile.criteria.filter((c) => c.points > 0).map((c) => c.label + ' (' + c.detail.replace(/\.$/, '') + ')');
-  if (positives.length) parts.push('Criteria with points: ' + positives.join('; '));
-  else parts.push('No criteria added points');
-  if (profile.ruler) parts.push('House ruler ' + profile.ruler.planet + (profile.ruler.points ? ' adds ' + profile.ruler.points + ' points' : ' adds no points'));
-  if (profile.missing.length) parts.push('Missing data: ' + profile.missing.join(' '));
-  return stripEnd(parts.join('. ')) + '.';
+  parts.push(profile.planet + ' in ' + profile.sign.name + place + ' has a difficulty score of ' + profile.score + ' of 100.');
+  let anyPoints = false;
+  for (const c of profile.criteria) {
+    if (c.points !== 0) anyPoints = true;
+    if (c.key === 'dignity' && c.points !== 0) {
+      const word = String(c.detail).split(' ')[0].toLowerCase();
+      parts.push('Essential dignity ' + (c.points > 0 ? 'adds ' : 'subtracts ') + Math.abs(c.points) + ' points because ' + profile.planet + ' is in ' + word + ' in ' + profile.sign.name + '.');
+    } else if (c.key === 'house' && c.points > 0) {
+      parts.push('The ' + ordinal(profile.house) + ' house is one of the three houses scored as difficult, so it adds ' + c.points + ' points.');
+    } else if (c.key === 'aspects' && c.points > 0) {
+      parts.push('Hard aspects add ' + c.points + ' points: ' + stripEnd(c.detail) + '.');
+    } else if (c.key === 'retrograde' && c.points > 0) {
+      parts.push(profile.planet + ' is retrograde in the natal chart, which adds ' + c.points + ' points.');
+    } else if (c.key === 'ruler' && profile.ruler) {
+      parts.push(stripEnd(c.detail) + (c.points > 0 ? ', which adds ' + c.points + ' points.' : ', so it adds no points.'));
+    }
+  }
+  if (!anyPoints) parts.push('No difficulty criteria added points.');
+  for (const m of profile.missing) parts.push(m);
+  return parts.join(' ');
+}
+
+function libraryReason(profile, matched) {
+  const hits = matched || [];
+  const planet = profile.planet === 'Sun' || profile.planet === 'Moon' ? 'the ' + profile.planet : profile.planet;
+  const label = hits.length > 1 ? 'these chart triggers: ' : 'this chart trigger: ';
+  return evidenceSentence(profile) + ' It matches ' + planet + ' through ' + label + triggerText(null, hits) + '.';
 }
 
 /* ---------- library adaptation ---------- */
@@ -321,7 +341,7 @@ function toPracticeItem(p, profile) {
     id: p.id, sourceKind: 'practice', planet: p.planet, title: p.title, family: p.family,
     type: p.type, tradition: p.tradition, summary: p.summary, steps: p.steps,
     frequency: p.frequency, durationMin: p.durationMin, days: p.days, bestTime: p.bestTime,
-    avoid: p.avoid, reviewQuestion: p.review.replace('{place}', place.trim()), contraindications: p.contraindications,
+    avoid: p.avoid, reviewQuestion: p.review.replace('in your {place}', place.trim()).replace('{place}', place.trim()), contraindications: p.contraindications,
     screening: p.screening || [], gentler: p.gentler || '', sources: sourcesFor(p.sources),
     basis: p.basis, matchRule: p.rule, crisis: !!p.crisis,
     conditionText: p.condition,
@@ -389,10 +409,10 @@ function candidatesForLibrary(profile, ctx, libAllowed, dismissed) {
   return out;
 }
 
-function reasonFor(candidate, profile, raw) {
+function reasonFor(candidate, profile) {
   const evidence = evidenceSentence(profile);
-  if (candidate.kind === 'practice') return evidence + ' Rule: ' + candidate.item.matchRule;
-  return evidence + ' Matched trigger: ' + triggerText(raw, candidate.matched) + '. Rule: ' + candidate.rule;
+  if (candidate.kind === 'practice') return evidence + ' ' + candidate.item.matchRule;
+  return libraryReason(profile, candidate.matched);
 }
 
 function alternativesFor(planet, profile, ctx, libAllowed, dismissed, topId) {
@@ -452,7 +472,9 @@ export function buildPlan(input = {}) {
   const byPlanet = {};
   for (const planet of FOCUS_PLANETS) {
     const profile = profiles[planet];
-    if (!profile.placement) { byPlanet[planet] = { profile, top: null, alternatives: [] }; continue; }
+    if (!profile.placement) { byPlanet[planet] = { profile, top: null, alternatives: [], dismissedNoAlt: false, practiceTitle: '' }; continue; }
+    const practice = PLANET_PRACTICES.find((x) => x.planet === planet);
+    const practiceDismissed = !!(practice && (dismissedSet.has(practice.id) || dismissedSet.has(practice.family)));
     const list = [
       ...candidateForPractice(profile, ctx, choice, dismissedSet),
       ...candidatesForLibrary(profile, ctx, libAllowed, dismissedSet),
@@ -466,7 +488,11 @@ export function buildPlan(input = {}) {
       if (found) { replacedFrom = list[0] ? list[0].item.id : null; chosen = found; }
     }
     const alternatives = alternativesFor(planet, profile, ctx, libAllowed, dismissedSet, chosen ? chosen.item.id : '');
-    byPlanet[planet] = { profile, top: chosen, alternatives, replacedFrom };
+    byPlanet[planet] = {
+      profile, top: chosen, alternatives, replacedFrom,
+      dismissedNoAlt: practiceDismissed && list.length === 0,
+      practiceTitle: practice ? practice.title : '',
+    };
   }
 
   // Build priority objects for planets with a placement.
@@ -513,6 +539,12 @@ export function buildPlan(input = {}) {
   }
   const rankedDifficult = ranked.filter((p) => p.profile.difficult);
   const rankedMaintenance = ranked.filter((p) => !p.profile.difficult);
+  const unfilled = FOCUS_PLANETS
+    .filter((planet) => byPlanet[planet] && byPlanet[planet].profile.placement && byPlanet[planet].top === null && byPlanet[planet].dismissedNoAlt)
+    .map((planet) => ({ planet, title: byPlanet[planet].practiceTitle || ('the practice for ' + planet) }));
+  const overBudget = rankedDifficult
+    .filter((pr) => pr.item.durationMin > safeBudget)
+    .map((pr) => ({ planet: pr.planet, title: pr.item.title, durationMin: pr.item.durationMin }));
 
   let priorities = [];
   let otherPriorities = [];
@@ -536,7 +568,7 @@ export function buildPlan(input = {}) {
       const library = buildLibrary({ natal, num, libAllowed, profiles, byPlanet });
       return {
         focus: focusPlanet, traditionChoice: choice, budget: safeBudget, profiles, ranked,
-        priorities: [], otherPriorities: [], maintenance,
+        priorities: [], otherPriorities: [], maintenance, unfilled, overBudget,
         budgetNotes, minutesPerDay: 0, durationDays: 40, ...dates, library,
         missing: FOCUS_PLANETS.filter((p) => !profiles[p].placement),
       };
@@ -584,6 +616,9 @@ export function buildPlan(input = {}) {
     if (rankedDifficult.length > priorities.length) {
       budgetNotes.push(priorities.length + ' of ' + rankedDifficult.length + ' difficult placements fit in ' + safeBudget + ' minutes per day. Choose a bigger budget to include more.');
     }
+    for (const ob of overBudget) {
+      budgetNotes.push(ob.title + ' for ' + ob.planet + ' needs ' + ob.durationMin + ' minutes a day, which is more than your ' + safeBudget + ' minute budget.');
+    }
   }
 
   const minutesPerDay = priorities.reduce((n, pr) => n + pr.item.durationMin, 0);
@@ -600,6 +635,8 @@ export function buildPlan(input = {}) {
     priorities,
     otherPriorities,
     maintenance,
+    unfilled,
+    overBudget,
     budgetNotes,
     minutesPerDay,
     durationDays: 40,
@@ -618,7 +655,7 @@ function buildLibrary({ natal, num, libAllowed, profiles, byPlanet }) {
     const row = byPlanet[p.planet];
     const top = row?.top && row.top.item.id === p.id ? row.top : null;
     const item = toPracticeItem(p, profile);
-    item.matchReason = top ? top.item.matchReason : placementReasonOnly(profile) + ' Rule: ' + p.rule;
+    item.matchReason = top ? reasonFor(top, profile) : placementReasonOnly(profile) + ' ' + p.rule;
     item.matchScore = top ? top.score : matchScoreFor('practice', profile);
     item.difficultyScore = profile.score;
     item.matchScoreBreakdown = 'base 40 + planet match 20 + difficulty fit';
@@ -644,7 +681,7 @@ function buildLibrary({ natal, num, libAllowed, profiles, byPlanet }) {
     if (best) {
       item.planet = best.planet;
       item.matchScore = best.score;
-      item.matchReason = evidenceSentence(profile) + ' Matched trigger: ' + triggerText(r, best.e.matchedTriggers) + '. Rule: ' + libraryRule(r, natal);
+      item.matchReason = libraryReason(best.profile, best.e.matchedTriggers);
       item.matchScoreBreakdown = 'base 30 + planet match 20 + trigger fit and difficulty fit';
     } else {
       item.planet = '';
