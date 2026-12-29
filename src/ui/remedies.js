@@ -13,7 +13,120 @@ const PLAN_KEY = 'cosmoryth.remedyPlan.v1';
 const TRADITION_KEY = 'cosmoryth.remedyTradition.v1';
 const SCREEN_KEY = 'cosmoryth.remedyScreening.v1';
 
-const CRISIS = 'If you feel at risk of harming yourself or someone else, contact your local emergency number or a crisis helpline now. This practice is not a crisis service.';
+const HELPLINES = {
+  US: 'the 988 Suicide and Crisis Lifeline (call or text 988)',
+  CA: 'the 988 Suicide Crisis Helpline (call or text 988)',
+  GB: 'Samaritans (call 116 123)',
+  IE: 'Samaritans (call 116 123)',
+  AU: 'Lifeline (call 13 11 14)',
+  NZ: 'Need to Talk (call or text 1737)',
+  IN: 'AASRA (call 9820466726) or Vandrevala Foundation (call 9999 666 555)',
+  NG: 'SURPIN (call 0800 800 2000)',
+  ZA: 'SADAG (call 0800 567 567)',
+  KE: 'Befrienders Kenya (call +254 722 178 177)',
+  PH: 'Hopeline (call 0917 558 4673)',
+  SG: 'Samaritans of Singapore (call 1767)',
+  MY: 'Befrienders (call 03 7627 2929)',
+  DE: 'Telefonseelsorge (call 0800 111 0 111)',
+  FR: 'the national suicide prevention number (call 3114)',
+  ES: 'the 024 crisis line',
+  IT: 'Telefono Amico (call 02 2327 2327)',
+  NL: '113 Suicide Prevention (call 113)',
+  BE: 'the Centre de Prevention du Suicide (call 0800 32 123)',
+  SE: 'Mind Sjalvmordslinjen (call 90101)',
+  NO: 'Mental Helse (call 116 123)',
+  DK: 'Livslinien (call 70 201 201)',
+  FI: 'MIELI (call 09 2525 0111)',
+  PL: 'the 116 123 emotional support line',
+  BR: 'CVV (call 188)',
+  MX: 'SAPTEL (call 55 5259 8121)',
+  AR: 'the 135 suicide prevention line',
+  CL: 'Salud Responde (call 600 360 7777)',
+  CO: 'Linea 106 (call 106)',
+  JP: 'TELL Lifeline (call 03 5774 0992)',
+  KR: 'the 1393 suicide prevention line',
+  CN: 'Beijing Suicide Research and Prevention Center (call 010 8295 1332)',
+  TW: 'the 1925 counseling line',
+  HK: 'The Samaritans (call 2382 0000)',
+};
+const TZ_TO_COUNTRY = {
+  'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US', 'America/Phoenix': 'US', 'America/Anchorage': 'US', 'Pacific/Honolulu': 'US',
+  'America/Toronto': 'CA', 'America/Vancouver': 'CA',
+  'Europe/London': 'GB',
+  'Europe/Dublin': 'IE',
+  'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'Australia/Perth': 'AU',
+  'Pacific/Auckland': 'NZ',
+  'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN',
+  'Africa/Lagos': 'NG',
+  'Africa/Johannesburg': 'ZA',
+  'Africa/Nairobi': 'KE',
+  'Asia/Manila': 'PH',
+  'Asia/Singapore': 'SG',
+  'Asia/Kuala_Lumpur': 'MY',
+  'Asia/Tokyo': 'JP',
+  'Asia/Seoul': 'KR',
+  'Asia/Hong_Kong': 'HK',
+  'Asia/Taipei': 'TW',
+  'Asia/Shanghai': 'CN',
+  'Europe/Berlin': 'DE', 'Europe/Paris': 'FR', 'Europe/Madrid': 'ES', 'Europe/Rome': 'IT', 'Europe/Amsterdam': 'NL', 'Europe/Brussels': 'BE', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Europe/Copenhagen': 'DK', 'Europe/Helsinki': 'FI', 'Europe/Warsaw': 'PL',
+  'America/Sao_Paulo': 'BR', 'America/Mexico_City': 'MX', 'America/Argentina/Buenos_Aires': 'AR', 'America/Santiago': 'CL', 'America/Bogota': 'CO', 'America/Lima': 'PE',
+};
+const COUNTRY_NAMES = {
+  'United States': 'US', 'USA': 'US', 'United Kingdom': 'GB', 'UK': 'GB', 'Canada': 'CA', 'Australia': 'AU', 'New Zealand': 'NZ', 'India': 'IN', 'Nigeria': 'NG', 'South Africa': 'ZA', 'Kenya': 'KE', 'Philippines': 'PH', 'Singapore': 'SG', 'Malaysia': 'MY', 'Germany': 'DE', 'France': 'FR', 'Spain': 'ES', 'Italy': 'IT', 'Netherlands': 'NL', 'Belgium': 'BE', 'Sweden': 'SE', 'Norway': 'NO', 'Denmark': 'DK', 'Finland': 'FI', 'Poland': 'PL', 'Brazil': 'BR', 'Mexico': 'MX', 'Argentina': 'AR', 'Chile': 'CL', 'Colombia': 'CO', 'Japan': 'JP', 'South Korea': 'KR', 'China': 'CN', 'Taiwan': 'TW', 'Hong Kong': 'HK', 'Ireland': 'IE',
+};
+function countryFromTimezone(tz) {
+  if (!tz) return '';
+  return TZ_TO_COUNTRY[String(tz)] || '';
+}
+function countryFromPlace(place) {
+  if (!place) return '';
+  const parts = String(place).split(',');
+  const last = parts[parts.length - 1].trim();
+  if (COUNTRY_NAMES[last]) return COUNTRY_NAMES[last];
+  const up = last.toUpperCase();
+  if (up.length === 2 && HELPLINES[up]) return up;
+  return '';
+}
+export function detectCrisisCountry() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('country');
+    if (q) return String(q).toUpperCase().slice(0, 2);
+  } catch {}
+  try {
+    const p = state && state.profile;
+    if (p) {
+      if (p.country) return String(p.country).toUpperCase().slice(0, 2);
+      const fromTz = countryFromTimezone(p.timezone);
+      if (fromTz) return fromTz;
+      const fromPlace = countryFromPlace(p.place);
+      if (fromPlace) return fromPlace;
+    }
+  } catch {}
+  try {
+    const nav = (typeof navigator !== 'undefined') ? navigator : (typeof window !== 'undefined' && window.navigator ? window.navigator : null);
+    const langs = nav && (nav.languages && nav.languages.length ? nav.languages : (nav.language ? [nav.language] : []));
+    if (langs) {
+      for (const l of langs) {
+        const m = String(l).match(/[-_]([A-Za-z]{2})$/);
+        if (m) return m[1].toUpperCase();
+      }
+    }
+  } catch {}
+  try {
+    const tz = (typeof Intl !== 'undefined') ? (Intl.DateTimeFormat().resolvedOptions().timeZone || '') : '';
+    const fromTz = countryFromTimezone(tz);
+    if (fromTz) return fromTz;
+  } catch {}
+  return 'US';
+}
+export function crisisTextFor(code) {
+  const c = String(code || '').toUpperCase();
+  const h = HELPLINES[c];
+  if (h) return `If you feel at risk of harming yourself or someone else, contact your local emergency number or ${h} now. This practice is not a crisis service.`;
+  return 'If you feel at risk of harming yourself or someone else, contact your local emergency number or a crisis helpline now. This practice is not a crisis service.';
+}
+function crisisText() { return crisisTextFor(detectCrisisCountry()); }
 
 const cap = (v) => { const s = String(v || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
 const typeLabel = (t) => ({ 'secular reflection': 'Secular reflection', 'religious practice': 'Religious practice', 'cultural practice': 'Cultural practice' }[t] || cap(t));
@@ -226,7 +339,7 @@ function safetyBlocksHtml(item, screenState) {
 
 function crisisHtml(item) {
   if (!item.crisis) return '';
-  return `<div class="rp-crisis" role="note"><p class="rp-label">Crisis signposting</p><p>${esc(CRISIS)}</p></div>`;
+  return `<div class="rp-crisis" role="note"><p class="rp-label">Crisis signposting</p><p>${esc(crisisText())}</p></div>`;
 }
 
 /* ---------- priority card ---------- */
