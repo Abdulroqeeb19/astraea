@@ -48,6 +48,20 @@ const HELPLINES = {
   CN: 'Beijing Suicide Research and Prevention Center (call 010 8295 1332)',
   TW: 'the 1925 counseling line',
   HK: 'The Samaritans (call 2382 0000)',
+  PT: 'SOS Voz Amiga (call 213 544 545)',
+  CH: 'Die Dargebotene Hand / La Main Tendue (call 143)',
+  AT: 'Telefonseelsorge (call 142)',
+  GR: 'the 1018 suicide prevention line',
+  CZ: 'Linka bezpeci (call 116 111)',
+  HU: 'Lelki Elsosegely (call 116 123)',
+  RO: 'the 0800 800 032 support line',
+  TR: 'ALO 182 (call 182)',
+  IL: 'ERAN (call 1201)',
+  AE: 'the 800 4673 HOPE line',
+  SA: 'the 920 033 360 mental health line',
+  TH: 'the 1323 mental health hotline',
+  ID: 'SEJIWA (call 119 ext. 8)',
+  LK: 'Sumithrayo (call 011 269 6666)',
 };
 const TZ_TO_COUNTRY = {
   'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US', 'America/Phoenix': 'US', 'America/Anchorage': 'US', 'Pacific/Honolulu': 'US',
@@ -70,9 +84,10 @@ const TZ_TO_COUNTRY = {
   'Asia/Shanghai': 'CN',
   'Europe/Berlin': 'DE', 'Europe/Paris': 'FR', 'Europe/Madrid': 'ES', 'Europe/Rome': 'IT', 'Europe/Amsterdam': 'NL', 'Europe/Brussels': 'BE', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Europe/Copenhagen': 'DK', 'Europe/Helsinki': 'FI', 'Europe/Warsaw': 'PL',
   'America/Sao_Paulo': 'BR', 'America/Mexico_City': 'MX', 'America/Argentina/Buenos_Aires': 'AR', 'America/Santiago': 'CL', 'America/Bogota': 'CO', 'America/Lima': 'PE',
+  'Europe/Lisbon': 'PT', 'Europe/Zurich': 'CH', 'Europe/Vienna': 'AT', 'Europe/Athens': 'GR', 'Europe/Prague': 'CZ', 'Europe/Budapest': 'HU', 'Europe/Bucharest': 'RO', 'Europe/Istanbul': 'TR', 'Asia/Jerusalem': 'IL', 'Asia/Dubai': 'AE', 'Asia/Riyadh': 'SA', 'Asia/Bangkok': 'TH', 'Asia/Jakarta': 'ID', 'Asia/Colombo': 'LK',
 };
 const COUNTRY_NAMES = {
-  'United States': 'US', 'USA': 'US', 'United Kingdom': 'GB', 'UK': 'GB', 'Canada': 'CA', 'Australia': 'AU', 'New Zealand': 'NZ', 'India': 'IN', 'Nigeria': 'NG', 'South Africa': 'ZA', 'Kenya': 'KE', 'Philippines': 'PH', 'Singapore': 'SG', 'Malaysia': 'MY', 'Germany': 'DE', 'France': 'FR', 'Spain': 'ES', 'Italy': 'IT', 'Netherlands': 'NL', 'Belgium': 'BE', 'Sweden': 'SE', 'Norway': 'NO', 'Denmark': 'DK', 'Finland': 'FI', 'Poland': 'PL', 'Brazil': 'BR', 'Mexico': 'MX', 'Argentina': 'AR', 'Chile': 'CL', 'Colombia': 'CO', 'Japan': 'JP', 'South Korea': 'KR', 'China': 'CN', 'Taiwan': 'TW', 'Hong Kong': 'HK', 'Ireland': 'IE',
+  'United States': 'US', 'USA': 'US', 'United Kingdom': 'GB', 'UK': 'GB', 'Canada': 'CA', 'Australia': 'AU', 'New Zealand': 'NZ', 'India': 'IN', 'Nigeria': 'NG', 'South Africa': 'ZA', 'Kenya': 'KE', 'Philippines': 'PH', 'Singapore': 'SG', 'Malaysia': 'MY', 'Germany': 'DE', 'France': 'FR', 'Spain': 'ES', 'Italy': 'IT', 'Netherlands': 'NL', 'Belgium': 'BE', 'Sweden': 'SE', 'Norway': 'NO', 'Denmark': 'DK', 'Finland': 'FI', 'Poland': 'PL', 'Brazil': 'BR', 'Mexico': 'MX', 'Argentina': 'AR', 'Chile': 'CL', 'Colombia': 'CO', 'Japan': 'JP', 'South Korea': 'KR', 'China': 'CN', 'Taiwan': 'TW', 'Hong Kong': 'HK', 'Ireland': 'IE', 'Portugal': 'PT', 'Switzerland': 'CH', 'Austria': 'AT', 'Greece': 'GR', 'Czech Republic': 'CZ', 'Czechia': 'CZ', 'Hungary': 'HU', 'Romania': 'RO', 'Turkey': 'TR', 'Israel': 'IL', 'United Arab Emirates': 'AE', 'UAE': 'AE', 'Saudi Arabia': 'SA', 'Thailand': 'TH', 'Indonesia': 'ID', 'Sri Lanka': 'LK',
 };
 function countryFromTimezone(tz) {
   if (!tz) return '';
