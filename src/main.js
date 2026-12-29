@@ -359,9 +359,10 @@ function renderChart() {
   ];
   const maxBal = Math.max(...balanceRows.map((r) => r.v), 1);
 
-  const ascpects = natal.aspects
-    .filter((a) => ['conjunction', 'opposition', 'trine', 'square', 'sextile'].includes(a.key))
-    .slice(0, 18);
+  const majorAspects = natal.aspects
+    .filter((a) => ['conjunction', 'opposition', 'trine', 'square', 'sextile'].includes(a.key));
+  const ascpects = majorAspects.slice(0, 18);
+  const aspectsTruncated = majorAspects.length > ascpects.length;
 
   const moonDay = sky.day;
   const phase = phaseFor(sky.mp.angle);
@@ -393,7 +394,7 @@ function renderChart() {
 
       <div class="card" style="margin-top:18px">
         <div class="card-head">
-          <div class="card-title">Aspects in your chart<small>${natal.aspects.length} contacts | tighter orbs weigh heavier</small></div>
+          <div class="card-title">Aspects in your chart<small>${natal.aspects.length} total contacts | ${majorAspects.length} major | showing ${ascpects.length}${aspectsTruncated ? ' of ' + majorAspects.length : ''} | tighter orbs weigh heavier</small></div>
         </div>
         <div class="aspect-list">
           ${ascpects.map((a) => {
@@ -424,8 +425,7 @@ function renderChart() {
           </div>
           <div class="bt">
             <div class="lbl">Rising</div>
-            <div class="val"><span class="gl">${ascSign.glyph}</span> ${ascSign.name}</div>
-            <div class="sub">${degOf(natal.asc)}${natal.approx ? ' approximate' : ''} | ruler ${natal.chartRuler}</div>
+            ${natal.approx ? '<div class="val"><span class="gl">-</span> Unknown birth time</div><div class="sub">Ascendant omitted</div>' : `<div class="val"><span class="gl">${ascSign.glyph}</span> ${ascSign.name}</div><div class="sub">${degOf(natal.asc)} | ruler ${natal.chartRuler}</div>`}
           </div>
         </div>
         <p class="small" style="color:var(--body);font-family:var(--serif);font-size:16.5px;line-height:1.55">${chartNarrative(natal)}</p>

@@ -166,8 +166,10 @@ export function renderWheel(natal) {
     const [x1, y1] = polar(C, C, R.aspect, a1);
     const [x2, y2] = polar(C, C, R.aspect, a2);
     const col = ASPECT_STROKE[asp.tone] || ASPECT_STROKE.fusion;
-    const op = 0.34 + asp.exactness * 0.5;
-    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${col}" stroke-opacity="${op.toFixed(2)}" stroke-width="${asp.tone === 'hard' ? 0.9 : 0.8}" />`;
+    const op = 0.4 + asp.exactness * 0.5;
+    const dash = asp.key === 'conjunction' || asp.key === 'trine' ? '' : (asp.key === 'square' || asp.key === 'opposition' ? '5 4' : '2 3');
+    const width = asp.exactness >= 0.7 ? 2.0 : 1.5;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${col}" stroke-opacity="${op.toFixed(2)}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ''} />`;
   }
 
   s += `<circle cx="${C}" cy="${C}" r="${R.planet}" fill="none" stroke="currentColor" style="stroke:var(--w-ring)" stroke-width="0.7" />`;

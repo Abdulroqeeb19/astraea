@@ -52,16 +52,20 @@ export function chartFactsText(profile, natal) {
   const lines = [
     `Birth instant: ${instantStamp(dateUTC)}`,
     `Local clock: ${profile.time || '12:00'} on ${profile.date} at UTC${Number(profile.offset) >= 0 ? '+' : ''}${Number(profile.offset)}`,
-    `Coordinates: ${Number(profile.lat).toFixed(4)} N/S, ${Number(profile.lon).toFixed(4)} E/W`,
+    `Coordinates: ${Math.abs(Number(profile.lat)).toFixed(4)}° ${Number(profile.lat) >= 0 ? 'N' : 'S'}, ${Math.abs(Number(profile.lon)).toFixed(4)}° ${Number(profile.lon) >= 0 ? 'E' : 'W'}`,
     `Place: ${profile.place || 'not set'}`,
     `Timezone rule: ${zone} (IANA timezone database through the browser Intl API)`,
     `House system: ${natal.houseSystem === 'whole' ? 'whole sign' : 'Placidus, with Porphyry fallback above the polar circle'}${natal.approx ? '; birth time unknown, cast for 12:00 local' : ''}`,
     `Delta T: ${deltaTSeconds(dateUTC).toFixed(1)} s`,
     `Ephemeris: ${ACCURACY.library.name} ${ACCURACY.library.version} (VSOP87 planetary series)`,
     `Zodiac: tropical, apparent geocentric ecliptic longitude of date`,
+    `Nodes: mean lunar nodes. Lilith: mean Black Moon Lilith (not scored, shown for reference only)`,
+    `Orbs: conjunction 8° (10° for lights), opposition 8° (9°), trine 7° (8°), square 7° (8°), sextile 5° (6°); minor aspects 2-3°`,
+    `Geocoder: place search with timezone lookup; coordinates and offset shown above`,
+    `Computed timestamp: ${dateUTC.toISOString()}`,
   ];
   if (natal.moonWindow && natal.moonWindow.ambiguous) {
     lines.push(`Moon sign window: could be ${natal.moonWindow.signs.map((i) => SIGNS[i].name).join(' or ')}`);
   }
-  return lines.join('\\n');
+  return lines.join('\n');
 }
