@@ -460,13 +460,13 @@ export function renderRemedies() {
       </div>
       ${focusControlHtml(focus)}
       ${linksHtml()}
-      ${scopeHtml()}
     </header>`;
 
   if (noPlacement) {
     return `<div class="remedies-view" data-remedy-focus-detail="${esc(focus.toLowerCase())}">
       ${head}
       ${consentHtml(chosen)}
+      ${scopeHtml()}
       <section class="rp-section"><h2>No placement for this focus</h2><p class="rp-note">This chart has no placement for ${esc(cap(focus))}. Choose another focus, or All options to see the full ranked plan.</p></section>
       ${calcHtml(plan, chosen)}
     </div>`;
@@ -480,6 +480,7 @@ export function renderRemedies() {
     ${head}
     ${summaryHtml(plan, planState)}
     ${consentHtml(chosen)}
+    ${scopeHtml()}
     ${emptyPlan}
     <section class="rp-section rp-priorities" data-remedy-priorities>
       <h2>${focusMaintenance ? 'No remedy needed' : 'Top priorities'}</h2>
