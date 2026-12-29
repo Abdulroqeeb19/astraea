@@ -159,7 +159,7 @@ export function renderWheel(natal) {
   const pointLon = (body) => natal.points[body]?.lon;
 
   for (const asp of natal.aspects) {
-    if (!['conjunction', 'opposition', 'trine', 'square', 'sextile'].includes(asp.key)) continue;
+    if (!asp || !asp.key) continue;
     const la = pointLon(asp.a), lb = pointLon(asp.b);
     if (la == null || lb == null) continue;
     const a1 = angleOf(natal, la), a2 = angleOf(natal, lb);
