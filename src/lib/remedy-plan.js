@@ -195,10 +195,11 @@ function evidenceSentence(profile) {
   const parts = [];
   const place = profile.house ? ' in the ' + ordinal(profile.house) + ' house' : '';
   parts.push(profile.planet + ' in ' + profile.sign.name + place + ' scores ' + profile.score + ' of 100');
-  const positives = profile.criteria.filter((c) => c.points > 0).map((c) => c.label.toLowerCase() + ' (' + c.detail.replace(/\.$/, '') + ')');
-  if (positives.length) parts.push(positives.join('; '));
-  if (profile.ruler) parts.push('house ruler ' + profile.ruler.planet + (profile.ruler.points ? ' adds ' + profile.ruler.points + ' points' : ' adds no points'));
-  if (profile.missing.length) parts.push('missing data: ' + profile.missing.join(' '));
+  const positives = profile.criteria.filter((c) => c.points > 0).map((c) => c.label + ' (' + c.detail.replace(/\.$/, '') + ')');
+  if (positives.length) parts.push('Criteria with points: ' + positives.join('; '));
+  else parts.push('No criteria added points');
+  if (profile.ruler) parts.push('House ruler ' + profile.ruler.planet + (profile.ruler.points ? ' adds ' + profile.ruler.points + ' points' : ' adds no points'));
+  if (profile.missing.length) parts.push('Missing data: ' + profile.missing.join(' '));
   return stripEnd(parts.join('. ')) + '.';
 }
 

@@ -625,7 +625,7 @@ function render({ scroll = true } = {}) {
   }[state.view];
 
   const y = window.scrollY;
-  app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">${sampleBanner()}${landingCard()}${body()}${computedStamp()}</main>
+  app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">${sampleBanner()}${state.view === 'remedies' ? '' : landingCard()}${body()}${computedStamp()}</main>
   ${siteFooter()}`;
   const electionForm = app.querySelector('#el-form');
   if (electionForm && lazyState.get('election')) lazyState.get('election').wireElection(app, { state, onChange: () => render({ scroll: false }) });
