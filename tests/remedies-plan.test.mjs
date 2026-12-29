@@ -312,3 +312,30 @@ test('a practice that exceeds the daily budget is kept out of top priorities and
   assert.match(htmlAll, /data-budget-note>One Clear Aim and a Rest Block for Mars needs 15 minutes a day, which is more than your 10 minute budget\./);
   assert.match(htmlAll, /Total time per day<\/p><p><b>10 minutes/);
 });
+
+test('at the largest budget the note names the 3 slot limit instead of asking for a bigger budget', () => {
+  const { natal, num } = sample();
+  const plan = buildPlan({ natal, num, traditionChoice: 'none', budget: 40 });
+  assert.equal(plan.priorities.length, 3);
+  assert.ok(plan.ranked.filter((p) => p.profile.difficult).length > 3);
+  assert.ok(plan.budgetNotes.some((n) => /3 of \d+ difficult placements fit in the plan\. The plan holds at most 3 priority practices, so a bigger budget cannot add more\. Other practices below list the rest\./.test(n)));
+  assert.ok(!plan.budgetNotes.some((n) => /Choose a bigger budget/.test(n)));
+  const html = renderWith({ tradition: 'none', budget: 40 });
+  assert.match(html, /data-budget-note>3 of \d+ difficult placements fit in the plan\. The plan holds at most 3 priority practices, so a bigger budget cannot add more\. Other practices below list the rest\./);
+  assert.doesNotMatch(html, /Choose a bigger budget/);
+  const small = buildPlan({ natal, num, traditionChoice: 'none', budget: 10 });
+  assert.ok(small.budgetNotes.some((n) => /Choose a bigger budget to include more\./.test(n)));
+});
+
+test('a focus view gives a budget note for an over-budget practice listed under other practices', () => {
+  const { natal, num } = sample();
+  const plan = buildPlan({ natal, num, focus: 'Jupiter', traditionChoice: 'none', budget: 10 });
+  assert.equal(plan.minutesPerDay, 10);
+  assert.ok(plan.priorities.every((p) => p.item.durationMin <= 10));
+  const mars = plan.otherPriorities.find((p) => p.item.id === 'p-mars');
+  assert.ok(mars, 'the 15 minute Mars practice is still listed under other practices');
+  assert.equal(mars.item.durationMin, 15);
+  assert.ok(plan.budgetNotes.some((n) => /One Clear Aim and a Rest Block for Mars needs 15 minutes a day, which is more than your 10 minute budget\./.test(n)));
+  const html = renderWith({ focus: 'jupiter', tradition: 'none', budget: 10 });
+  assert.match(html, /data-budget-note>One Clear Aim and a Rest Block for Mars needs 15 minutes a day, which is more than your 10 minute budget\./);
+});

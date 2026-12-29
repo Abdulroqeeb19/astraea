@@ -614,7 +614,7 @@ export function formatMetaRow(remedy) {
   const r = remedy || {};
   const effort = String(r.effort || '').trim();
   const effortLabel = effort ? effort.charAt(0).toUpperCase() + effort.slice(1) + ' effort' : '';
-  return [r.duration, effortLabel, r.timing].filter(Boolean).join(' · ');
+  return [r.duration, effortLabel, r.timing].filter(Boolean).join(', ');
 }
 
 const shortAuthor = (author) => {
@@ -676,7 +676,7 @@ export function sourceDisplay(raw) {
     .replace(/\s*\(\d{4}(?:[-\u2013]\d{4})?\)\s*$/, '')
     .split(/:\s+|\s+\|\s+/)[0]
     .trim();
-  const label = [shortAuthor(author), cleaned].filter(Boolean).join(' · ') || url || text;
+  const label = [shortAuthor(author), cleaned].filter(Boolean).join(', ') || url || text;
   const max = 60;
   if (label.length <= max) return { label, url };
   const cut = label.slice(0, max - 3);

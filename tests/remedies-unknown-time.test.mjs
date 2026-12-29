@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { buildNatalChart } from '../src/astro/chart.js';
+import { buildPlan } from '../src/lib/remedy-plan.js';
 import { numerology } from '../src/astro/numerology.js';
 import { state } from '../src/state.js';
 import { renderRemedies } from '../src/ui/remedies.js';
@@ -142,4 +143,34 @@ test('the page keeps the review status note and the copy link button', () => {
   assert.match(html, /Sources marked Needs review are linked for reference/);
   assert.match(html, /data-remedy-copy-link/);
   assert.match(html, /data-remedy-copy-status/);
+});
+
+test('an unknown birth time skips aspects to the Ascendant, Midheaven and Part of Fortune and can change the ranking', () => {
+  const natal = buildNatalChart({
+    name: 'Jonas Weber', dateUTC: new Date('1972-02-19T11:00:00Z'), lat: 52.52, lon: 13.405,
+    offset: 1, place: 'Berlin, Germany', houseSystem: 'placidus',
+  });
+  natal.approx = true;
+  const now = new Date('2026-12-29T12:00:00Z');
+  const plan = buildPlan({ natal, num: null, budget: 40, now });
+  assert.deepEqual(plan.priorities.map((p) => p.planet), ['Pluto', 'Sun', 'Mercury']);
+  assert.equal(plan.ranked.find((r) => r.planet === 'Jupiter').profile.score, 42);
+  for (const planet of ['Pluto', 'Jupiter', 'Sun']) {
+    const reason = plan.ranked.find((r) => r.planet === planet).item.matchReason;
+    assert.match(reason, /Birth time is unknown, so aspects to the Ascendant, Midheaven and Part of Fortune are left out of the score\./);
+    assert.doesNotMatch(reason, /(?:Ascendant|Midheaven|Fortune), orb/, 'no angle aspect is named in the reason');
+  }
+  // Hold houses and cusps out too, so only the angle aspects differ.
+  const withAngles = {
+    ...natal, approx: false, cusps: [],
+    placements: natal.placements.map((p) => ({ ...p, house: null })),
+  };
+  const scored = buildPlan({ natal: withAngles, num: null, budget: 40, now });
+  assert.deepEqual(scored.priorities.map((p) => p.planet), ['Pluto', 'Jupiter', 'Sun']);
+  assert.equal(scored.ranked.find((r) => r.planet === 'Jupiter').profile.score, 54);
+  assert.notDeepEqual(
+    plan.priorities.map((p) => p.planet),
+    scored.priorities.map((p) => p.planet),
+    'the noon-cast ranking changes when the time-dependent aspects are removed',
+  );
 });

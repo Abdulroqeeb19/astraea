@@ -24,6 +24,8 @@ const HARD = new Set(['square', 'opposition', 'conjunction']);
 const ADJUST = new Set(['quincunx', 'semisextile', 'semisquare', 'sesquiquadrate']);
 const DIFFICULT_HOUSES = new Set([6, 8, 12]);
 const FAITH_KEYS = new Set(['islamic', 'christian', 'yoruba', 'igbo']);
+const TIME_DEPENDENT = new Set(['Ascendant', 'Midheaven', 'Fortune']);
+const SKIPPED_ANGLES_NOTE = 'Birth time is unknown, so aspects to the Ascendant, Midheaven and Part of Fortune are left out of the score.';
 
 const cap = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
 const stripEnd = (s) => String(s || '').trim().replace(/[.\s]+$/, '');
@@ -35,8 +37,16 @@ export function placementOf(natal, planet) {
 }
 
 export function aspectsOf(natal, planet) {
+  const approx = !!natal?.approx;
   return (natal?.aspects || [])
-    .filter((a) => a.a === planet || a.b === planet)
+    .filter((a) => {
+      if (a.a !== planet && a.b !== planet) return false;
+      if (approx) {
+        const other = a.a === planet ? a.b : a.a;
+        if (TIME_DEPENDENT.has(other)) return false;
+      }
+      return true;
+    })
     .slice()
     .sort((a, b) => Number(a.orb) - Number(b.orb));
 }
@@ -82,6 +92,7 @@ export function difficultyFor(natal, planet) {
       detail: 'Birth time is unknown, so the house is left out of the score.',
     });
     if (approx) missing.push('Birth time is unknown, so the house and its ruler are not used.');
+    if (approx) missing.push(SKIPPED_ANGLES_NOTE);
   } else {
     const hp = DIFFICULT_HOUSES.has(house) ? 15 : 0;
     criteria.push({
@@ -115,9 +126,10 @@ export function difficultyFor(natal, planet) {
   }
   criteria.push({
     key: 'aspects', label: 'Hard aspects', points: aspectPoints,
-    detail: aspectDetails.length
+    detail: (aspectDetails.length
       ? aspectDetails.join('; ') + '.'
-      : 'No square, opposition, conjunction or adjustment within the scored orb.',
+      : 'No square, opposition, conjunction or adjustment within the scored orb.')
+      + (approx ? ' ' + SKIPPED_ANGLES_NOTE : ''),
   });
   score += aspectPoints;
 
@@ -212,7 +224,7 @@ function evidenceSentence(profile) {
     }
   }
   if (!anyPoints) parts.push('No difficulty criteria added points.');
-  for (const m of profile.missing) parts.push(m);
+  for (const m of profile.missing) if (!parts.some((p) => p.includes(m))) parts.push(m);
   return parts.join(' ');
 }
 
@@ -326,7 +338,7 @@ function libraryRule(r, natal) {
   const planets = libraryPlanets(r, natal);
   const family = libraryFamily(r);
   const trad = r.tradition ? TRADITIONS[r.tradition]?.label : 'no faith tradition';
-  return 'Matches ' + (planets.length ? planets.join(', ') : 'the wider chart') + ' through its source-backed trigger (' + family + '). Tradition: ' + trad + '. Contraindications: ' + (r.safety_notes || 'none recorded') + '.';
+  return 'Matches ' + (planets.length ? planets.join(', ') : 'the wider chart') + ' through its source-backed trigger (' + family + '). Tradition: ' + trad + '. Contraindications: ' + (stripEnd(r.safety_notes) || 'none recorded') + '.';
 }
 
 function baseReview(title, profile) {
@@ -601,6 +613,11 @@ export function buildPlan(input = {}) {
       extras.push(other);
       if (extras.length >= 5) break;
     }
+    for (const ex of extras) {
+      if (ex.item.durationMin > safeBudget) {
+        budgetNotes.push(ex.item.title + ' for ' + ex.planet + ' needs ' + ex.item.durationMin + ' minutes a day, which is more than your ' + safeBudget + ' minute budget.');
+      }
+    }
     otherPriorities = extras;
   } else {
     let remaining = safeBudget;
@@ -614,7 +631,11 @@ export function buildPlan(input = {}) {
     otherPriorities = rankedDifficult.filter((p) => !used.has(p.planet));
     maintenance = rankedMaintenance;
     if (rankedDifficult.length > priorities.length) {
-      budgetNotes.push(priorities.length + ' of ' + rankedDifficult.length + ' difficult placements fit in ' + safeBudget + ' minutes per day. Choose a bigger budget to include more.');
+      if (priorities.length >= 3 && safeBudget >= 40) {
+        budgetNotes.push(priorities.length + ' of ' + rankedDifficult.length + ' difficult placements fit in the plan. The plan holds at most 3 priority practices, so a bigger budget cannot add more. Other practices below list the rest.');
+      } else {
+        budgetNotes.push(priorities.length + ' of ' + rankedDifficult.length + ' difficult placements fit in ' + safeBudget + ' minutes per day. Choose a bigger budget to include more.');
+      }
     }
     for (const ob of overBudget) {
       budgetNotes.push(ob.title + ' for ' + ob.planet + ' needs ' + ob.durationMin + ' minutes a day, which is more than your ' + safeBudget + ' minute budget.');
