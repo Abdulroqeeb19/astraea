@@ -2039,8 +2039,10 @@ main:has(.remedies-view) { padding: var(--s6) var(--s4); }
 .rp-check input { width: 24px; height: 24px; flex: 0 0 auto; accent-color: var(--gold-soft); }
 .rp-forty > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-size: 16px; color: var(--gold-soft); }
 .rp-forty-body { display: grid; gap: var(--s3); margin-top: var(--s2); }
-.rp-forty-row { display: grid; gap: var(--s2); }
-.rp-ticks { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--s1); }
+.rp-forty-row { display: grid; gap: var(--s2); overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rp-ticks { display: grid; grid-template-columns: repeat(5, minmax(48px, 1fr)); gap: var(--s1); min-width: 240px; }
+.rp-tick { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; justify-content: center; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); font-size: 13px; color: var(--muted); cursor: pointer; touch-action: manipulation; }
+.rp-tick input { width: 22px; height: 22px; accent-color: var(--gold-soft); }
 .rp-tick { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); font-size: 12px; color: var(--muted); cursor: pointer; }
 .rp-tick input { width: 20px; height: 20px; accent-color: var(--gold-soft); }
 .rp-review { display: grid; gap: var(--s2); }
@@ -2067,6 +2069,7 @@ main:has(.remedies-view) { padding: var(--s6) var(--s4); }
 .rp-tradition-list a { color: var(--body); overflow-wrap: anywhere; }
 
 @media (min-width: 640px) {
+  .rp-ticks { grid-template-columns: repeat(10, minmax(0, 1fr)); min-width: 0; }
   .rp-summary { grid-template-columns: repeat(3, 1fr); }
   .rp-lib-tools { grid-template-columns: 2fr 1fr 1fr 1fr; align-items: end; }
   .rp-lib-list { grid-template-columns: 1fr 1fr; align-items: start; }
