@@ -299,7 +299,10 @@ function renderSynastry() {
       <div class="chart-head"><h1 class="who">Synastry</h1></div>
       <div class="card" style="margin-top:18px">
         <p class="small muted">Choose a second chart to compare with ${esc(profileA.name || 'Person A')}.</p>
-        <button class="btn primary" data-open-synastry-b>Add Person B</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" data-open-synastry-b>Add Person B</button>
+          <button class="btn ghost" data-load-sample-synastry>Try a sample second chart</button>
+        </div>
       </div>`;
   }
 
@@ -907,7 +910,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-group],[data-view],[data-action],[data-open-birth],[data-open-synastry-a],[data-open-synastry-b],[data-landing],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements],[data-event-page],[data-aspect-filter]');
+  const t = e.target.closest('[data-group],[data-view],[data-action],[data-open-birth],[data-open-synastry-a],[data-open-synastry-b],[data-landing],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements],[data-event-page],[data-aspect-filter],[data-load-sample-synastry]');
   if (!t) return;
 
   if (t.hasAttribute('data-retry-entitlements')) {
@@ -972,6 +975,14 @@ document.addEventListener('click', (e) => {
   }
   if (t.dataset.aspectFilter) {
     wheelAspectMode = t.dataset.aspectFilter;
+    render({ scroll: false });
+    return;
+  }
+  if (t.dataset.loadSampleSynastry) {
+    const sampleB = { ...DEFAULT_PROFILE, name: 'Sam Patel', date: '1988-11-03', time: '09:15', offset: 5.5, lat: 19.076, lon: 72.8777, place: 'Mumbai, India', timezone: 'Asia/Kolkata', sample: true };
+    state.synastryB = sampleB;
+    try { localStorage.setItem('cosmoryth.synastryB.v1', JSON.stringify(sampleB)); } catch (e) { /* ignore */ }
+    state.view = 'synastry';
     render({ scroll: false });
     return;
   }
