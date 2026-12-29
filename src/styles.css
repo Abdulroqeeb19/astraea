@@ -2039,7 +2039,7 @@ main:has(.remedies-view) { padding: var(--s6) var(--s4); }
 .rp-check input { width: 24px; height: 24px; flex: 0 0 auto; accent-color: var(--gold-soft); }
 .rp-forty > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font-size: 16px; color: var(--gold-soft); }
 .rp-forty-body { display: grid; gap: var(--s3); margin-top: var(--s2); }
-.rp-forty-row { display: grid; gap: var(--s2); overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rp-forty-row { display: grid; gap: var(--s2); overflow-x: auto; }
 .rp-ticks { display: grid; grid-template-columns: repeat(5, minmax(48px, 1fr)); gap: var(--s1); }
 .rp-tick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); font-size: 12px; color: var(--muted); cursor: pointer; touch-action: manipulation; }
 .rp-tick input { width: 20px; height: 20px; accent-color: var(--gold-soft); }
