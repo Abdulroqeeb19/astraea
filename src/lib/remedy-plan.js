@@ -381,7 +381,7 @@ function toLibraryItem(r, profile) {
 
 function matchScoreFor(kind, profile, strength = 0) {
   const diff = profile?.score ?? 0;
-  const fit = Math.min(20, Math.round(diff * (kind === 'practice' ? 0.4 : 0.4)));
+  const fit = Math.min(20, Math.round(diff * 0.4));
   if (kind === 'practice') {
     return Math.min(100, 40 + 20 + fit + (profile?.difficult ? 10 : 0));
   }

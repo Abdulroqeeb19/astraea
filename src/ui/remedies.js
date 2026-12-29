@@ -683,15 +683,3 @@ function filterLibrary(root) {
   if (empty) empty.hidden = shown > 0;
 }
 
-/* Kept for older imports. */
-export function mergeLifePathCard(n, group) {
-  return {
-    id: `life-path-${n}`,
-    merged: group.map((r) => r.id),
-    title: `Life Path ${n} Practice`,
-    steps: [...new Set(group.flatMap((r) => r.steps || []))],
-    safetyNotes: [...new Set(group.flatMap((r) => (r.safety_notes ? [r.safety_notes] : [])))].join(' '),
-    duration: [...new Set(group.map((r) => r.duration).filter(Boolean))].join(', '),
-    refs: group.flatMap((r) => r.source_refs || []),
-  };
-}

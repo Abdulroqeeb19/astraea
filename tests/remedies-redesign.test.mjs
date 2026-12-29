@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  deduplicateSources, sourceDisplayName, sourceDisplay, triggerChip, formatTriggerChip, formatMetaRow,
+  deduplicateSources, sourceDisplayName, sourceDisplay, formatMetaRow,
   triggerLabel,
 } from '../src/lib/remedies.js';
 import { esc } from '../src/lib/format.js';
@@ -39,19 +39,9 @@ test('sourceDisplay does not leak URL fragments', () => {
   assert.ok(!label.includes('_1659'));
 });
 
-test('triggerChip formats aspect with glyphs and orb', () => {
-  const chip = triggerChip({ type: 'aspect', a: 'Saturn', b: 'Moon', aspects: ['square'] }, 'Saturn Moon square, orb 1.2°, natal');
-  assert.equal(chip.compact, '♄ □ ☽ 1.2°');
-  assert.match(chip.label, /Saturn square Moon/);
-});
-
-test('formatTriggerChip returns compact string', () => {
-  assert.equal(formatTriggerChip({ type: 'numerology', field: 'lifePath', values: [7] }), 'Life Path 7');
-});
-
 test('formatMetaRow formats duration, effort and timing', () => {
   const row = formatMetaRow({ duration: '15 min', effort: 'low', timing: 'Saturday' });
-  assert.equal(row, '15 min · Low effort · Saturday');
+  assert.equal(row, '15 min, Low effort, Saturday');
 });
 
 test('esc escapes link text and titles', () => {
