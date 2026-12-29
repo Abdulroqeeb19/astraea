@@ -10,6 +10,7 @@ import {
 } from './data/content.js';
 import { dignityReport } from './astro/dignity.js';
 import { dominance } from './astro/dominance.js';
+import { orbClosesAt } from './astro/dashboard.js';
 import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
 import { defaultElection } from './lib/election-default.js';
 import { renderWheel, renderBiWheel, moonDisc } from './ui/wheel.js';
@@ -475,11 +476,13 @@ function renderChart() {
           const hits = transitsToNatal(natal, trans);
           if (!hits.length) return '<p class="muted small">No tight transits right now.</p>';
           return `<div class="aspect-list">${hits.slice(0, 12).map((h) => {
-            const retro = trans[h.transit] && trans[h.transit].retro;
+            const tp = trans[h.transit] || {};
+            const end = orbClosesAt(natal, h, trans, nowAt);
+            const endTxt = end ? `leaves orb ${end.toISOString().slice(0,16).replace('T',' ')} UTC` : 'short';
             return `<div class="aspect-item">
               <span class="g asp-glyph ${h.aspect.tone || 'adjust'}">${h.aspect.glyph}</span>
               <span class="t">${esc(h.transit)} ${esc(h.aspect.name.toLowerCase())} ${esc(bodyName(h.natalPoint))}</span>
-              <span class="o">${h.orb.toFixed(1)}° | ${h.applying ? 'applying' : 'separating'}${retro ? ' | retrograde' : ''}</span>
+              <span class="o">${h.orb.toFixed(1)}° | ${h.applying ? 'applying' : 'separating'} | ${tp.retro ? 'retrograde' : 'direct'} | ${endTxt}</span>
             </div>`;
           }).join('')}</div>
           <p class="tiny muted" style="margin-top:8px">Year ${sky.computedAt.getFullYear()}, ${sky.computedAt.toISOString().slice(0,16).replace('T',' ')} UTC. Orb limit 2.5°. See Money and work for full timing and duration.</p>`;
