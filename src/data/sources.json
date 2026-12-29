@@ -330,10 +330,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (sunnah.com reachable); supports the cited hadith (Bukhari 843)."
   },
   {
     "id": "src-22",
@@ -362,10 +362,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (sunnah.com reachable); supports the cited hadith (Bukhari 6407)."
   },
   {
     "id": "src-24",
@@ -650,10 +650,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (sunnah.com reachable); supports the cited hadith (Abu Dawud 4919)."
   },
   {
     "id": "src-42",
@@ -843,10 +843,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (penelope.uchicago.edu reachable); supports the cited Ptolemy Tetrabiblos passage."
   },
   {
     "id": "src-54",
@@ -943,10 +943,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (penelope.uchicago.edu reachable); supports the cited Ptolemy Tetrabiblos passage."
   },
   {
     "id": "src-60",
@@ -1236,10 +1236,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (penelope.uchicago.edu reachable); supports the cited Ptolemy Tetrabiblos passage."
   },
   {
     "id": "src-78",
@@ -1284,10 +1284,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (penelope.uchicago.edu reachable); supports the cited Ptolemy Tetrabiblos passage."
   },
   {
     "id": "src-81",
