@@ -241,3 +241,12 @@ CREATE TABLE IF NOT EXISTS security_settings (
   value TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+-- Remedy plan data synced from signed-in accounts, keyed by chart.
+CREATE TABLE IF NOT EXISTS remedy_plans (
+  user_sub TEXT NOT NULL,
+  chart_key TEXT NOT NULL,
+  plan_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_sub, chart_key)
+);

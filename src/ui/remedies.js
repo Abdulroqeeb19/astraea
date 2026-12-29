@@ -3,6 +3,9 @@ import { ordinal } from '../data/content.js';
 import { esc } from '../lib/format.js';
 import { TRADITIONS, sourceDisplayName } from '../lib/remedies.js';
 import { buildPlan, problemFor, FOCUS_PLANETS, TRADITION_CHOICES } from '../lib/remedy-plan.js';
+import { transitsToNatal } from '../astro/chart.js';
+import { current as accountCurrent, loadEntitlements } from '../lib/entitlements.js';
+import { profileKey } from './journal.js';
 import { SCREENING, SCREENING_OPTIONS, BUDGETS, EXPLAINERS } from '../data/remedy-plan.js';
 import { APP_ROUTES } from '../lib/app-routes.js';
 
@@ -32,17 +35,96 @@ function readJSON(key, fallback) {
 function writeJSON(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is optional */ }
 }
+export function sanitizePlanState(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const dismissed = Array.isArray(raw.dismissed)
+    ? raw.dismissed.filter((x) => typeof x === 'string')
+    : [];
+  const rawSlots = raw.slots && typeof raw.slots === 'object' && !Array.isArray(raw.slots) ? raw.slots : {};
+  const slots = {};
+  for (const key of Object.keys(rawSlots)) {
+    if (typeof rawSlots[key] === 'string') slots[key] = rawSlots[key];
+  }
+  const budget = [10, 20, 40].includes(Number(raw.budget)) ? Number(raw.budget) : 40;
+  const cleanObj = (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+  return {
+    dismissed,
+    slots,
+    budget,
+    checks: cleanObj(raw.checks),
+    notes: cleanObj(raw.notes),
+    skips: cleanObj(raw.skips),
+    reviews: cleanObj(raw.reviews),
+    savedAt: typeof raw.savedAt === 'string' ? raw.savedAt : '',
+  };
+}
+
+export function parsePlanImport(text) {
+  let raw;
+  try { raw = JSON.parse(text); } catch { return null; }
+  return sanitizePlanState(raw);
+}
+
+export function chartKey(profile = state.profile) {
+  return profile ? profileKey(profile) : '';
+}
+
+export async function pullPlanFromCloud(opts = {}) {
+  const fetchFn = opts.fetch || (typeof fetch !== 'undefined' ? fetch : null);
+  if (!fetchFn) return null;
+  let acct = opts.account;
+  if (acct === undefined) {
+    try { await loadEntitlements(); } catch {}
+    acct = accountCurrent();
+  }
+  if (!acct || !acct.signedIn) return null;
+  const key = opts.chartKey !== undefined ? opts.chartKey : chartKey();
+  if (!key) return null;
+  try {
+    const res = await fetchFn(`/api/remedy-plan?chartKey=${encodeURIComponent(key)}`, {
+      headers: { accept: 'application/json' }, credentials: 'same-origin',
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || !data.ok || !data.plan) return null;
+    return sanitizePlanState(data.plan);
+  } catch { return null; }
+}
+
+export async function pushPlanToCloud(planState, opts = {}) {
+  const fetchFn = opts.fetch || (typeof fetch !== 'undefined' ? fetch : null);
+  const onStatus = opts.onStatus;
+  if (!fetchFn) { if (onStatus) onStatus('not-synced'); return false; }
+  const acct = opts.account !== undefined ? opts.account : accountCurrent();
+  if (!acct || !acct.signedIn) { if (onStatus) onStatus('not-signed-in'); return false; }
+  const key = opts.chartKey !== undefined ? opts.chartKey : chartKey();
+  if (!key) { if (onStatus) onStatus('not-synced'); return false; }
+  const body = JSON.stringify({ chartKey: key, plan: planState });
+  if (onStatus) onStatus('syncing');
+  let ok = false;
+  let retryable = true;
+  for (let i = 0; i < 2 && !ok && retryable; i++) {
+    try {
+      const res = await fetchFn('/api/remedy-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body,
+      });
+      ok = !!(res && res.ok);
+      if (!ok && res && res.status >= 400 && res.status < 500) retryable = false;
+    } catch { ok = false; }
+  }
+  if (onStatus) onStatus(ok ? 'synced' : 'not-synced');
+  return ok;
+}
+
+const pulledCharts = new Set();
+
 function readPlanState() {
   const s = readJSON(PLAN_KEY, {}) || {};
-  return {
-    dismissed: Array.isArray(s.dismissed) ? s.dismissed : [],
-    slots: s.slots && typeof s.slots === 'object' ? s.slots : {},
-    budget: [10, 20, 40].includes(Number(s.budget)) ? Number(s.budget) : 40,
-    checks: s.checks && typeof s.checks === 'object' ? s.checks : {},
-    notes: s.notes && typeof s.notes === 'object' ? s.notes : {},
-    skips: s.skips && typeof s.skips === 'object' ? s.skips : {},
-    reviews: s.reviews && typeof s.reviews === 'object' ? s.reviews : {},
-    savedAt: s.savedAt || '',
+  return sanitizePlanState(s) || {
+    dismissed: [], slots: {}, budget: 40, checks: {}, notes: {}, skips: {}, reviews: {}, savedAt: '',
   };
 }
 function resolveTradition() {
@@ -261,6 +343,13 @@ function summaryHtml(plan, planState) {
     ${plan.budgetNotes.map((n) => `<p class="rp-note" data-budget-note>${esc(n)}</p>`).join('')}
     <p class="rp-note">Remedies are reflection and traditional practice. They are not medical, financial or mental health treatment. If a practice touches food, sunlight, cold, exercise or money, the screening and contraindications appear above its steps.</p>
     ${planState.dismissed.length ? `<button type="button" class="rp-link" data-remedy-restore>Restore ${esc(String(planState.dismissed.length))} dismissed practices</button>` : ''}
+    <div class="rp-actions">
+      <button type="button" class="rp-btn" data-remedy-export>Download plan</button>
+      <button type="button" class="rp-btn" data-remedy-import>Import plan</button>
+      <input type="file" accept="application/json" data-remedy-import-file hidden>
+      <span class="rp-note" data-remedy-import-status role="status" aria-live="polite"></span>
+      <span class="rp-note" data-remedy-sync role="status" aria-live="polite"></span>
+    </div>
   </section>`;
 }
 
@@ -422,6 +511,9 @@ export function renderRemedies() {
   const focus = focusParam();
   const planState = readPlanState();
   const screenState = readJSON(SCREEN_KEY, {}) || {};
+  const transits = state.sky && state.sky.trans
+    ? transitsToNatal(state.natal, state.sky.trans, 2.4).filter((t) => !(state.natal.approx && (t.natalPoint === 'Ascendant' || t.natalPoint === 'Midheaven')))
+    : [];
   const plan = buildPlan({
     natal: state.natal,
     num: state.num,
@@ -430,6 +522,7 @@ export function renderRemedies() {
     budget: planState.budget,
     dismissed: planState.dismissed,
     slots: planState.slots,
+    transits,
   });
   for (const pr of [...plan.priorities, ...plan.otherPriorities, ...plan.maintenance]) {
     pr.problem = problemFor(pr.profile);
@@ -519,7 +612,14 @@ export function wireRemedies(root, { onChange } = {}) {
     if (onChange) onChange();
   };
 
-  const savePlan = () => writeJSON(PLAN_KEY, planState);
+  const setSyncStatus = (status) => {
+    const text = status === 'synced' ? 'Synced' : status === 'syncing' ? 'Syncing...' : status === 'not-signed-in' ? 'Sign in to sync' : 'Not synced';
+    root.querySelectorAll('[data-remedy-sync]').forEach((el) => { el.textContent = text; });
+  };
+  const savePlan = () => {
+    writeJSON(PLAN_KEY, planState);
+    pushPlanToCloud(planState, { onStatus: setSyncStatus });
+  };
   const saveScreen = () => writeJSON(SCREEN_KEY, screenState);
 
   root.addEventListener('click', (e) => {
@@ -575,6 +675,24 @@ export function wireRemedies(root, { onChange } = {}) {
       planState.slots = {};
       savePlan();
       if (onChange) onChange();
+      return;
+    }
+    if (t.hasAttribute('data-remedy-export')) {
+      const data = readPlanState();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cosmoryth-remedy-plan.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+    if (t.hasAttribute('data-remedy-import')) {
+      const input = root.querySelector('[data-remedy-import-file]');
+      if (input) input.click();
       return;
     }
     if (t.hasAttribute('data-remedy-save')) {
@@ -634,10 +752,52 @@ export function wireRemedies(root, { onChange } = {}) {
       }
       return;
     }
+    if (t.matches('[data-remedy-import-file]')) {
+      const file = t.files && t.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = parsePlanImport(String(reader.result || ''));
+        const status = root.querySelector('[data-remedy-import-status]');
+        if (!parsed) {
+          if (status) status.textContent = 'Could not read that plan file.';
+          return;
+        }
+        writeJSON(PLAN_KEY, parsed);
+        if (status) status.textContent = 'Plan imported.';
+        pushPlanToCloud(parsed, { onStatus: setSyncStatus });
+        if (onChange) onChange();
+      };
+      reader.readAsText(file);
+      t.value = '';
+      return;
+    }
     if (t.matches('[data-remedy-lib-filter]')) {
       filterLibrary(root);
     }
   });
+
+  // Best-effort cloud pull: prefer the newer of the local and cloud plans.
+  const key = chartKey();
+  if (key && !pulledCharts.has(key)) {
+    pulledCharts.add(key);
+    (async () => {
+      try {
+        await loadEntitlements();
+        const acct = accountCurrent();
+        setSyncStatus(acct && acct.signedIn ? 'synced' : 'not-signed-in');
+        const remote = await pullPlanFromCloud();
+        if (!remote) return;
+        const local = readPlanState();
+        if ((remote.savedAt || '') <= (local.savedAt || '')) return;
+        writeJSON(PLAN_KEY, remote);
+        setSyncStatus('synced');
+        if (onChange) onChange();
+      } catch {
+        setSyncStatus('not-synced');
+      }
+    })();
+  }
 
   root.addEventListener('input', (e) => {
     const t = e.target;

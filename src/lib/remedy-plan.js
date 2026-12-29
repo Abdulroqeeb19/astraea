@@ -468,7 +468,7 @@ export function planDates(now = new Date()) {
 
 export function buildPlan(input = {}) {
   const {
-    natal, num, focus = '', traditionChoice = '', budget = 40, dismissed = [], slots = {}, now = new Date(),
+    natal, num, focus = '', traditionChoice = '', budget = 40, dismissed = [], slots = {}, now = new Date(), transits = [],
   } = input;
   const safeBudget = [10, 20, 40].includes(Number(budget)) ? Number(budget) : 40;
   const focusPlanet = FOCUS_PLANETS.includes(focus) ? focus : '';
@@ -577,7 +577,7 @@ export function buildPlan(input = {}) {
       // Offer one optional maintenance practice only for this placement.
       otherPriorities = [];
       const dates = planDates(now);
-      const library = buildLibrary({ natal, num, libAllowed, profiles, byPlanet });
+      const library = buildLibrary({ natal, num, libAllowed, profiles, byPlanet, transits });
       return {
         focus: focusPlanet, traditionChoice: choice, budget: safeBudget, profiles, ranked,
         priorities: [], otherPriorities: [], maintenance, unfilled, overBudget,
@@ -645,7 +645,7 @@ export function buildPlan(input = {}) {
   const minutesPerDay = priorities.reduce((n, pr) => n + pr.item.durationMin, 0);
   const dates = planDates(now);
 
-  const library = buildLibrary({ natal, num, libAllowed, profiles, byPlanet });
+  const library = buildLibrary({ natal, num, libAllowed, profiles, byPlanet, transits });
 
   return {
     focus: focusPlanet,
@@ -667,9 +667,9 @@ export function buildPlan(input = {}) {
   };
 }
 
-function buildLibrary({ natal, num, libAllowed, profiles, byPlanet }) {
+function buildLibrary({ natal, num, libAllowed, profiles, byPlanet, transits = [] }) {
   const rows = [];
-  const ctx = { natal, num, transits: [] };
+  const ctx = { natal, num, transits: Array.isArray(transits) ? transits : [] };
   for (const p of PLANET_PRACTICES) {
     const profile = profiles[p.planet];
     if (!profile || !profile.placement) continue;
