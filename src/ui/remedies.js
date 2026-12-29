@@ -1,634 +1,505 @@
 import { state } from '../state.js';
-import { SIGNS, HOUSES, PLANETS, ASPECT_MEANING, ordinal, bodyName } from '../data/content.js';
+import { ordinal } from '../data/content.js';
 import { esc } from '../lib/format.js';
-import { transitsToNatal } from '../astro/chart.js';
-import {
-  selectRemedies, TRADITIONS, SOURCES, deduplicateSources, sourceDisplayName,
-} from '../lib/remedies.js';
+import { TRADITIONS, sourceDisplayName } from '../lib/remedies.js';
+import { buildPlan, problemFor, FOCUS_PLANETS, TRADITION_CHOICES } from '../lib/remedy-plan.js';
+import { SCREENING, SCREENING_OPTIONS, BUDGETS, EXPLAINERS } from '../data/remedy-plan.js';
+import { APP_ROUTES } from '../lib/app-routes.js';
 
-/* Planet-focused remedies: each option maps to a natal placement. */
-const FOCUS_OPTIONS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+const PLAN_KEY = 'cosmoryth.remedyPlan.v1';
+const TRADITION_KEY = 'cosmoryth.remedyTradition.v1';
+const SCREEN_KEY = 'cosmoryth.remedyScreening.v1';
 
-/* Reading copy per planet. The surrounding text adds the sign, house and
-   closest aspect, so no sentence here is used without the chance to change. */
-const PLANET_GUIDANCE = {
-  Sun: {
-    do1: 'show one part of who you are to someone who will look',
-    avoid: 'hiding your light to keep others comfortable',
-  },
-  Moon: {
-    do1: 'say what you feel before you decide what to do',
-    avoid: 'swallowing a feeling until it leaks out sideways',
-  },
-  Mercury: {
-    do1: 'write down the question you keep avoiding',
-    avoid: 'calling overthinking wisdom',
-  },
-  Venus: {
-    do1: 'name what you find beautiful, then make time for it',
-    avoid: 'giving more than you can afford to keep the peace',
-  },
-  Mars: {
-    do1: 'pick the one aim that matters most this week',
-    avoid: 'pushing past what your body can carry',
-  },
-  Jupiter: {
-    do1: 'take the wider view before you choose',
-    avoid: 'promising more than you can carry',
-  },
-  Saturn: {
-    do1: 'choose the next small step and put it in the calendar',
-    avoid: 'carrying every responsibility alone',
-  },
-  Uranus: {
-    do1: 'question the rule you have never tested',
-    avoid: 'leaving before the work is finished',
-  },
-  Neptune: {
-    do1: 'sit quietly and let the answer arrive in its own time',
-    avoid: 'hiding in a dream instead of answering the message',
-  },
-  Pluto: {
-    do1: 'name what you are ready to let go of',
-    avoid: 'holding on to control after the lesson has passed',
-  },
-};
+const CRISIS = 'If you feel at risk of harming yourself or someone else, contact your local emergency number or a crisis helpline now. This practice is not a crisis service.';
 
-const ASPECT_WORD = /conjunction|opposition|square|trine|sextile|quincunx|semisextile|semisquare|sesquiquadrate/i;
-
-const cap = (value) => {
-  const text = String(value || '');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
-const lowerFirst = (value) => {
-  const text = String(value || '');
-  return text.charAt(0).toLowerCase() + text.slice(1);
-};
-const stripEnd = (value) => String(value || '').trim().replace(/[.\s]+$/, '');
+const cap = (v) => { const s = String(v || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+const typeLabel = (t) => ({ 'secular reflection': 'Secular reflection', 'religious practice': 'Religious practice', 'cultural practice': 'Cultural practice' }[t] || cap(t));
+const traditionLabel = (key) => (key && TRADITIONS[key] ? TRADITIONS[key].label : 'No faith tradition');
 
 function queryParam(name) {
   return new URLSearchParams(window.location.search).get(name);
 }
-function focusBody(value) {
-  const v = String(value || '').toLowerCase();
-  return FOCUS_OPTIONS.find((o) => o.toLowerCase() === v) || null;
+function focusParam() {
+  const v = String(queryParam('focus') || '').toLowerCase();
+  return FOCUS_PLANETS.find((p) => p.toLowerCase() === v) || '';
 }
-function validTradition(value) {
-  const v = String(value || '').toLowerCase();
-  return Object.hasOwn(TRADITIONS, v) ? v : null;
+function readJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
 }
-function traditionKeys(value) {
-  const t = validTradition(value);
-  return t ? [t] : Object.keys(TRADITIONS);
+function writeJSON(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is optional */ }
 }
-
-/* ---------- astrological pieces ---------- */
-
-function placementOf(natal, planet) {
-  return (natal.placements || []).find((x) => x.body === planet) || null;
-}
-
-function placementAspects(natal, planet) {
-  return (natal.aspects || [])
-    .filter((a) => a.a === planet || a.b === planet)
-    .slice()
-    .sort((a, b) => Number(a.orb) - Number(b.orb));
-}
-
-function aspectOther(a, planet) {
-  return a.a === planet ? a.b : a.a;
-}
-function aspectKey(a) {
-  return String(a.key || a.name || '').toLowerCase().replace(/[^a-z]/g, '');
-}
-function aspectName(a) {
-  return String(a.name || a.key || 'contact').toLowerCase();
-}
-function meaningFor(a) {
-  return ASPECT_MEANING[aspectKey(a)] || ASPECT_MEANING.conjunction;
-}
-function tightAspectText(planet, aspects) {
-  const tight = aspects[0];
-  if (!tight) return '';
-  const other = bodyName(aspectOther(tight, planet));
-  return `your ${aspectName(tight)} to ${other} (orb ${Number(tight.orb).toFixed(1)}°): ${stripEnd(meaningFor(tight).friction)}`;
-}
-
-function whyText(planet, sign, house, houseTheme, aspects) {
-  const P = PLANETS[planet] || { keyword: planet.toLowerCase() };
-  const tight = aspects[0];
-  const houseClause = house ? ` sits in your ${ordinal(house)} house of ${houseTheme}, and it` : '';
-  const aspectText = tight
-    ? ` Your tightest aspect is ${tightAspectText(planet, aspects)}.`
-    : ' No major aspect touches it, so it expresses more simply.';
-  return `Your ${planet} in ${sign.name}${houseClause} shapes your ${P.keyword}. This is ${stripEnd(sign.essence)}.${aspectText}`;
-}
-
-function dailyText(planet, sign, house, houseTheme, aspects) {
-  const P = PLANETS[planet] || { keyword: planet.toLowerCase() };
-  const tight = aspects[0];
-  const place = house ? ` in your ${ordinal(house)} house, the area of ${houseTheme}` : '';
-  const aspectText = tight
-    ? ` When your ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))} is active, expect ${stripEnd(meaningFor(tight).gift)}.`
-    : ' With no tight aspect, it shows up quietly rather than loudly.';
-  const cue = house && HOUSES[house - 1]?.do?.[0] ? ` One simple cue: ${lowerFirst(stripEnd(HOUSES[house - 1].do[0]))}.` : '';
-  return `Day to day, your ${planet} in ${sign.name} shows up as ${sign.keyword}: expect it to colour your ${P.keyword}${place}.${aspectText}${cue}`;
-}
-
-function actionLines(planet, sign, house, houseTheme, aspects) {
-  const G = PLANET_GUIDANCE[planet] || PLANET_GUIDANCE.Sun;
-  const tight = aspects[0];
-  const first = `Your ${planet} in ${sign.name} asks you to ${G.do1}${house ? `, especially in your ${ordinal(house)} house of ${houseTheme}` : ''}.`;
-  const second = `Let your ${planet} in ${sign.name} lead here: ${lowerFirst(stripEnd(sign.do[1] || sign.do[0]))}${house ? `, in the area of ${houseTheme}` : ''}.`;
-  const third = tight
-    ? `${cap(stripEnd(meaningFor(tight).do))}. Put your ${planet} to work on one task where this ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))} shows up.`
-    : `With no tight aspect, let your ${planet} in ${sign.name} work quietly: ${lowerFirst(stripEnd(sign.do[2] || G.do1))}.`;
-  return [first, second, third];
-}
-
-function avoidText(planet, sign, house, houseTheme, aspects) {
-  const G = PLANET_GUIDANCE[planet] || PLANET_GUIDANCE.Sun;
-  const tight = aspects[0];
-  const place = house ? ` in your ${ordinal(house)} house of ${houseTheme}` : '';
-  const caution = tight
-    ? `Avoid ${G.avoid}${place}, especially when your ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))} is at work: ${stripEnd(meaningFor(tight).friction)}.`
-    : `Avoid ${G.avoid}${place}.`;
-  return `${caution} Your ${sign.name} side is tempted to ${lowerFirst(stripEnd(sign.dont[0]))}.`;
-}
-
-function reflectionQuestion(planet, sign, house, houseTheme, aspects) {
-  const place = house ? ` in your ${ordinal(house)} house of ${houseTheme}` : '';
-  const tight = aspects[0];
-  const pull = tight ? ` when your ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))}` : '';
-  const yourPull = tight ? ` your ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))}` : '';
-  switch (planet) {
-    case 'Sun': return `Where are you ready to let your Sun in ${sign.name} be fully seen${place}${tight ? `, even${pull} makes you hold back` : ''}?`;
-    case 'Moon': return `What helps your Moon in ${sign.name} feel safe enough to rest${place}${tight ? `, even${pull} keeps the feeling stirred up` : ''}?`;
-    case 'Mercury': return `What are you trying to say with your Mercury in ${sign.name}${place}${tight ? `, and where does${yourPull} make the message harder to hear` : ''}?`;
-    case 'Venus': return `What do you truly value${place}, and how does your Venus in ${sign.name} help you ask for it${tight ? `, even${pull} is at work` : ''}?`;
-    case 'Mars': return `Where are you pushing hardest${place}, and how could your Mars in ${sign.name} turn that drive into one clear move${tight ? ` instead of fighting your ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))}` : ''}?`;
-    case 'Jupiter': return `Where is your Jupiter in ${sign.name} asking you to take a wider view${place}${tight ? `, even${pull} makes you doubt the opening` : ''}?`;
-    case 'Saturn': return `What structure are you building${place} with your Saturn in ${sign.name}, and which limit${tight ? ` does${yourPull} ask you to respect` : ' are you ready to accept'}?`;
-    case 'Uranus': return `Where do you need to break the pattern${place}, and how does your Uranus in ${sign.name} show the way${tight ? `,${pull} pulls you back` : ''}?`;
-    case 'Neptune': return `Where are the edges softening${place}, and how can your Neptune in ${sign.name} help you find a clear shore${tight ? ` despite your ${aspectName(tight)} to ${bodyName(aspectOther(tight, planet))}` : ''}?`;
-    case 'Pluto': return `What is your Pluto in ${sign.name} asking you to release${place}, and what are you unwilling to carry any longer${tight ? `,${pull} brings the pressure` : ''}?`;
-    default: return `What is your ${planet} in ${sign.name} asking of you${place}${tight ? pull : ''}?`;
-  }
-}
-
-/* ---------- remedy selection and cards ---------- */
-
-function triggerTouchesFocus(trigger, planet, house) {
-  if (!trigger) return false;
-  const want = planet.toLowerCase();
-  const same = (name) => String(name || '').toLowerCase() === want;
-  if (trigger.type === 'aspect') return same(trigger.a) || same(trigger.b);
-  if (trigger.type === 'retrograde' || trigger.type === 'dignity') return same(trigger.body);
-  if (trigger.type === 'transit') return same(trigger.natalPoint) || same(trigger.transit);
-  if (trigger.type === 'house_emphasis') return house != null && Number(trigger.house) === Number(house);
-  return false;
-}
-
-/* An unknown birth time gives no house, so skip triggers that need one. */
-function detailAllowed(detail, approx) {
-  if (!approx) return true;
-  const t = detail.trigger || {};
-  return t.type !== 'house_emphasis' && !(t.type === 'stellium' && t.sign == null);
-}
-
-function plainDetail(detail) {
-  const t = detail.trigger || {};
-  const values = detail.values || [];
-  const text = values.join('; ');
-  const orb = text.match(/orb ([\d.]+)°/);
-  const orbText = orb ? `, orb ${orb[1]}°` : '';
-  switch (t.type) {
-    case 'aspect': {
-      const asp = (text.match(ASPECT_WORD) || [t.aspects?.[0] || 'contact'])[0].toLowerCase();
-      return `${t.a} ${asp} ${t.b}${orbText}`;
-    }
-    case 'transit': {
-      const asp = (text.match(ASPECT_WORD) || ['contact'])[0].toLowerCase();
-      return `Transiting ${t.transit} ${asp} ${t.natalPoint}${orbText}`;
-    }
-    case 'house_emphasis': return `${ordinal(t.house)} house emphasis`;
-    case 'retrograde': return `${t.body} retrograde`;
-    case 'dignity': return `${t.body} dignity`;
-    case 'stellium': {
-      if (t.sign != null) return `Stellium in ${SIGNS[Number(t.sign)]?.name || 'one sign'}`;
-      const houseHit = text.match(/house (\d+)/);
-      if (houseHit) return `Stellium in the ${ordinal(houseHit[1])} house`;
-      const signHit = text.match(/sign (\d+)/);
-      if (signHit) return `Stellium in ${SIGNS[Number(signHit[1])]?.name || 'one sign'}`;
-      return 'Stellium';
-    }
-    case 'balance': {
-      const list = (t.values || []).join(' and ');
-      if (t.field === 'dominantElement') return `Strong ${list}`;
-      if (t.field === 'dominantModality') return `${cap(list)} emphasis`;
-      return cap(list);
-    }
-    case 'element': return `Strong ${(t.values || []).join(' and ')}`;
-    case 'modality': return `${cap((t.values || []).join(' and '))} emphasis`;
-    case 'moon_sign': return 'Moon sign';
-    case 'moon_phase': return 'Moon phase';
-    case 'node': return 'Lunar nodes';
-    case 'numerology': {
-      const hit = values[0];
-      if (hit) return String(hit).replace('Personal Year', 'Personal year').replace('Personal Month', 'Personal month').replace('Personal Day', 'Personal day');
-      return `${t.field === 'lifePath' ? 'Life Path' : 'Number'} ${(t.values || []).join(', ')}`;
-    }
-    default: return cap(t.type || 'chart match');
-  }
-}
-
-function evaluatedRemedies(natal, num, tradition) {
-  const transits = state.sky?.trans ? transitsToNatal(natal, state.sky.trans, 2.5) : [];
-  const result = selectRemedies({ natal, num, transits, traditions: traditionKeys(tradition), showMore: true });
-  const approx = !!natal.approx;
-  const rows = [];
-  for (const e of result.allEvaluated) {
-    const details = (e.matchedTriggerDetails || []).filter((d) => detailAllowed(d, approx));
-    if (!details.length) continue;
-    rows.push({
-      ...e.remedy,
-      matchedTriggerDetails: details,
-      sourceLabel: e.sourceLabel,
-      strength: e.strength,
-    });
-  }
-  return rows;
-}
-
-/* A remedy that matches only through the Life Path number joins the other
-   Life Path matches in one card, instead of one card per number. */
-function lifePathNumber(r) {
-  const details = r.matchedTriggerDetails || [];
-  if (!details.length) return null;
-  const every = details.every((d) => d.trigger?.type === 'numerology' && d.trigger.field === 'lifePath');
-  if (!every) return null;
-  return String(details[0].trigger.values?.[0] ?? '');
-}
-
-export function mergeLifePathCard(n, group) {
-  const steps = [...new Set(group.flatMap((r) => r.steps || []))];
-  const notes = [...new Set(group.flatMap((r) => (r.safety_notes ? [r.safety_notes] : [])))];
-  const seen = new Set();
-  const refs = [];
-  for (const r of group) {
-    for (const ref of (r.source_refs || [])) {
-      if (!ref || typeof ref !== 'object') continue;
-      const locator = ref.supports === 'step' && typeof ref.step_index === 'number'
-        ? `step:${ref.step_index}`
-        : ref.supports === 'trigger'
-          ? `trigger:${ref.trigger_id}`
-          : 'summary';
-      const key = `${ref.source_id}::${locator}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const mergedRef = { ...ref };
-      if (mergedRef.supports === 'step') {
-        mergedRef.supports = 'summary';
-        mergedRef.step_index = null;
-      }
-      refs.push(mergedRef);
-    }
-  }
-  const duration = [...new Set(group.map((r) => r.duration).filter(Boolean))].join(', ');
+function readPlanState() {
+  const s = readJSON(PLAN_KEY, {}) || {};
   return {
-    id: `life-path-${n}`,
-    merged: group.map((r) => r.id),
-    title: `Life Path ${n} practice`,
-    sourceLabel: 'Numerology',
-    summary: group.map((r) => stripEnd(r.summary)).filter(Boolean).join(' '),
-    steps,
-    safetyNotes: notes.join(' '),
-    duration,
-    matchedTriggerDetails: [{ trigger: { type: 'numerology', field: 'lifePath', values: [Number.isFinite(Number(n)) ? Number(n) : n] } }],
-    refs,
+    dismissed: Array.isArray(s.dismissed) ? s.dismissed : [],
+    slots: s.slots && typeof s.slots === 'object' ? s.slots : {},
+    budget: [10, 20, 40].includes(Number(s.budget)) ? Number(s.budget) : 40,
+    checks: s.checks && typeof s.checks === 'object' ? s.checks : {},
+    notes: s.notes && typeof s.notes === 'object' ? s.notes : {},
+    skips: s.skips && typeof s.skips === 'object' ? s.skips : {},
+    reviews: s.reviews && typeof s.reviews === 'object' ? s.reviews : {},
+    savedAt: s.savedAt || '',
   };
 }
-
-function mergeLifePathCards(rows) {
-  const groups = new Map();
-  const order = [];
-  for (const r of rows) {
-    const n = lifePathNumber(r);
-    if (n == null) { order.push({ row: r }); continue; }
-    if (!groups.has(n)) {
-      groups.set(n, []);
-      order.push({ lifePath: n });
-    }
-    groups.get(n).push(r);
-  }
-  return order.map((item) => {
-    if (!item.lifePath) return item.row;
-    const group = groups.get(item.lifePath);
-    return group.length === 1 ? group[0] : mergeLifePathCard(item.lifePath, group);
-  });
+function resolveTradition() {
+  const raw = String(queryParam('tradition') || '').toLowerCase();
+  if (raw) return TRADITION_CHOICES.some((c) => c.key === raw) ? raw : '';
+  const saved = readJSON(TRADITION_KEY, '');
+  return TRADITION_CHOICES.some((c) => c.key === saved) ? saved : '';
 }
 
-function groupPractices(rows, planet, house) {
-  const byStrength = (a, b) => (b.strength - a.strength) || String(a.id).localeCompare(String(b.id));
-  const focusRows = [];
-  const restRows = [];
-  for (const r of rows) {
-    const touches = r.matchedTriggerDetails.some((d) => triggerTouchesFocus(d.trigger, planet, house));
-    (touches ? focusRows : restRows).push(r);
-  }
-  focusRows.sort(byStrength);
-  restRows.push(...focusRows.slice(3));
-  restRows.sort(byStrength);
-  return { main: focusRows.slice(0, 3), other: mergeLifePathCards(restRows) };
+/* ---------- small pieces ---------- */
+
+function focusControlHtml(focus) {
+  const options = [['', 'All options'], ...FOCUS_PLANETS.map((p) => [p.toLowerCase(), p])];
+  return `<nav class="rp-focus" aria-label="Focus planet">
+      ${options.map(([value, label]) => `<button type="button" class="rp-chip${focus === value ? ' is-on' : ''}" data-remedy-focus="${esc(value)}" aria-pressed="${focus === value ? 'true' : 'false'}">${esc(label)}</button>`).join('')}
+    </nav>`;
 }
 
-function sourceRowsHtml(groups) {
-  return groups.map((group) => {
-    const src = SOURCES.find((s) => s.id === group.source_id);
-    if (!src) return '';
-    const status = src.status === 'verified' ? 'Verified' : src.status === 'disputed' ? 'Disputed' : 'Needs review';
-    const notes = (group.refs || []).map((ref) => {
-      if (ref.quote) return `<p class="rp-note">"${esc(ref.quote)}"</p>`;
-      if (ref.claim_note) return `<p class="rp-note">${esc(ref.claim_note)}</p>`;
-      return '';
-    }).filter(Boolean).join('');
-    return `<li class="rp-source">
-      <div class="rp-source-head">
-        <a class="remedy-source-link" href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(sourceDisplayName(src))}<span class="sr-only"> (opens in new tab)</span></a>
-        <span class="rp-source-status">${esc(status)}</span>
-      </div>
-      ${notes}
-    </li>`;
-  }).filter(Boolean).join('');
-}
-
-function cardHtml(r, open) {
-  const chips = [...new Set((r.matchedTriggerDetails || []).map(plainDetail).filter(Boolean))];
-  const groups = r.merged ? deduplicateSources(r.refs, r) : deduplicateSources(r.source_refs, r);
-  const sources = sourceRowsHtml(groups);
-  const traditionLabel = r.tradition && TRADITIONS[r.tradition] ? TRADITIONS[r.tradition].label : '';
-  const category = `${esc(r.sourceLabel || 'Practice')}${traditionLabel ? ` &middot; ${esc(traditionLabel)}` : ''}`;
-  const safety = r.merged ? r.safetyNotes : r.safety_notes;
-  const steps = (r.steps || []).map((s) => `<li>${esc(s)}</li>`).join('');
-  return `
-  <details class="rp-card" data-remedy-id="${esc(r.id)}"${r.merged ? ` data-remedy-merged="${esc(r.merged.join(' '))}"` : ''}${r.tradition ? ` data-remedy-tradition="${esc(r.tradition)}"` : ''}${open ? ' open' : ''}>
-    <summary class="rp-card-head">
-      <span class="rp-card-cat">${category}</span>
-      <span class="rp-card-title">${esc(r.title)}</span>
-      <span class="rp-card-duration">${esc(r.duration || '')}</span>
-    </summary>
-    <div class="rp-card-body">
-      <p>${esc(r.summary)}</p>
-      ${chips.length ? `<div class="rp-because"><p class="rp-label">Because</p><ul class="rp-chips">${chips.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>` : ''}
-      <ol class="rp-card-steps">${steps}</ol>
-      ${safety ? `<p class="rp-note">${esc(safety)}</p>` : ''}
-      ${sources ? `<div class="rp-card-sources"><p class="rp-label">Sources (${groups.length})</p><ul class="rp-source-list">${sources}</ul></div>` : ''}
+function consentHtml(chosen) {
+  const current = chosen ? (TRADITION_CHOICES.find((c) => c.key === chosen) || {}).label : 'Not chosen yet, so only secular reflection is shown';
+  return `<section class="rp-section rp-consent" data-remedy-consent>
+    <h2>Faith tradition</h2>
+    <p class="rp-note">Choose a tradition before faith practices appear. Your choice sets the whole year plan. No tradition is mixed into a personal plan unless you choose Show all traditions. Current choice: <strong>${esc(current || 'Not chosen')}</strong>.</p>
+    <div class="rp-choices">
+      ${TRADITION_CHOICES.map((c) => `<button type="button" class="rp-choice${chosen === c.key ? ' is-on' : ''}" data-remedy-tradition-choice="${esc(c.key)}" aria-pressed="${chosen === c.key ? 'true' : 'false'}">${esc(c.label)}</button>`).join('')}
     </div>
-  </details>`;
-}
-
-function practicesHtml(planet, groups) {
-  const total = groups.main.length + groups.other.length;
-  if (!total) {
-    return `<section class="rp-section">
-      <h2>Other practices from your chart</h2>
-      <p>No sourced remedy in the library matches this chart yet.</p>
-      <p class="rp-note">Try another focus planet, another faith tradition, or both.</p>
-    </section>`;
-  }
-  let first = true;
-  const cards = (list) => list.map((r) => {
-    const html = cardHtml(r, first);
-    first = false;
-    return html;
-  }).join('');
-  const mainCards = groups.main.length
-    ? cards(groups.main)
-    : `<p class="rp-note">No practice in the library matches your ${esc(planet)} directly yet. The practices below still fit the wider chart.</p>`;
-  const otherCards = groups.other.length
-    ? cards(groups.other)
-    : '<p class="rp-note">No other practices match this chart with this tradition filter.</p>';
-  return `<section class="rp-section rp-practices">
-    <h2>Other practices from your chart</h2>
-    <p class="rp-note">Sourced practices from the remedy library that match your chart. They are reflection prompts, not medical or financial advice.</p>
-    <div class="rp-group">
-      <p class="rp-label">For your ${esc(planet)}</p>
-      <div class="rp-cards" data-remedy-group="focus">${mainCards}</div>
-    </div>
-    <div class="rp-group">
-      <p class="rp-label">Other practices</p>
-      <div class="rp-cards" data-remedy-group="other">${otherCards}</div>
-    </div>
+    <p class="rp-note">Other shows secular practices only, because the library has no texts from other traditions yet. Show all traditions is the only mixed view.</p>
   </section>`;
 }
 
-/* ---------- tradition sources and calculation details ---------- */
-
-function traditionSources(tradition) {
-  return traditionKeys(tradition).map((key) => ({
-    label: TRADITIONS[key].label,
-    sources: SOURCES.filter((s) => s.tradition === key && (s.modules || []).includes('D')),
-  })).filter((group) => group.sources.length);
-}
-
-function traditionSourcesHtml(groups) {
-  if (!groups.length) return '';
-  const count = groups.reduce((n, group) => n + group.sources.length, 0);
-  const body = groups.map((group) => `
-      <div class="rp-tradition-group">
-        <p class="rp-label">${esc(group.label)}</p>
-        <ul class="rp-tradition-list">${group.sources.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(sourceDisplayName(s))}</a></li>`).join('')}</ul>
-      </div>`).join('');
-  return `<details class="rp-tradition-sources">
-      <summary>Sources for faith-tradition practices (${count})</summary>
-      <div class="rp-tradition-panel">${body}</div>
-    </details>`;
-}
-
-function numbersUsed(num) {
-  if (!num || typeof num !== 'object') return '';
-  const parts = [];
-  if (num.lifePath != null) parts.push(`Life Path ${num.lifePath}`);
-  if (num.personalYear != null) parts.push(`Personal year ${num.personalYear}`);
-  if (num.personalMonth != null) parts.push(`Personal month ${num.personalMonth}`);
-  if (num.personalDay != null) parts.push(`Personal day ${num.personalDay}`);
-  const ch = num.challenges;
-  if (ch) {
-    const values = [ch.first, ch.second, ch.third, ch.main].filter((v) => v != null);
-    if (values.length) parts.push(`Challenge numbers ${values.join(', ')}`);
-  }
-  return parts.length ? `${parts.join('. ')}.` : '';
-}
-
-function calcHtml(planet, p, sign, house, degree, aspects, tradition, scopeGroups) {
-  const aspectList = aspects
-    .map((a) => `${planet} ${aspectName(a)} ${bodyName(aspectOther(a, planet))}, orb ${Number(a.orb).toFixed(1)}°`)
-    .join('; ');
-  const nums = numbersUsed(state.num);
-  const hasReview = scopeGroups.some((group) => group.sources.some((s) => s.status === 'needs_review'));
-  const traditionLabel = validTradition(tradition) ? TRADITIONS[validTradition(tradition)].label : 'All traditions';
-  const rows = [
-    ['Focus', planet],
-    ['Sign', sign.name],
-    ['Degree', `${degree}°`],
-    ...(house ? [['House', `${ordinal(house)} house`]] : []),
-    ['Motion', p.retro ? 'Retrograde' : 'Direct'],
-    ['Faith tradition', traditionLabel],
-  ];
-  const rowHtml = rows.map(([k, v]) => `<div class="rp-calc-row"><p class="rp-note">${esc(k)}</p><p class="rp-calc-value">${esc(v)}</p></div>`).join('');
-  return `<section class="rp-section">
-    <details class="rp-calc">
-      <summary>Calculation details</summary>
-      <div class="rp-calc-body">
-        ${rowHtml}
-        ${aspectList ? `<div class="rp-calc-row"><p class="rp-note">Aspects, tightest first</p><p class="rp-calc-value">${esc(aspectList)}</p></div>` : ''}
-        ${nums ? `<div class="rp-calc-row"><p class="rp-note">Numbers used for matching</p><p class="rp-calc-value">${esc(nums)}</p></div>` : ''}
-        ${hasReview ? '<p class="rp-note" data-remedy-review-note>Sources marked Needs review are linked for reference. A reviewer has not yet checked them, and faith-tradition practices still need a reviewer from that tradition.</p>' : ''}
-        ${traditionSourcesHtml(scopeGroups)}
-        <p class="rp-note">Chart values use the same calculation as the rest of the app. Practices come from the built-in remedy library.</p>
-      </div>
-    </details>
-  </section>`;
-}
-
-/* ---------- page pieces ---------- */
-
-function controlsHtml(focusPlanet, tradition) {
-  const selectedTradition = validTradition(tradition) || '';
-  return `
-    <div class="rp-controls">
-      <div class="rp-field">
-        <label for="remedy-focus-select">Focus</label>
-        <select id="remedy-focus-select">
-          <option value="" ${focusPlanet ? '' : 'selected'}>All options</option>
-          ${FOCUS_OPTIONS.map((o) => `<option value="${esc(o.toLowerCase())}" ${o === focusPlanet ? 'selected' : ''}>${esc(o)}</option>`).join('')}
-        </select>
-      </div>
-      <div class="rp-field">
-        <label for="remedy-tradition-select">Faith tradition</label>
-        <select id="remedy-tradition-select">
-          <option value="" ${selectedTradition ? '' : 'selected'}>All traditions</option>
-          ${Object.entries(TRADITIONS).map(([key, t]) => `<option value="${esc(key)}" ${key === selectedTradition ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
-        </select>
-      </div>
-    </div>`;
-}
-
-function linksHtml(hasFocus) {
-  return `
-    <div class="rp-links">
-      ${hasFocus ? '<button type="button" class="rp-link" data-remedy-back>All options</button>' : ''}
+function linksHtml() {
+  return `<div class="rp-links">
+      <a class="rp-link" href="${esc(APP_ROUTES.chart)}" data-view="chart">Open chart</a>
+      <a class="rp-link" href="${esc(APP_ROUTES.analysis)}" data-view="analysis">Open analysis</a>
       <button type="button" class="rp-link" data-remedy-copy-link>Copy link</button>
       <span class="rp-note rp-copy-status" data-remedy-copy-status role="status" aria-live="polite"></span>
     </div>`;
 }
 
-function aspectsHtml(planet, aspects) {
-  if (!aspects.length) return '';
-  return `<ul class="rp-aspects">${aspects.map((a) => {
-    const other = bodyName(aspectOther(a, planet));
-    return `<li class="rp-aspect">
-        <p class="rp-aspect-line">${esc(planet)} ${esc(aspectName(a))} ${esc(other)} <span class="rp-note">orb ${Number(a.orb).toFixed(1)}°</span></p>
-        <p class="rp-note">${esc(cap(stripEnd(meaningFor(a).friction)))}.</p>
-      </li>`;
-  }).join('')}</ul>`;
+function screenedHtml(item, screenState) {
+  if (!item.screening || !item.screening.length) return '';
+  return item.screening.map((flag) => {
+    const def = SCREENING[flag];
+    if (!def) return '';
+    const questions = def.questions.map((q, i) => {
+      const key = `${item.id}:${flag}:${i}`;
+      const value = screenState[key] || '';
+      const id = `rp-scr-${String(key).replace(/[^a-z0-9-]/gi, '-')}`;
+      return `<div class="rp-q">
+          <label for="${id}">${esc(q)}</label>
+          <select id="${id}" data-remedy-screen="${esc(key)}">
+            <option value=""${value ? '' : ' selected'}>Choose an answer</option>
+            ${SCREENING_OPTIONS.map((o) => `<option value="${esc(o)}"${value === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}
+          </select>
+        </div>`;
+    }).join('');
+    return `<fieldset class="rp-screen" data-screening="${esc(flag)}">
+        <legend>${esc(def.label)}. Answer Prefer not to say if you wish.</legend>
+        ${questions}
+        <p class="rp-note rp-screen-warn" data-screen-warn>If you answer Yes, choose the gentler alternative or ask a clinician before you start. Your answers stay on this device.</p>
+      </fieldset>`;
+  }).join('');
 }
 
-const SCOPE_NOTE = 'Remedies are reflection prompts. They are not medical or financial advice. Where a practice comes from a faith tradition, the card names the source behind it.';
+function sourcesHtml(item) {
+  if (!item.sources || !item.sources.length) return '';
+  const rows = item.sources.map((s) => {
+    const status = s.status === 'verified' ? 'Verified' : s.status === 'disputed' ? 'Disputed' : 'Needs review';
+    return `<li class="rp-source">
+        <div class="rp-source-head">
+          <a class="remedy-source-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(sourceDisplayName(s))}<span class="sr-only"> (opens in new tab)</span></a>
+          <span class="rp-source-status">${esc(status)}</span>
+        </div>
+      </li>`;
+  }).join('');
+  const islamic = item.tradition === 'islamic'
+    ? '<p class="rp-note" data-islamic-note>Qur\'an references give surah and ayah. Hadith references give the collection and number. Hadith grading is not recorded in this library yet. Ask a qualified scholar for religious rulings. Scholars disagree about the scope and methods of ruqyah, so this library offers only a reflective form and promises no cure.</p>'
+    : '';
+  return `<div class="rp-sources">
+      <p class="rp-label">Sources (${item.sources.length})</p>
+      <ul class="rp-source-list">${rows}</ul>
+      <p class="rp-note">Astrological basis: ${esc(item.basis || 'Not recorded.')}</p>
+      ${islamic}
+    </div>`;
+}
 
-function scopeHtml(groups) {
+function labelsHtml(item) {
+  return `Tradition: ${esc(traditionLabel(item.tradition))}. Type: ${esc(typeLabel(item.type))}.`;
+}
+
+function safetyBlocksHtml(item, screenState) {
+  const screening = screenedHtml(item, screenState);
+  const contra = `<div class="rp-warn" data-contraindications><p class="rp-label">Contraindications</p><p>${esc(item.contraindications)}</p></div>`;
+  const gentler = item.gentler
+    ? `<div class="rp-gentler" data-gentler><p class="rp-label">Gentler alternative</p><p>${esc(item.gentler)}</p></div>`
+    : '';
+  return screening + contra + gentler;
+}
+
+function crisisHtml(item) {
+  if (!item.crisis) return '';
+  return `<div class="rp-crisis" role="note"><p class="rp-label">Crisis signposting</p><p>${esc(CRISIS)}</p></div>`;
+}
+
+/* ---------- priority card ---------- */
+
+function priorityCardHtml(pr, { open, screenState, isMaintenance }) {
+  const { item, profile } = pr;
+  const place = profile.house ? ` in the ${ordinal(profile.house)} house` : '';
+  const placement = `${profile.planet} in ${profile.sign.name}${place}${profile.retro ? ', retrograde' : ''}, ${profile.degree.toFixed(1)} degrees`;
+  const criteria = profile.criteria.map((c) => `<li><span>${esc(c.label)}</span> <span class="rp-pts">${c.points > 0 ? '+' : ''}${c.points}</span> <span class="rp-note">${esc(c.detail)}</span></li>`).join('');
+  const alternatives = (pr.alternatives || []).map((alt) => `<li><button type="button" class="rp-alt" data-remedy-choose-alt="${esc(alt.id)}" data-planet="${esc(pr.planet)}">${esc(alt.title)} <span class="rp-note">Match ${esc(String(alt.score))}</span></button></li>`).join('');
+  const maintenanceNote = isMaintenance
+    ? `<p class="rp-note" data-remedy-no-remedy>No remedy needed. This placement scored below ${12} of 100. The practice below is one optional maintenance practice only.</p>`
+    : '';
+  return `<details class="rp-card rp-priority"${open ? ' open' : ''} data-priority-planet="${esc(pr.planet)}" data-remedy-id="${esc(item.id)}" data-remedy-tradition="${esc(item.tradition || '')}" data-remedy-type="${esc(item.type)}">
+    <summary class="rp-card-head">
+      <span class="rp-card-cat">${esc(pr.planet)} priority${isMaintenance ? ', optional maintenance' : ''}</span>
+      <span class="rp-card-title">${esc(item.title)}</span>
+      <span class="rp-card-duration">${esc(String(item.durationMin))} min</span>
+    </summary>
+    <div class="rp-card-body">
+      ${maintenanceNote}
+      <dl class="rp-facts">
+        <div><dt>Placement</dt><dd data-placement>${esc(placement)}</dd></div>
+        <div><dt>Difficulty score</dt><dd><b data-difficulty-score="${esc(String(profile.score))}">${esc(String(profile.score))} of 100</b> (${esc(profile.level)})</dd></div>
+        <div><dt>Score criteria</dt><dd><ul class="rp-criteria">${criteria}</ul></dd></div>
+        <div><dt>Problem</dt><dd data-problem>${esc(pr.problem || '')}</dd></div>
+        <div><dt>Remedy</dt><dd>${esc(item.title)}. ${esc(item.summary)}</dd></div>
+        <div><dt>Match score</dt><dd><b data-match-score="${esc(String(item.matchScore))}">${esc(String(item.matchScore))} of 100</b> <span class="rp-note">${esc(item.matchScoreBreakdown || '')}</span></dd></div>
+        <div><dt>Match reason</dt><dd data-match-reason>${esc(item.matchReason)}</dd></div>
+        <div><dt>Match rule</dt><dd data-match-rule>${esc(item.matchRule || ('Addresses ' + item.conditionText + '. Tradition: ' + traditionLabel(item.tradition) + '. Source: ' + (item.sources || []).map((s) => s.title).join('; ') + '.'))}</dd></div>
+        <div><dt>Labels</dt><dd>${labelsHtml(item)}</dd></div>
+      </dl>
+      ${safetyBlocksHtml(item, screenState)}
+      <p class="rp-label" data-steps-label>Steps</p>
+      <ol class="rp-card-steps">${(item.steps || []).map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      <dl class="rp-facts">
+        <div><dt>Frequency</dt><dd>${esc(item.frequency)}</dd></div>
+        <div><dt>Duration</dt><dd>${esc(String(item.durationMin))} minutes a day, for ${esc(String(item.days || 7))} days in a ${esc('40')} day plan</dd></div>
+        <div><dt>Best time</dt><dd>${esc(item.bestTime)}</dd></div>
+        <div><dt>What to avoid</dt><dd>${esc(item.avoid)}</dd></div>
+        <div><dt>Review question</dt><dd data-review-question>${esc(item.reviewQuestion)}</dd></div>
+      </dl>
+      ${crisisHtml(item)}
+      ${sourcesHtml(item)}
+      <div class="rp-card-actions">
+        <button type="button" class="rp-btn" data-remedy-dismiss="${esc(item.id)}" data-family="${esc(item.family)}" data-planet="${esc(pr.planet)}">Dismiss as not for me</button>
+        <button type="button" class="rp-btn" data-remedy-replace data-planet="${esc(pr.planet)}">Replace with alternative</button>
+        <button type="button" class="rp-btn" data-remedy-regenerate data-planet="${esc(pr.planet)}">Regenerate this slot</button>
+      </div>
+      ${alternatives ? `<details class="rp-alts" data-remedy-alts><summary>Alternative practices for ${esc(pr.planet)} (${esc(String(pr.alternatives.length))})</summary><ul class="rp-alt-list">${alternatives}</ul></details>` : '<p class="rp-note">No alternative practice is left for this slot with the current filters.</p>'}
+    </div>
+  </details>`;
+}
+
+/* ---------- library card ---------- */
+
+function libraryCardHtml(item, plan) {
+  const profile = item.planet ? plan.profiles[item.planet] : null;
+  const difficulty = item.difficultyScore == null
+    ? 'Not scored for this chart'
+    : `${item.difficultyScore} of 100 (${profile ? profile.level : 'scored'})`;
+  const place = profile && profile.house ? ` in the ${ordinal(profile.house)} house` : '';
+  const search = [item.title, item.summary, item.type, traditionLabel(item.tradition), item.planet || '', item.libraryKind || ''].join(' ').toLowerCase();
+  return `<details class="rp-card rp-lib-item" data-lib-item data-title="${esc(String(item.title).toLowerCase())}" data-tradition="${esc(item.traditionKey || '')}" data-planet="${esc(item.planet || '')}" data-type="${esc(item.type)}" data-text="${esc(search)}" data-remedy-id="${esc(item.id)}">
+    <summary class="rp-card-head">
+      <span class="rp-card-cat">${esc(item.libraryKind === 'planet practice' ? 'Planet practice' : 'Library')}, ${esc(typeLabel(item.type))}${item.tradition ? `, ${esc(traditionLabel(item.tradition))}` : ''}</span>
+      <span class="rp-card-title">${esc(item.title)}</span>
+      <span class="rp-card-duration">${esc(String(item.durationMin))} min</span>
+    </summary>
+    <div class="rp-card-body">
+      <dl class="rp-facts">
+        <div><dt>Placement</dt><dd>${item.planet ? `${esc(item.planet)}${esc(place)} matched` : 'General library entry, no placement match in this chart'}</dd></div>
+        <div><dt>Difficulty score</dt><dd data-difficulty-score="${item.difficultyScore == null ? '' : esc(String(item.difficultyScore))}">${esc(difficulty)}</dd></div>
+        <div><dt>Match score</dt><dd><b data-match-score="${esc(String(item.matchScore))}">${esc(String(item.matchScore))} of 100</b> <span class="rp-note">${esc(item.matchScoreBreakdown || '')}</span></dd></div>
+        <div><dt>Match reason</dt><dd data-match-reason>${esc(item.matchReason)}</dd></div>
+        <div><dt>Match rule</dt><dd data-match-rule>${esc(item.matchRule || 'No written match rule for this entry.')}</dd></div>
+        <div><dt>Labels</dt><dd>${labelsHtml(item)}</dd></div>
+      </dl>
+      ${safetyBlocksHtml(item, {})}
+      <p class="rp-label">Steps</p>
+      <ol class="rp-card-steps">${(item.steps || []).map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      <dl class="rp-facts">
+        <div><dt>Frequency</dt><dd>${esc(item.frequency)}</dd></div>
+        <div><dt>Duration</dt><dd>${esc(String(item.durationMin))} minutes</dd></div>
+        <div><dt>Best time</dt><dd>${esc(item.bestTime)}</dd></div>
+        <div><dt>What to avoid</dt><dd>${esc(item.avoid)}</dd></div>
+        <div><dt>Review question</dt><dd data-review-question>${esc(item.reviewQuestion)}</dd></div>
+      </dl>
+      ${crisisHtml(item)}
+      ${sourcesHtml(item)}
+    </div>
+  </details>`;
+}
+
+/* ---------- plan summary and tracking ---------- */
+
+function summaryHtml(plan, planState) {
+  return `<section class="rp-section rp-plan" data-remedy-plan>
+    <h2>Your remedy plan</h2>
+    <div class="rp-summary">
+      <div class="rp-stat"><p class="rp-label">Priorities</p><p><b>${esc(String(plan.priorities.length))}</b> of 3 slots</p></div>
+      <div class="rp-stat"><p class="rp-label">Total time per day</p><p><b>${esc(String(plan.minutesPerDay))} minutes</b></p></div>
+      <div class="rp-stat"><p class="rp-label">Duration</p><p><b>${esc(String(plan.durationDays))} days</b></p></div>
+      <div class="rp-stat"><p class="rp-label">Start date</p><p><b>${esc(plan.startDate)}</b></p></div>
+      <div class="rp-stat"><p class="rp-label">Review day 7</p><p><b>${esc(plan.reviewDate7)}</b></p></div>
+      <div class="rp-stat"><p class="rp-label">Review day 40</p><p><b>${esc(plan.reviewDate40)}</b></p></div>
+    </div>
+    <div class="rp-budget">
+      <label for="remedy-budget">Daily time budget</label>
+      <select id="remedy-budget" data-remedy-budget>
+        ${BUDGETS.map((b) => `<option value="${b}"${plan.budget === b ? ' selected' : ''}>${b} minutes</option>`).join('')}
+      </select>
+    </div>
+    ${plan.budgetNotes.map((n) => `<p class="rp-note" data-budget-note>${esc(n)}</p>`).join('')}
+    <p class="rp-note">Remedies are reflection and traditional practice. They are not medical, financial or mental health treatment. If a practice touches food, sunlight, cold, exercise or money, the screening and contraindications appear above its steps.</p>
+    ${planState.dismissed.length ? `<button type="button" class="rp-link" data-remedy-restore>Restore ${esc(String(planState.dismissed.length))} dismissed practices</button>` : ''}
+  </section>`;
+}
+
+function dayDate(plan, n) {
+  const base = new Date(`${plan.startDate}T00:00:00`);
+  base.setDate(base.getDate() + n - 1);
+  return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+}
+
+function trackHtml(plan, planState) {
+  if (!plan.priorities.length) return '';
+  const items = plan.priorities.map((p) => p.item);
+  const totalTicks = items.length * 40;
+  const done = items.reduce((n, item) => n + Array.from({ length: 40 }, (_, i) => (planState.checks[`${item.id}:${i + 1}`] ? 1 : 0)).reduce((a, b) => a + b, 0), 0);
+  const dayRows = Array.from({ length: 7 }, (_, i) => {
+    const day = i + 1;
+    return `<div class="rp-day" data-day="${day}">
+        <h3>Day ${day} <span class="rp-note">${esc(dayDate(plan, day))}</span></h3>
+        ${items.map((item) => {
+          const key = `${item.id}:${day}`;
+          const id = `rp-chk-${String(key).replace(/[^a-z0-9-]/gi, '-')}`;
+          const noteId = `rp-note-${String(key).replace(/[^a-z0-9-]/gi, '-')}`;
+          const skipId = `rp-skip-${String(key).replace(/[^a-z0-9-]/gi, '-')}`;
+          return `<div class="rp-day-item">
+              <label class="rp-check"><input type="checkbox" id="${id}" data-remedy-check="${esc(key)}"${planState.checks[key] ? ' checked' : ''}> <span>${esc(item.title)} (${esc(String(item.durationMin))} min)</span></label>
+              <label class="rp-note" for="${noteId}">Notes</label>
+              <input type="text" id="${noteId}" data-remedy-note="${esc(key)}" value="${esc(planState.notes[key] || '')}" placeholder="What happened today">
+              <label class="rp-note" for="${skipId}">Skip reason</label>
+              <input type="text" id="${skipId}" data-remedy-skip="${esc(key)}" value="${esc(planState.skips[key] || '')}" placeholder="Reason if skipped">
+            </div>`;
+        }).join('')}
+      </div>`;
+  }).join('');
+  const fortyRows = items.map((item) => {
+    const cells = Array.from({ length: 40 }, (_, i) => {
+      const day = i + 1;
+      const key = `${item.id}:${day}`;
+      return `<label class="rp-tick"><input type="checkbox" data-remedy-check="${esc(key)}" aria-label="${esc(item.title)} day ${day}"${planState.checks[key] ? ' checked' : ''}><span>${day}</span></label>`;
+    }).join('');
+    return `<div class="rp-forty-row"><p class="rp-label">${esc(item.title)}</p><div class="rp-ticks">${cells}</div></div>`;
+  }).join('');
+  return `<section class="rp-section rp-track" data-remedy-track>
+    <h2>7 day and 40 day plan</h2>
+    <div class="rp-actions">
+      <button type="button" class="rp-btn" data-remedy-save>Save plan</button>
+      <span class="rp-note" data-remedy-save-status role="status" aria-live="polite">${planState.savedAt ? 'Saved on this device.' : ''}</span>
+    </div>
+    <p class="rp-note">Start on ${esc(plan.startDate)}. Tick each day you finish a practice. Review on day 7 (${esc(plan.reviewDate7)}) and day 40 (${esc(plan.reviewDate40)}). Ticks saved: <span data-remedy-progress>${done}</span> of ${totalTicks}.</p>
+    <div class="rp-days" data-remedy-days="7">${dayRows}</div>
+    <details class="rp-forty" data-remedy-days="40">
+      <summary>40 day daily checklist</summary>
+      <div class="rp-forty-body">${fortyRows}</div>
+    </details>
+    <div class="rp-review" data-remedy-review>
+      <h3>Review at day 7 (${esc(plan.reviewDate7)})</h3>
+      <label for="remedy-review-7" class="rp-label">Did each practice help? What will you keep, change or stop?</label>
+      <textarea id="remedy-review-7" data-remedy-review-note="7" rows="3">${esc(planState.reviews['7'] || '')}</textarea>
+      <button type="button" class="rp-btn" data-remedy-review-save="7">Save day 7 review</button>
+      <h3>Review at day 40 (${esc(plan.reviewDate40)})</h3>
+      <label for="remedy-review-40" class="rp-label">Look back over 40 days. What changed, and what practice stays?</label>
+      <textarea id="remedy-review-40" data-remedy-review-note="40" rows="3">${esc(planState.reviews['40'] || '')}</textarea>
+      <button type="button" class="rp-btn" data-remedy-review-save="40">Save day 40 review</button>
+    </div>
+  </section>`;
+}
+
+/* ---------- library and calculation ---------- */
+
+function libraryHtml(plan, chosen) {
+  const traditions = [...new Set(plan.library.map((r) => r.traditionKey || ''))];
+  const types = [...new Set(plan.library.map((r) => r.type))];
+  return `<section class="rp-section rp-library" data-remedy-library>
+    <h2>Full library</h2>
+    <p class="rp-note">Reference only, below your plan. Search and filter by planet, tradition and type. Current tradition choice: ${esc((TRADITION_CHOICES.find((c) => c.key === (chosen || 'none')) || {}).label || 'Secular only')}.</p>
+    <div class="rp-lib-tools">
+      <div class="rp-field">
+        <label for="remedy-lib-search">Search</label>
+        <input id="remedy-lib-search" type="search" data-remedy-lib-search placeholder="Name, word or practice">
+      </div>
+      <div class="rp-field">
+        <label for="remedy-lib-planet">Planet</label>
+        <select id="remedy-lib-planet" data-remedy-lib-filter="planet">
+          <option value="">All planets</option>
+          ${FOCUS_PLANETS.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="rp-field">
+        <label for="remedy-lib-tradition">Tradition</label>
+        <select id="remedy-lib-tradition" data-remedy-lib-filter="tradition">
+          <option value="">All shown</option>
+          ${traditions.map((t) => `<option value="${esc(t)}">${esc(t ? traditionLabel(t) : 'No faith tradition')}</option>`).join('')}
+        </select>
+      </div>
+      <div class="rp-field">
+        <label for="remedy-lib-type">Type</label>
+        <select id="remedy-lib-type" data-remedy-lib-filter="type">
+          <option value="">All types</option>
+          ${types.map((t) => `<option value="${esc(t)}">${esc(typeLabel(t))}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <p class="rp-note" data-remedy-lib-empty hidden>No library entry matches this search.</p>
+    <div class="rp-lib-list" data-remedy-lib-list>
+      ${plan.library.map((item) => libraryCardHtml(item, plan)).join('')}
+    </div>
+  </section>`;
+}
+
+function explainersHtml() {
+  return `<div class="rp-explainers">
+      ${Object.entries(EXPLAINERS).map(([key, text]) => `<details class="rp-explainer" data-explainer="${esc(key)}"><summary>${esc(cap(key === 'matchScore' ? 'match score' : key))}</summary><p class="rp-note">${esc(text)}</p></details>`).join('')}
+    </div>`;
+}
+
+function calcHtml(plan, chosen) {
+  const rows = FOCUS_PLANETS.map((planet) => {
+    const p = plan.profiles[planet];
+    if (!p.placement) return `<tr><td>${esc(planet)}</td><td colspan="4">No placement in this chart.</td></tr>`;
+    const crit = p.criteria.map((c) => `${c.label} ${c.points > 0 ? '+' : ''}${c.points}: ${c.detail}`).join(' ');
+    return `<tr><td>${esc(planet)}</td><td>${esc(p.sign.name)}${p.house ? `, ${esc(ordinal(p.house))} house` : ', house not used'}</td><td>${esc(String(p.score))} of 100 (${esc(p.level)})</td><td>${esc(crit)}</td><td>${esc(p.missing.join(' ') || 'None')}</td></tr>`;
+  }).join('');
+  const traditionSources = [...new Set(plan.library.flatMap((r) => r.sources || []).map((s) => s.id))].map((id) => plan.library.flatMap((r) => r.sources).find((s) => s.id === id)).filter(Boolean);
+  // Only show faith sources when that tradition is visible in the library.
+  const allowedTraditions = new Set(plan.library.map((r) => r.tradition).filter(Boolean));
+  const sources = traditionSources.filter((s) => !s.tradition || allowedTraditions.has(s.tradition));
+  const numbers = state.num ? [state.num.lifePath != null ? `Life Path ${state.num.lifePath}` : '', state.num.personalYear != null ? `Personal year ${state.num.personalYear}` : ''].filter(Boolean).join('. ') : '';
+  return `<section class="rp-section rp-calc">
+    <details class="rp-calc-details">
+      <summary>Calculation details and beginner explanations</summary>
+      <div class="rp-calc-body">
+        ${explainersHtml()}
+        <div class="table-wrap"><table class="rp-diff-table">
+          <caption>Difficulty score breakdown for every placement</caption>
+          <thead><tr><th scope="col">Planet</th><th scope="col">Placement</th><th scope="col">Score</th><th scope="col">Criteria</th><th scope="col">Missing data</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>
+        ${numbers ? `<p class="rp-note">Numbers used for matching: ${esc(numbers)}.</p>` : ''}
+        <p class="rp-note" data-remedy-review-note>Sources marked Needs review are linked for reference. A reviewer has not yet checked them, and faith-tradition practices still need a reviewer from that tradition.</p>
+        <details class="rp-tradition-sources"><summary>Sources linked in the library (${sources.length})</summary><ul class="rp-tradition-list">${sources.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(sourceDisplayName(s))}</a></li>`).join('')}</ul></details>
+        <p class="rp-note">Chart values use the same calculation as the rest of the app. Practices come from the built-in remedy library and the written planet practices.</p>
+      </div>
+    </details>
+  </section>`;
+}
+
+function scopeHtml() {
   return `<section class="rp-scope" data-remedy-scope-note aria-label="Scope and safety">
-      <p class="rp-note">${SCOPE_NOTE}</p>
-      ${traditionSourcesHtml(groups)}
+      <p class="rp-note">Remedies are reflection and traditional practice. They are not medical, financial or mental health treatment. Never stop medicine or change care because of a practice on this page. Zakat is not calculated here: any zakat amount needs nisab, assets, debts and qualified guidance.</p>
     </section>`;
 }
+
+/* ---------- page ---------- */
 
 export function renderRemedies() {
   if (!state.natal || !state.num) {
     return `<div class="remedies-view"><section class="rp-section"><h1>Remedies</h1><p class="rp-note">Cast a chart first.</p></section></div>`;
   }
-  const focusPlanet = focusBody(queryParam('focus'));
-  const tradition = queryParam('tradition');
-  const scopeGroups = traditionSources(tradition);
+  const chosen = resolveTradition();
+  const focus = focusParam();
+  const planState = readPlanState();
+  const screenState = readJSON(SCREEN_KEY, {}) || {};
+  const plan = buildPlan({
+    natal: state.natal,
+    num: state.num,
+    focus,
+    traditionChoice: chosen || '',
+    budget: planState.budget,
+    dismissed: planState.dismissed,
+    slots: planState.slots,
+  });
+  for (const pr of [...plan.priorities, ...plan.otherPriorities, ...plan.maintenance]) {
+    pr.problem = problemFor(pr.profile);
+  }
 
-  if (!focusPlanet) {
-    return `<div class="remedies-view">
-    <header class="rp-head">
+  const noPlacement = focus && !plan.profiles[focus].placement;
+  const focusMaintenance = !!focus && !plan.priorities.length && plan.maintenance.length > 0;
+  const priorityCards = plan.priorities.map((pr, i) => priorityCardHtml(pr, {
+    open: i === 0,
+    screenState,
+    isMaintenance: false,
+  })).join('');
+  const maintenanceCards = plan.maintenance.map((pr) => priorityCardHtml(pr, {
+    open: focusMaintenance,
+    screenState,
+    isMaintenance: true,
+  })).join('');
+  const otherCards = plan.otherPriorities.map((pr) => priorityCardHtml(pr, {
+    open: false,
+    screenState,
+    isMaintenance: false,
+  })).join('');
+
+  const head = `<header class="rp-head">
       <div class="rp-titleblock">
         <h1>Remedies</h1>
-        <p class="rp-note">Choose a planet to see its placement and the practices that match it.</p>
+        <p class="rp-note">A short ranked plan for your chart, then the full library. Every match names the placement data behind it.</p>
       </div>
-      ${controlsHtml(null, tradition)}
-      ${linksHtml(false)}
-      ${scopeHtml(scopeGroups)}
-    </header>
-    <section class="rp-section">
-      <h2>Choose a focus</h2>
-      <div class="rp-options">${FOCUS_OPTIONS.map((o) => `<button type="button" class="rp-option" data-remedy-option="${esc(o.toLowerCase())}">${esc(o)}</button>`).join('')}</div>
-    </section>
-  </div>`;
+      ${focusControlHtml(focus)}
+      ${linksHtml()}
+      ${scopeHtml()}
+    </header>`;
+
+  if (noPlacement) {
+    return `<div class="remedies-view" data-remedy-focus-detail="${esc(focus.toLowerCase())}">
+      ${head}
+      ${consentHtml(chosen)}
+      <section class="rp-section"><h2>No placement for this focus</h2><p class="rp-note">This chart has no placement for ${esc(cap(focus))}. Choose another focus, or All options to see the full ranked plan.</p></section>
+      ${calcHtml(plan, chosen)}
+    </div>`;
   }
 
-  const p = placementOf(state.natal, focusPlanet);
-  if (!p) {
-    return `<div class="remedies-view">
-    <header class="rp-head">
-      <div class="rp-titleblock"><h1>Remedies</h1><p class="rp-note">This chart has no placement for that focus.</p></div>
-      ${controlsHtml(null, tradition)}
-      ${linksHtml(false)}
-      ${scopeHtml([])}
-    </header>
-  </div>`;
-  }
+  const emptyPlan = !plan.priorities.length && !plan.maintenance.length
+    ? `<p class="rp-note" data-remedy-empty>No placement in this chart is difficult enough to need a remedy right now. The full library is below for reference.</p>`
+    : '';
 
-  const sign = SIGNS[p.sign] || SIGNS[0];
-  const approx = !!state.natal.approx;
-  const house = approx ? null : (p.house || null);
-  const houseTheme = house ? ((HOUSES[house - 1] || {}).theme || '') : '';
-  const aspects = placementAspects(state.natal, focusPlanet);
-  const degree = (Number(p.lon) % 30).toFixed(1);
-  const rows = evaluatedRemedies(state.natal, state.num, tradition);
-  const groups = groupPractices(rows, focusPlanet, house);
-  const placementLine = `${house ? `${ordinal(house)} house, ` : ''}${degree}°${p.retro ? ', retrograde' : ''}`;
-  const actions = actionLines(focusPlanet, sign, house, houseTheme, aspects);
-
-  return `<div class="remedies-view" data-remedy-focus-detail="${esc(focusPlanet.toLowerCase())}">
-    <header class="rp-head">
-      <div class="rp-titleblock">
-        <h1>${esc(focusPlanet)} in ${esc(sign.name)}</h1>
-        <p class="rp-note">${esc(placementLine)}</p>
-      </div>
-      ${controlsHtml(focusPlanet, tradition)}
-      ${linksHtml(true)}
-      ${scopeHtml([])}
-    </header>
-    <section class="rp-section">
-      <h2>Why it applies</h2>
-      <p>${esc(whyText(focusPlanet, sign, house, houseTheme, aspects))}</p>
-      ${aspectsHtml(focusPlanet, aspects)}
+  return `<div class="remedies-view" data-remedy-focus-detail="${esc((focus || 'all').toLowerCase())}" data-remedy-tradition="${esc(chosen || '')}">
+    ${head}
+    ${summaryHtml(plan, planState)}
+    ${consentHtml(chosen)}
+    ${emptyPlan}
+    <section class="rp-section rp-priorities" data-remedy-priorities>
+      <h2>${focusMaintenance ? 'No remedy needed' : 'Top priorities'}</h2>
+      ${focusMaintenance ? '<p class="rp-note" data-remedy-no-remedy>This placement scored below 12 of 100, so no remedy is needed. One optional maintenance practice is offered below.</p>' : ''}
+      ${priorityCards || (focusMaintenance ? '' : '<p class="rp-note">No priority practice fits the current time budget. Raise the budget or restore dismissed practices.</p>')}
+      ${maintenanceCards ? `<div class="rp-other">${focusMaintenance ? '' : '<h2>No remedy needed, optional maintenance</h2><p class="rp-note">These placements scored below 12 of 100. Each offers one optional maintenance practice only.</p>'}<div class="rp-cards">${maintenanceCards}</div></div>` : ''}
+      ${otherCards ? `<div class="rp-other"><h2>Other practices from your chart</h2><p class="rp-note">Other practices for this placement and other ranked placements, with duplicate practice families removed.</p><div class="rp-cards">${otherCards}</div></div>` : ''}
     </section>
-    <section class="rp-section">
-      <h2>Daily life</h2>
-      <p>${esc(dailyText(focusPlanet, sign, house, houseTheme, aspects))}</p>
-    </section>
-    <section class="rp-section">
-      <h2>3 actions</h2>
-      <ol class="rp-steps">${actions.map((a) => `<li>${esc(a)}</li>`).join('')}</ol>
-    </section>
-    <section class="rp-section">
-      <h2>One thing to avoid</h2>
-      <p>${esc(avoidText(focusPlanet, sign, house, houseTheme, aspects))}</p>
-    </section>
-    <section class="rp-section">
-      <h2>Reflection question</h2>
-      <p>${esc(reflectionQuestion(focusPlanet, sign, house, houseTheme, aspects))}</p>
-    </section>
-    ${practicesHtml(focusPlanet, groups)}
-    ${calcHtml(focusPlanet, p, sign, house, degree, aspects, tradition, scopeGroups)}
+    ${trackHtml(plan, planState)}
+    ${libraryHtml(plan, chosen)}
+    ${calcHtml(plan, chosen)}
   </div>`;
 }
 
+/* ---------- wiring ---------- */
+
 export function wireRemedies(root, { onChange } = {}) {
+  const planState = readPlanState();
+  const screenState = readJSON(SCREEN_KEY, {}) || {};
+
   const navigate = (key, value) => {
     const url = new URL(window.location.href);
     if (value) url.searchParams.set(key, value);
@@ -637,23 +508,179 @@ export function wireRemedies(root, { onChange } = {}) {
     if (onChange) onChange();
   };
 
-  const focusSelect = root.querySelector('#remedy-focus-select');
-  if (focusSelect) focusSelect.addEventListener('change', () => navigate('focus', focusSelect.value));
-  const traditionSelect = root.querySelector('#remedy-tradition-select');
-  if (traditionSelect) traditionSelect.addEventListener('change', () => navigate('tradition', traditionSelect.value));
-  const backBtn = root.querySelector('[data-remedy-back]');
-  if (backBtn) backBtn.addEventListener('click', () => navigate('focus', ''));
-  root.querySelectorAll('[data-remedy-option]').forEach((btn) => {
-    btn.addEventListener('click', () => navigate('focus', btn.dataset.remedyOption));
+  const savePlan = () => writeJSON(PLAN_KEY, planState);
+  const saveScreen = () => writeJSON(SCREEN_KEY, screenState);
+
+  root.addEventListener('click', (e) => {
+    const t = e.target.closest('button, [data-remedy-back]');
+    if (!t || !root.contains(t)) return;
+
+    if (t.dataset.remedyFocus !== undefined) {
+      navigate('focus', t.dataset.remedyFocus);
+      return;
+    }
+    if (t.dataset.remedyTraditionChoice) {
+      writeJSON(TRADITION_KEY, t.dataset.remedyTraditionChoice);
+      navigate('tradition', t.dataset.remedyTraditionChoice);
+      return;
+    }
+    if (t.dataset.remedyDismiss) {
+      const id = t.dataset.remedyDismiss;
+      const family = t.dataset.family;
+      const planet = t.dataset.planet;
+      if (!planState.dismissed.includes(id)) planState.dismissed.push(id);
+      if (family && !planState.dismissed.includes(family)) planState.dismissed.push(family);
+      if (planet && planState.slots[planet]) delete planState.slots[planet];
+      savePlan();
+      if (onChange) onChange();
+      return;
+    }
+    if (t.dataset.remedyRegenerate !== undefined || t.dataset.remedyReplace !== undefined) {
+      const card = t.closest('.rp-card');
+      if (t.dataset.remedyReplace !== undefined) {
+        const alts = card && card.querySelector('[data-remedy-alts]');
+        if (alts) { alts.open = true; const first = alts.querySelector('[data-remedy-choose-alt]'); if (first) first.focus(); }
+        return;
+      }
+      const first = card && card.querySelector('[data-remedy-choose-alt]');
+      if (first && first.dataset.planet) {
+        planState.slots[first.dataset.planet] = first.dataset.remedyChooseAlt;
+        savePlan();
+        if (onChange) onChange();
+      }
+      return;
+    }
+    if (t.dataset.remedyChooseAlt) {
+      const planet = t.dataset.planet;
+      if (planet) {
+        planState.slots[planet] = t.dataset.remedyChooseAlt;
+        savePlan();
+        if (onChange) onChange();
+      }
+      return;
+    }
+    if (t.hasAttribute('data-remedy-restore')) {
+      planState.dismissed = [];
+      planState.slots = {};
+      savePlan();
+      if (onChange) onChange();
+      return;
+    }
+    if (t.hasAttribute('data-remedy-save')) {
+      planState.savedAt = new Date().toISOString().slice(0, 10);
+      savePlan();
+      const status = root.querySelector('[data-remedy-save-status]');
+      if (status) status.textContent = 'Plan saved on this device.';
+      return;
+    }
+    if (t.dataset.remedyReviewSave) {
+      const day = t.dataset.remedyReviewSave;
+      const note = root.querySelector(`[data-remedy-review-note="${day}"]`);
+      if (note) { planState.reviews[day] = note.value; savePlan(); }
+      t.textContent = 'Review saved';
+      return;
+    }
+    if (t.hasAttribute('data-remedy-copy-link')) {
+      const status = root.querySelector('[data-remedy-copy-status]');
+      navigator.clipboard.writeText(window.location.href).then(
+        () => { if (status) status.textContent = 'Link copied.'; },
+        () => { if (status) status.textContent = 'Could not copy the link. Copy it from the address bar.'; },
+      );
+    }
   });
 
-  const copyBtn = root.querySelector('[data-remedy-copy-link]');
-  if (copyBtn) {
-    copyBtn.addEventListener('click', async () => {
-      const status = root.querySelector('[data-remedy-copy-status]');
-      let ok = true;
-      try { await navigator.clipboard.writeText(window.location.href); } catch { ok = false; }
-      if (status) status.textContent = ok ? 'Link copied.' : 'Could not copy the link. Copy it from the address bar.';
-    });
+  const progress = () => {
+    let done = 0;
+    root.querySelectorAll('[data-remedy-check]:checked').forEach(() => { done += 1; });
+    const el = root.querySelector('[data-remedy-progress]');
+    if (el) el.textContent = String(done);
+  };
+
+  root.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t || !t.matches) return;
+    if (t.matches('[data-remedy-budget]')) {
+      planState.budget = [10, 20, 40].includes(Number(t.value)) ? Number(t.value) : 40;
+      savePlan();
+      if (onChange) onChange();
+      return;
+    }
+    if (t.matches('[data-remedy-check]')) {
+      if (t.checked) planState.checks[t.dataset.remedyCheck] = true;
+      else delete planState.checks[t.dataset.remedyCheck];
+      savePlan();
+      progress();
+      return;
+    }
+    if (t.matches('[data-remedy-screen]')) {
+      screenState[t.dataset.remedyScreen] = t.value;
+      saveScreen();
+      const set = t.closest('fieldset');
+      if (set) {
+        const warn = set.querySelector('[data-screen-warn]');
+        const anyYes = [...set.querySelectorAll('[data-remedy-screen]')].some((el) => el.value === 'Yes');
+        if (warn) warn.hidden = !anyYes;
+      }
+      return;
+    }
+    if (t.matches('[data-remedy-lib-filter]')) {
+      filterLibrary(root);
+    }
+  });
+
+  root.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t || !t.matches) return;
+    if (t.matches('[data-remedy-note]')) {
+      planState.notes[t.dataset.remedyNote] = t.value;
+      savePlan();
+      return;
+    }
+    if (t.matches('[data-remedy-skip]')) {
+      planState.skips[t.dataset.remedySkip] = t.value;
+      savePlan();
+      return;
+    }
+    if (t.matches('[data-remedy-review-note]')) {
+      planState.reviews[t.dataset.remedyReviewNote] = t.value;
+      savePlan();
+      return;
+    }
+    if (t.matches('[data-remedy-lib-search]')) {
+      filterLibrary(root);
+    }
+  });
+}
+
+function filterLibrary(root) {
+  const search = (root.querySelector('[data-remedy-lib-search]')?.value || '').trim().toLowerCase();
+  const planet = root.querySelector('[data-remedy-lib-filter="planet"]')?.value || '';
+  const tradition = root.querySelector('[data-remedy-lib-filter="tradition"]')?.value || '';
+  const type = root.querySelector('[data-remedy-lib-filter="type"]')?.value || '';
+  const items = [...root.querySelectorAll('[data-lib-item]')];
+  let shown = 0;
+  for (const el of items) {
+    const okSearch = !search || (el.dataset.text || '').includes(search);
+    const okPlanet = !planet || el.dataset.planet === planet;
+    const okTradition = !tradition || el.dataset.tradition === tradition;
+    const okType = !type || el.dataset.type === type;
+    const show = okSearch && okPlanet && okTradition && okType;
+    el.hidden = !show;
+    if (show) shown += 1;
   }
+  const empty = root.querySelector('[data-remedy-lib-empty]');
+  if (empty) empty.hidden = shown > 0;
+}
+
+/* Kept for older imports. */
+export function mergeLifePathCard(n, group) {
+  return {
+    id: `life-path-${n}`,
+    merged: group.map((r) => r.id),
+    title: `Life Path ${n} Practice`,
+    steps: [...new Set(group.flatMap((r) => r.steps || []))],
+    safetyNotes: [...new Set(group.flatMap((r) => (r.safety_notes ? [r.safety_notes] : [])))].join(' '),
+    duration: [...new Set(group.map((r) => r.duration).filter(Boolean))].join(', '),
+    refs: group.flatMap((r) => r.source_refs || []),
+  };
 }

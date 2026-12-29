@@ -4,7 +4,7 @@
     "module": "D",
     "tradition": "christian",
     "subsection": "traditional",
-    "title": "Prayer and scripture reading",
+    "title": "Prayer and Scripture Reading",
     "summary": "A short time of prayer and reading from a Psalm or Gospel passage.",
     "steps": [
       "Read one short passage.",
@@ -93,7 +93,7 @@
     "module": "D",
     "tradition": "christian",
     "subsection": "traditional",
-    "title": "Act of service",
+    "title": "Act of Service",
     "summary": "A small act of service or almsgiving as a response to a hard season.",
     "steps": [
       "Choose one person to help.",
@@ -135,7 +135,7 @@
     "module": "D",
     "tradition": "christian",
     "subsection": "traditional",
-    "title": "Sabbath rest",
+    "title": "Sabbath Rest",
     "summary": "A health-conscious rest practice, optional and gentle.",
     "steps": [
       "Set aside a few hours of rest.",
@@ -175,7 +175,7 @@
     "module": "D",
     "tradition": "christian",
     "subsection": "esoteric",
-    "title": "Lectio divina",
+    "title": "Lectio Divina",
     "summary": "A contemplative reading practice: read, meditate, pray and rest.",
     "steps": [
       "Read a short passage.",
@@ -221,7 +221,7 @@
     "module": "D",
     "tradition": "christian",
     "subsection": "esoteric",
-    "title": "Centering prayer",
+    "title": "Centering Prayer",
     "summary": "A quiet contemplative practice using a simple word.",
     "steps": [
       "Choose a short sacred word.",
@@ -303,7 +303,7 @@
     "module": "D",
     "tradition": "christian",
     "subsection": "traditional",
-    "title": "Optional gentle fasting",
+    "title": "Optional Gentle Fasting",
     "summary": "An optional, health-conscious fasting practice; not for everyone.",
     "steps": [
       "Skip one meal if safe for you.",

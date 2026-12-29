@@ -3,10 +3,10 @@
     "id": "d-islamic-sabr",
     "module": "D",
     "tradition": "islamic",
-    "title": "Sabr and tawakkul practice",
+    "title": "Sabr and Tawakkul Practice",
     "summary": "A reflective practice on patience and trust, offered as spiritual support.",
     "steps": [
-      "Recite a short dhikr slowly 33 times.",
+      "Recite a short dhikr slowly.",
       "Read a verse on patience.",
       "Make a du'a in your own words."
     ],
@@ -60,7 +60,7 @@
     "id": "d-islamic-dhikr",
     "module": "D",
     "tradition": "islamic",
-    "title": "Dhikr for a restless heart",
+    "title": "Dhikr for a Restless Heart",
     "summary": "Gentle remembrance practice for times of inner pressure.",
     "steps": [
       "Choose one of the Names of Allah for reflection.",
@@ -120,7 +120,7 @@
     "id": "d-islamic-sadaqah",
     "module": "D",
     "tradition": "islamic",
-    "title": "Charity as practice",
+    "title": "Charity as Practice",
     "summary": "A small act of charity can accompany a difficult transit.",
     "steps": [
       "Give a small amount to a trusted cause.",
@@ -169,7 +169,7 @@
     "id": "d-islamic-quran",
     "module": "D",
     "tradition": "islamic",
-    "title": "Selected recitation",
+    "title": "Selected Recitation",
     "summary": "A short recitation and reflection from well-known verses.",
     "steps": [
       "Read a short sura slowly.",
@@ -290,7 +290,7 @@
     "id": "d-islamic-ruqyah",
     "module": "D",
     "tradition": "islamic",
-    "title": "Ruqyah as understood in mainstream practice",
+    "title": "Ruqyah as Understood in Mainstream Practice",
     "summary": "A gentle recitation practice; full ruqyah should be guided by a qualified practitioner.",
     "steps": [
       "Recite well-known protective verses.",
@@ -355,7 +355,7 @@
     "id": "d-islamic-dua",
     "module": "D",
     "tradition": "islamic",
-    "title": "Personal du'a for clarity",
+    "title": "Personal Du'a for Clarity",
     "summary": "A short personal supplication for clarity and steadiness.",
     "steps": [
       "Sit quietly for 2 minutes.",
@@ -413,7 +413,7 @@
     "id": "d-islamic-family",
     "module": "D",
     "tradition": "islamic",
-    "title": "Family reconciliation",
+    "title": "Family Reconciliation",
     "summary": "A practice of repair and kindness within the family.",
     "steps": [
       "Contact one family member kindly.",
