@@ -105,6 +105,14 @@ export const MIGRATIONS = [
     down: [],
   },
   {
+    version: 11,
+    name: 'remedy_plans',
+    up: [
+      'CREATE TABLE IF NOT EXISTS remedy_plans (user_sub TEXT NOT NULL, chart_key TEXT NOT NULL, plan_json TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (user_sub, chart_key))',
+    ],
+    down: ['DROP TABLE IF EXISTS remedy_plans'],
+  },
+  {
     version: 10,
     name: 'payment_ledger_and_webhook_events',
     /* Payment security: an append-only-ish ledger row per order carries the

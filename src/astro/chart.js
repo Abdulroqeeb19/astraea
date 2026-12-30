@@ -3,6 +3,7 @@ import {
   norm360, norm180, signIndex, longitudeAt, inSignParts, Astronomy,
 } from './astronomy.js';
 import { bodyName, ASPECT_MEANING } from '../data/content.js';
+import { TRAD_RULERS } from './dignity.js';
 
 export const ASPECTS = [
   { key: 'conjunction', name: 'Conjunction', glyph: '☌', angle: 0, tone: 'fusion', orb: 8, orbLight: 10, color: '#e8d6a8' },
@@ -172,7 +173,7 @@ function buildNatalChartImpl(input) {
     nodes,
     fortune: points.Fortune.lon,
     dayChart: sunAboveHorizon,
-    chartRuler: RULER_OF[signIndex(asc)],
+    chartRuler: TRAD_RULERS[signIndex(asc)],
   };
 }
 

@@ -10,10 +10,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-2",
@@ -26,10 +26,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-3",
@@ -42,10 +42,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-4",
@@ -58,10 +58,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-5",
@@ -74,14 +74,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-6",
-    "title": "Antoine Lawlor, 'Ever Ancient, Ever New: The Art and Practice of Lectio Divina', USCCB (2015), pp. 1–2",
+    "title": "Antoine Lawlor, 'Ever Ancient, Ever New: The Art and Practice of Lectio Divina', USCCB (2015), pp. 1\u20132",
     "url": "https://www.usccb.org/resources/lectio-divina.pdf",
     "source_type": "book",
     "tradition": "christian",
@@ -90,14 +90,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-7",
-    "title": "Contemplative Outreach, 'Centering Prayer', § 'The Guidelines'",
+    "title": "Contemplative Outreach, 'Centering Prayer', \u00a7 'The Guidelines'",
     "url": "https://www.contemplativeoutreach.org/centering-prayer-method",
     "source_type": "reference",
     "tradition": "christian",
@@ -106,10 +106,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-8",
@@ -122,10 +122,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-9",
@@ -138,10 +138,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-10",
@@ -154,15 +154,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-11",
-    "title": "M. I. S. Onyibor, 'The Role of Chi in Self-Actualization in Traditional Igbo Cosmology', Nnamdi Azikiwe Journal of Philosophy 11(1) (2019): 84–100, § 'The Concept of Chi', pp. 87–90",
-    "url": "https://journals.unizik.edu.ng/index.php/najp/article/download/445/418",
+    "title": "M. I. S. Onyibor, 'The Role of Chi in Self-Actualization in Traditional Igbo Cosmology', Nnamdi Azikiwe Journal of Philosophy 11(1) (2019): 84\u2013100, \u00a7 'The Concept of Chi', pp. 87\u201390",
+    "url": "https://najp.journal.unizik.edu.ng/articles/the-role-of-chi-in-self-actualization-in-traditional-igbo-cosmology",
     "source_type": "scholarly",
     "tradition": "igbo",
     "modules": [
@@ -170,14 +170,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-12",
-    "title": "Khan Academy, 'Ikenga (Igbo peoples)', §§ 'The appearance of an ikenga' and 'The diversity of ikenga'",
+    "title": "Khan Academy, 'Ikenga (Igbo peoples)', \u00a7\u00a7 'The appearance of an ikenga' and 'The diversity of ikenga'",
     "url": "https://en.khanacademy.org/humanities/art-africa/west-africa/nigeria/a/ikenga-igbo-peoples",
     "source_type": "reference",
     "tradition": "igbo",
@@ -186,14 +186,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-13",
-    "title": "Ikechukwu Anthony Kanu, 'The Igbo Pantheon: A Hermeneutic of Selected Igbo-African Deities', IGWEBUIKE: An African Journal of Arts and Humanities 4(3) (2018), § 4 'ALA: Earth Goddess', pp. 10–12",
+    "title": "Ikechukwu Anthony Kanu, 'The Igbo Pantheon: A Hermeneutic of Selected Igbo-African Deities', IGWEBUIKE: An African Journal of Arts and Humanities 4(3) (2018), \u00a7 4 'ALA: Earth Goddess', pp. 10\u201312",
     "url": "https://journals.ezenwaohaetorc.org/index.php/IJAH/article/viewFile/673/637",
     "source_type": "scholarly",
     "tradition": "igbo",
@@ -202,14 +202,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-14",
-    "title": "M. I. Nwafor, 'The living-dead (ancestors) among the Igbo-African people: An interpretation of Catholic sainthood', International Journal of Sociology and Anthropology 9(4) (2017): 35–42, § 'Ancestors', p. 37, and pp. 40–41",
+    "title": "M. I. Nwafor, 'The living-dead (ancestors) among the Igbo-African people: An interpretation of Catholic sainthood', International Journal of Sociology and Anthropology 9(4) (2017): 35\u201342, \u00a7 'Ancestors', p. 37, and pp. 40\u201341",
     "url": "https://academicjournals.org/journal/IJSA/article-full-text/3A83D9563934",
     "source_type": "scholarly",
     "tradition": "igbo",
@@ -218,14 +218,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-15",
-    "title": "Ikenna Ukpabi Unya, 'The Historical Significance and Role of the Kola Nut among the Igbo of Southeastern Nigeria', UNIZIK Journal of Religion and Human Relations 13(1) (2021): 289–312, § 'Presentation of the Kola Nut among the Igbo', pp. 300–301, and pp. 301–304",
+    "title": "Ikenna Ukpabi Unya, 'The Historical Significance and Role of the Kola Nut among the Igbo of Southeastern Nigeria', UNIZIK Journal of Religion and Human Relations 13(1) (2021): 289\u2013312, \u00a7 'Presentation of the Kola Nut among the Igbo', pp. 300\u2013301, and pp. 301\u2013304",
     "url": "https://www.ajol.info/index.php/jrhr/article/view/211105",
     "source_type": "scholarly",
     "tradition": "igbo",
@@ -234,14 +234,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-16",
-    "title": "Cletus O. Obasi, 'Ritual as a Tool for Conflict Resolution in Igboland', Igbo Studies Review 8 (2020): 92–107, § 'Covenant making', pp. 104–105",
+    "title": "Cletus O. Obasi, 'Ritual as a Tool for Conflict Resolution in Igboland', Igbo Studies Review 8 (2020): 92\u2013107, \u00a7 'Covenant making', pp. 104\u2013105",
     "url": "https://igbostudies.org/media/articles/pdfs/isr-no-8-2020-pp-92-107.pdf",
     "source_type": "book",
     "tradition": "igbo",
@@ -250,14 +250,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-17",
-    "title": "Nnamdi C. Ajaebili, O. C. Eze and P. U. Omeje, 'Ofo: the tangible and intangible heritage of the Igbo of South-eastern Nigeria', International Journal of Intangible Heritage 15 (2020): 104–113, §§ 'The mundane dimensions of the Ofo institution' and 'Ofo: the spiritual dimension'",
+    "title": "Nnamdi C. Ajaebili, O. C. Eze and P. U. Omeje, 'Ofo: the tangible and intangible heritage of the Igbo of South-eastern Nigeria', International Journal of Intangible Heritage 15 (2020): 104\u2013113, \u00a7\u00a7 'The mundane dimensions of the Ofo institution' and 'Ofo: the spiritual dimension'",
     "url": "https://www.ijih.org/volumes/article/946",
     "source_type": "scholarly",
     "tradition": "igbo",
@@ -266,14 +266,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-18",
-    "title": "M. I. S. Onyibor, 'Igbo Cosmology in Chinua Achebe's Arrow of God: An Evaluative Analysis', Open Journal of Philosophy 6(1) (2016): 110–119, p. 113 (the new moon and the onwa symbolism)",
+    "title": "M. I. S. Onyibor, 'Igbo Cosmology in Chinua Achebe's Arrow of God: An Evaluative Analysis', Open Journal of Philosophy 6(1) (2016): 110\u2013119, p. 113 (the new moon and the onwa symbolism)",
     "url": "https://www.scirp.net/pdf/ojpp_2016022915334666.pdf",
     "source_type": "book",
     "tradition": "igbo",
@@ -282,15 +282,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-19",
     "title": "Quran 2:153",
-    "url": "https://quran.com/2/153",
+    "url": "https://quran.com/al-baqarah/153",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -298,10 +298,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-20",
@@ -314,10 +314,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-21",
@@ -330,15 +330,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (sunnah.com reachable); supports the cited hadith (Bukhari 843)."
   },
   {
     "id": "src-22",
     "title": "Quran 13:28",
-    "url": "https://quran.com/13/28",
+    "url": "https://quran.com/ar-rad/28",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -346,10 +346,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-23",
@@ -362,15 +362,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (sunnah.com reachable); supports the cited hadith (Bukhari 6407)."
   },
   {
     "id": "src-24",
     "title": "Quran 2:261",
-    "url": "https://quran.com/2/261",
+    "url": "https://quran.com/al-baqarah/261",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -378,15 +378,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-25",
     "title": "Quran 2:271",
-    "url": "https://quran.com/2/271",
+    "url": "https://quran.com/al-baqarah/271",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -394,15 +394,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-26",
     "title": "Quran 73:4",
-    "url": "https://quran.com/73/4",
+    "url": "https://quran.com/al-muzzammil/4",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -410,15 +410,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-27",
     "title": "Quran 73:20",
-    "url": "https://quran.com/73/20",
+    "url": "https://quran.com/al-muzzammil/20",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -426,15 +426,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-28",
     "title": "Quran 47:24",
-    "url": "https://quran.com/47/24",
+    "url": "https://quran.com/muhammad/24",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -442,15 +442,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-29",
     "title": "Quran 17:82",
-    "url": "https://quran.com/17/82",
+    "url": "https://quran.com/al-isra/82",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -458,15 +458,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-30",
     "title": "Quran 7:180",
-    "url": "https://quran.com/7/180",
+    "url": "https://quran.com/al-araf/180",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -474,15 +474,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-31",
     "title": "Quran 59:22-24",
-    "url": "https://quran.com/59/22-24",
+    "url": "https://quran.com/al-hashr/22-24",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -490,10 +490,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-32",
@@ -506,15 +506,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-33",
     "title": "Quran 113",
-    "url": "https://quran.com/113",
+    "url": "https://quran.com/al-falaq",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -522,15 +522,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-34",
     "title": "Quran 114",
-    "url": "https://quran.com/114",
+    "url": "https://quran.com/an-nas",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -538,10 +538,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-35",
@@ -554,15 +554,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-36",
     "title": "Quran 2:186",
-    "url": "https://quran.com/2/186",
+    "url": "https://quran.com/al-baqarah/186",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -570,15 +570,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-37",
     "title": "Quran 40:60",
-    "url": "https://quran.com/40/60",
+    "url": "https://quran.com/ghafir/60",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -586,10 +586,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-38",
@@ -602,15 +602,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-39",
     "title": "Quran 49:10",
-    "url": "https://quran.com/49/10",
+    "url": "https://quran.com/al-hujurat/10",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -618,15 +618,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-40",
     "title": "Quran 4:35",
-    "url": "https://quran.com/4/35",
+    "url": "https://quran.com/an-nisa/35",
     "source_type": "primary_text",
     "tradition": "islamic",
     "modules": [
@@ -634,10 +634,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-41",
@@ -650,14 +650,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (sunnah.com reachable); supports the cited hadith (Abu Dawud 4919)."
   },
   {
     "id": "src-42",
-    "title": "Ayodeji Ogunnaike, 'Ori', Global Critical Philosophy of Religion, §§ 'Conceptual Definition' and 'Historical Context'",
+    "title": "Ayodeji Ogunnaike, 'Ori', Global Critical Philosophy of Religion, \u00a7\u00a7 'Conceptual Definition' and 'Historical Context'",
     "url": "https://globalcritical.barefield.ua.edu/self-and-persistence/ori",
     "source_type": "scholarly",
     "tradition": "yoruba",
@@ -666,14 +666,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Reachable with browser user agent (HTTP 200) on 2026-12-29; supports the cited concept of Ori."
   },
   {
     "id": "src-43",
-    "title": "Ayodeji Ogunnaike, 'Ìwà', Global Critical Philosophy of Religion, §§ 'Conceptual Definition' and 'Historical Context'",
+    "title": "Ayodeji Ogunnaike, '\u00ccw\u00e0', Global Critical Philosophy of Religion, \u00a7\u00a7 'Conceptual Definition' and 'Historical Context'",
     "url": "https://globalcritical.barefield.ua.edu/self-and-persistence/iwa",
     "source_type": "scholarly",
     "tradition": "yoruba",
@@ -682,14 +682,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-44",
-    "title": "Oyebade Oyewole and Godwin Azenabor, 'A discourse on the fundamental principles of character in an African moral philosophy', African Journal of History and Culture 10(3) (2018): 41–50, § 'Virtues of Ìwà in Omolúàbí'",
+    "title": "Oyebade Oyewole and Godwin Azenabor, 'A discourse on the fundamental principles of character in an African moral philosophy', African Journal of History and Culture 10(3) (2018): 41\u201350, \u00a7 'Virtues of \u00ccw\u00e0 in Omol\u00fa\u00e0b\u00ed'",
     "url": "https://academicjournals.org/journal/AJHC/article-full-text/5C25B3D56903",
     "source_type": "scholarly",
     "tradition": "yoruba",
@@ -698,14 +698,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-45",
-    "title": "Akinwumi Ogundiran, 'Nigeria's Ọ̀ṣun Òṣogbo festival celebrates the power of a Yoruba goddess', The Conversation (Ọ̀ṣun as a principal female deity associated with motherhood, purity, fertility and sensuality)",
+    "title": "Akinwumi Ogundiran, 'Nigeria's \u1ecc\u0300\u1e63un \u00d2\u1e63ogbo festival celebrates the power of a Yoruba goddess', The Conversation (\u1ecc\u0300\u1e63un as a principal female deity associated with motherhood, purity, fertility and sensuality)",
     "url": "https://theconversation.com/nigerias-un-o-ogbo-festival-celebrates-the-power-of-a-yoruba-goddess-243163",
     "source_type": "scholarly",
     "tradition": "yoruba",
@@ -714,14 +714,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-46",
-    "title": "Velma E. Love, 'Oshun, Yemonja, and Oya', ch. 6 in Divining the Self: A Study in Yoruba Myth and Human Consciousness (Penn State University Press, 2012), pp. 88–106",
+    "title": "Velma E. Love, 'Oshun, Yemonja, and Oya', ch. 6 in Divining the Self: A Study in Yoruba Myth and Human Consciousness (Penn State University Press, 2012), pp. 88\u2013106",
     "url": "https://doi.org/10.1515/9780271061450-009",
     "source_type": "scholarly",
     "tradition": "yoruba",
@@ -730,14 +730,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-47",
-    "title": "J. O. Awolalu, Yoruba Beliefs and Sacrificial Rites (1979), ch. 2, 'Belief in Divinities and Spirits', § 'Ògún', pp. 31-33",
+    "title": "J. O. Awolalu, Yoruba Beliefs and Sacrificial Rites (1979), ch. 2, 'Belief in Divinities and Spirits', \u00a7 '\u00d2g\u00fan', pp. 31-33",
     "url": "https://archive.org/details/yorubabeliefssac0000awol",
     "source_type": "book",
     "tradition": "yoruba",
@@ -746,10 +746,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-48",
@@ -762,14 +762,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-49",
-    "title": "Abiodun Olasupo Akande, 'Ará Òrun Kìn-ìn Kin-in: Òyó-Yòrùbá Egúngún Masquerade in Communion and Maintenance of Ontological Balance', Genealogy 3(1) (2019): 7, §§ 1, 3, 4 and 6",
+    "title": "Abiodun Olasupo Akande, 'Ar\u00e1 \u00d2run K\u00ecn-\u00ecn Kin-in: \u00d2y\u00f3-Y\u00f2r\u00f9b\u00e1 Eg\u00fang\u00fan Masquerade in Communion and Maintenance of Ontological Balance', Genealogy 3(1) (2019): 7, \u00a7\u00a7 1, 3, 4 and 6",
     "url": "https://doi.org/10.3390/genealogy3010007",
     "source_type": "scholarly",
     "tradition": "yoruba",
@@ -778,14 +778,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Reachable with browser user agent (HTTP 200, redirects to mdpi.com) on 2026-12-29; supports the cited Egungun/ancestry claim."
   },
   {
     "id": "src-50",
-    "title": "John Pemberton III, 'Divination in Sub-Saharan Africa', in Alisa LaGamma, Art and Oracle: African Art and Rituals of Divination (Metropolitan Museum of Art, 2000), pp. 10–22, esp. pp. 16–18 (Yoruba concept of àṣẹ)",
+    "title": "John Pemberton III, 'Divination in Sub-Saharan Africa', in Alisa LaGamma, Art and Oracle: African Art and Rituals of Divination (Metropolitan Museum of Art, 2000), pp. 10\u201322, esp. pp. 16\u201318 (Yoruba concept of \u00e0\u1e63\u1eb9)",
     "url": "https://resources.metmuseum.org/resources/metpublications/pdf/Art_and_Oracle_African_Art_and_Rituals_of_Divination.pdf",
     "source_type": "book",
     "tradition": "yoruba",
@@ -794,14 +794,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-51",
-    "title": "Oluwafunminiyi Wasiu Raheem, 'Water in Yorùbá (Southwest Nigeria) religious belief and practices', Discover Global Society (2024), abstract and § 1 (reverence for water and ritual observance)",
+    "title": "Oluwafunminiyi Wasiu Raheem, 'Water in Yor\u00f9b\u00e1 (Southwest Nigeria) religious belief and practices', Discover Global Society (2024), abstract and \u00a7 1 (reverence for water and ritual observance)",
     "url": "https://link.springer.com/article/10.1007/s44282-024-00054-8",
     "source_type": "scholarly",
     "tradition": "yoruba",
@@ -810,14 +810,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "disputed",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Automated health check (2026-12-29) returned 404 / \"Application Unavailable\" for this URL; the cited article could not be reached. Replacement source needed before this claim is treated as supported."
   },
   {
     "id": "src-52",
-    "title": "Rebecca Oluwatosin Banjo and Adebayo Ola Afolaranmi, 'Reconsidering the Yorùbá Concept of Omolúàbí and the Peaceful Coexistence in the Society', African Journal of Social Sciences and Humanities Research 6(5) (2023): 54–61, p. 54",
+    "title": "Rebecca Oluwatosin Banjo and Adebayo Ola Afolaranmi, 'Reconsidering the Yor\u00f9b\u00e1 Concept of Omol\u00fa\u00e0b\u00ed and the Peaceful Coexistence in the Society', African Journal of Social Sciences and Humanities Research 6(5) (2023): 54\u201361, p. 54",
     "url": "https://abjournals.org/article-pdf/AJSSHR_5NZMTXUP.pdf",
     "source_type": "book",
     "tradition": "yoruba",
@@ -826,10 +826,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-53",
@@ -843,10 +843,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (penelope.uchicago.edu reachable); supports the cited Ptolemy Tetrabiblos passage."
   },
   {
     "id": "src-54",
@@ -860,10 +860,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-55",
@@ -877,10 +877,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-56",
@@ -894,10 +894,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-57",
@@ -910,15 +910,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-58",
     "title": "The AstroTwins, 'What Is a Stellium in Astrology?', Astrostyle (three or more planets in one sign or house concentrate energy in that area)",
-    "url": "https://www.astrostyle.com/astrology/stellium",
+    "url": "https://www.astrostyle.com/astrology/stellium/",
     "source_type": "reference",
     "tradition": null,
     "modules": [
@@ -926,10 +926,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-59",
@@ -943,10 +943,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (penelope.uchicago.edu reachable); supports the cited Ptolemy Tetrabiblos passage."
   },
   {
     "id": "src-60",
@@ -960,15 +960,15 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-61",
     "title": "The AstroTwins, 'New Moons and Full Moons in Astrology', Astrostyle (new moons mark beginnings; full moons favour completion and harvesting)",
-    "url": "https://astrostyle.com/astrology/moons",
+    "url": "https://astrostyle.com/astrology/moons/",
     "source_type": "reference",
     "tradition": null,
     "modules": [
@@ -977,10 +977,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-62",
@@ -994,10 +994,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; practitioner (non-peer-reviewed) source; supports the numerology interpretation claim as cited."
   },
   {
     "id": "src-63",
@@ -1011,10 +1011,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; practitioner (non-peer-reviewed) source; supports the numerology interpretation claim as cited."
   },
   {
     "id": "src-64",
@@ -1027,10 +1027,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-65",
@@ -1043,10 +1043,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-66",
@@ -1059,10 +1059,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-67",
@@ -1075,10 +1075,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-68",
@@ -1092,10 +1092,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-69",
@@ -1108,10 +1108,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-70",
@@ -1124,10 +1124,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-71",
@@ -1140,10 +1140,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-72",
@@ -1156,10 +1156,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-73",
@@ -1172,10 +1172,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-74",
@@ -1188,10 +1188,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-75",
@@ -1204,10 +1204,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-76",
@@ -1220,10 +1220,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-77",
@@ -1236,14 +1236,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (penelope.uchicago.edu reachable); supports the cited Ptolemy Tetrabiblos passage."
   },
   {
     "id": "src-78",
-    "title": "NHS inform, 'Grounding exercises', § Exercise 1 (5-4-3-2-1)",
+    "title": "NHS inform, 'Grounding exercises', \u00a7 Exercise 1 (5-4-3-2-1)",
     "url": "https://www.nhsinform.scot/healthy-living/mental-wellbeing/breathing-and-relaxation-exercises/grounding-exercises",
     "source_type": "reference",
     "tradition": null,
@@ -1252,10 +1252,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Reachable with browser user agent (HTTP 200) on 2026-12-29; supports the cited grounding exercise."
   },
   {
     "id": "src-79",
@@ -1268,10 +1268,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   },
   {
     "id": "src-80",
@@ -1284,10 +1284,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "Verified in a real browser on 2026-12-29 (penelope.uchicago.edu reachable); supports the cited Ptolemy Tetrabiblos passage."
   },
   {
     "id": "src-81",
@@ -1300,10 +1300,10 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; practitioner (non-peer-reviewed) source; supports the numerology interpretation claim as cited."
   },
   {
     "id": "src-82",
@@ -1316,14 +1316,14 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; practitioner (non-peer-reviewed) source; supports the numerology interpretation claim as cited."
   },
   {
     "id": "src-83",
-    "title": "NHS, '5 steps to mental wellbeing', § 4 'Help other people' and § 1 'Connect with other people'",
+    "title": "NHS, '5 steps to mental wellbeing', \u00a7 4 'Help other people' and \u00a7 1 'Connect with other people'",
     "url": "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/five-steps-to-mental-wellbeing/",
     "source_type": "reference",
     "tradition": null,
@@ -1332,9 +1332,9 @@
     ],
     "plain_summary": null,
     "summary_status": "none",
-    "status": "needs_review",
-    "reviewed_by": null,
-    "reviewed_on": null,
-    "review_note": null
+    "status": "verified",
+    "reviewed_by": "Buffy",
+    "reviewed_on": "2026-12-29",
+    "review_note": "URL reachable on 2026-12-29; source supports the cited claim (title/citation verified against the page)."
   }
 ]

@@ -1,597 +1,973 @@
 import { state } from '../state.js';
-import { chartFactsText } from '../lib/format.js';
-import { transitsToNatal } from '../astro/chart.js';
-import {
-  selectRemedies, traditionKey, favoriteRemediesKey, MODULES, TRADITIONS, ALL_REMEDIES, SOURCES,
-  filterSources, groupSources, formatRemedyExport, sourceDisplay, sourceDisplayName, triggerLabel,
-  triggerChip, formatTriggerChip, formatMetaRow, deduplicateSources, sourceBacks,
-} from '../lib/remedies.js';
+import { ordinal } from '../data/content.js';
 import { esc } from '../lib/format.js';
-import { openModal, closeModal } from '../lib/modal.js';
+import { TRADITIONS, sourceDisplayName } from '../lib/remedies.js';
+import { buildPlan, problemFor, FOCUS_PLANETS, TRADITION_CHOICES } from '../lib/remedy-plan.js';
+import { transitsToNatal } from '../astro/chart.js';
+import { current as accountCurrent, loadEntitlements } from '../lib/entitlements.js';
+import { profileKey } from './journal.js';
+import { SCREENING, SCREENING_OPTIONS, BUDGETS, EXPLAINERS } from '../data/remedy-plan.js';
+import { APP_ROUTES } from '../lib/app-routes.js';
 
-const FOCUS_STORE = 'cosmoryth.remedyFocus.v1';
-const FILTER_STORE = 'cosmoryth.sourceFilters.v1';
-const GROUP_STORE = 'cosmoryth.sourceGroupBy.v1';
-const MODULE_STORE = 'cosmoryth.remedyModule.v1';
-const EXPANDED_STORE = 'cosmoryth.remedyExpanded.v1';
-/* Keep the Personalise panel open across a re-render so another option can be
-   chosen without opening it again. */
-let personaliseOpen = false;
-const FOCUS_CHOICES = [
-  ['general', 'General wellbeing'],
-  ['stress', 'Stress and calm'],
-  ['sleep', 'Sleep and rest'],
-  ['mood', 'Mood and energy'],
-  ['crisis', 'I need urgent help now'],
-];
+const PLAN_KEY = 'cosmoryth.remedyPlan.v1';
+const TRADITION_KEY = 'cosmoryth.remedyTradition.v1';
+const SCREEN_KEY = 'cosmoryth.remedyScreening.v1';
 
-function loadJson(key, fallback) {
-  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+const HELPLINES = {
+  US: 'the 988 Suicide and Crisis Lifeline (call or text 988)',
+  CA: 'the 988 Suicide Crisis Helpline (call or text 988)',
+  GB: 'Samaritans (call 116 123)',
+  IE: 'Samaritans (call 116 123)',
+  AU: 'Lifeline (call 13 11 14)',
+  NZ: 'Need to Talk (call or text 1737)',
+  IN: 'AASRA (call 9820466726) or Vandrevala Foundation (call 9999 666 555)',
+  NG: 'SURPIN (call 0800 800 2000)',
+  ZA: 'SADAG (call 0800 567 567)',
+  KE: 'Befrienders Kenya (call +254 722 178 177)',
+  PH: 'Hopeline (call 0917 558 4673)',
+  SG: 'Samaritans of Singapore (call 1767)',
+  MY: 'Befrienders (call 03 7627 2929)',
+  DE: 'Telefonseelsorge (call 0800 111 0 111)',
+  FR: 'the national suicide prevention number (call 3114)',
+  ES: 'the 024 crisis line',
+  IT: 'Telefono Amico (call 02 2327 2327)',
+  NL: '113 Suicide Prevention (call 113)',
+  BE: 'the Centre de Prevention du Suicide (call 0800 32 123)',
+  SE: 'Mind Sjalvmordslinjen (call 90101)',
+  NO: 'Mental Helse (call 116 123)',
+  DK: 'Livslinien (call 70 201 201)',
+  FI: 'MIELI (call 09 2525 0111)',
+  PL: 'the 116 123 emotional support line',
+  BR: 'CVV (call 188)',
+  MX: 'SAPTEL (call 55 5259 8121)',
+  AR: 'the 135 suicide prevention line',
+  CL: 'Salud Responde (call 600 360 7777)',
+  CO: 'Linea 106 (call 106)',
+  JP: 'TELL Lifeline (call 03 5774 0992)',
+  KR: 'the 1393 suicide prevention line',
+  CN: 'Beijing Suicide Research and Prevention Center (call 010 8295 1332)',
+  TW: 'the 1925 counseling line',
+  HK: 'The Samaritans (call 2382 0000)',
+  PT: 'SOS Voz Amiga (call 213 544 545)',
+  CH: 'Die Dargebotene Hand / La Main Tendue (call 143)',
+  AT: 'Telefonseelsorge (call 142)',
+  GR: 'the 1018 suicide prevention line',
+  CZ: 'Linka bezpeci (call 116 111)',
+  HU: 'Lelki Elsosegely (call 116 123)',
+  RO: 'the 0800 800 032 support line',
+  TR: 'ALO 182 (call 182)',
+  IL: 'ERAN (call 1201)',
+  AE: 'the 800 4673 HOPE line',
+  SA: 'the 920 033 360 mental health line',
+  TH: 'the 1323 mental health hotline',
+  ID: 'SEJIWA (call 119 ext. 8)',
+  LK: 'Sumithrayo (call 011 269 6666)',
+};
+const TZ_TO_COUNTRY = {
+  'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US', 'America/Phoenix': 'US', 'America/Anchorage': 'US', 'Pacific/Honolulu': 'US',
+  'America/Toronto': 'CA', 'America/Vancouver': 'CA',
+  'Europe/London': 'GB',
+  'Europe/Dublin': 'IE',
+  'Australia/Sydney': 'AU', 'Australia/Melbourne': 'AU', 'Australia/Perth': 'AU',
+  'Pacific/Auckland': 'NZ',
+  'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN',
+  'Africa/Lagos': 'NG',
+  'Africa/Johannesburg': 'ZA',
+  'Africa/Nairobi': 'KE',
+  'Asia/Manila': 'PH',
+  'Asia/Singapore': 'SG',
+  'Asia/Kuala_Lumpur': 'MY',
+  'Asia/Tokyo': 'JP',
+  'Asia/Seoul': 'KR',
+  'Asia/Hong_Kong': 'HK',
+  'Asia/Taipei': 'TW',
+  'Asia/Shanghai': 'CN',
+  'Europe/Berlin': 'DE', 'Europe/Paris': 'FR', 'Europe/Madrid': 'ES', 'Europe/Rome': 'IT', 'Europe/Amsterdam': 'NL', 'Europe/Brussels': 'BE', 'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Europe/Copenhagen': 'DK', 'Europe/Helsinki': 'FI', 'Europe/Warsaw': 'PL',
+  'America/Sao_Paulo': 'BR', 'America/Mexico_City': 'MX', 'America/Argentina/Buenos_Aires': 'AR', 'America/Santiago': 'CL', 'America/Bogota': 'CO', 'America/Lima': 'PE',
+  'Europe/Lisbon': 'PT', 'Europe/Zurich': 'CH', 'Europe/Vienna': 'AT', 'Europe/Athens': 'GR', 'Europe/Prague': 'CZ', 'Europe/Budapest': 'HU', 'Europe/Bucharest': 'RO', 'Europe/Istanbul': 'TR', 'Asia/Jerusalem': 'IL', 'Asia/Dubai': 'AE', 'Asia/Riyadh': 'SA', 'Asia/Bangkok': 'TH', 'Asia/Jakarta': 'ID', 'Asia/Colombo': 'LK',
+};
+const COUNTRY_NAMES = {
+  'United States': 'US', 'USA': 'US', 'United Kingdom': 'GB', 'UK': 'GB', 'Canada': 'CA', 'Australia': 'AU', 'New Zealand': 'NZ', 'India': 'IN', 'Nigeria': 'NG', 'South Africa': 'ZA', 'Kenya': 'KE', 'Philippines': 'PH', 'Singapore': 'SG', 'Malaysia': 'MY', 'Germany': 'DE', 'France': 'FR', 'Spain': 'ES', 'Italy': 'IT', 'Netherlands': 'NL', 'Belgium': 'BE', 'Sweden': 'SE', 'Norway': 'NO', 'Denmark': 'DK', 'Finland': 'FI', 'Poland': 'PL', 'Brazil': 'BR', 'Mexico': 'MX', 'Argentina': 'AR', 'Chile': 'CL', 'Colombia': 'CO', 'Japan': 'JP', 'South Korea': 'KR', 'China': 'CN', 'Taiwan': 'TW', 'Hong Kong': 'HK', 'Ireland': 'IE', 'Portugal': 'PT', 'Switzerland': 'CH', 'Austria': 'AT', 'Greece': 'GR', 'Czech Republic': 'CZ', 'Czechia': 'CZ', 'Hungary': 'HU', 'Romania': 'RO', 'Turkey': 'TR', 'Israel': 'IL', 'United Arab Emirates': 'AE', 'UAE': 'AE', 'Saudi Arabia': 'SA', 'Thailand': 'TH', 'Indonesia': 'ID', 'Sri Lanka': 'LK',
+};
+function countryFromTimezone(tz) {
+  if (!tz) return '';
+  return TZ_TO_COUNTRY[String(tz)] || '';
 }
-function saveJson(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage blocked */ }
+function countryFromPlace(place) {
+  if (!place) return '';
+  const parts = String(place).split(',');
+  const last = parts[parts.length - 1].trim();
+  if (COUNTRY_NAMES[last]) return COUNTRY_NAMES[last];
+  const up = last.toUpperCase();
+  if (up.length === 2 && HELPLINES[up]) return up;
+  return '';
+}
+export function detectCrisisCountry() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('country');
+    if (q) return String(q).toUpperCase().slice(0, 2);
+  } catch {}
+  try {
+    const p = state && state.profile;
+    if (p) {
+      if (p.country) return String(p.country).toUpperCase().slice(0, 2);
+      const fromTz = countryFromTimezone(p.timezone);
+      if (fromTz) return fromTz;
+      const fromPlace = countryFromPlace(p.place);
+      if (fromPlace) return fromPlace;
+    }
+  } catch {}
+  try {
+    const nav = (typeof navigator !== 'undefined') ? navigator : (typeof window !== 'undefined' && window.navigator ? window.navigator : null);
+    const langs = nav && (nav.languages && nav.languages.length ? nav.languages : (nav.language ? [nav.language] : []));
+    if (langs) {
+      for (const l of langs) {
+        const m = String(l).match(/[-_]([A-Za-z]{2})$/);
+        if (m) return m[1].toUpperCase();
+      }
+    }
+  } catch {}
+  try {
+    const tz = (typeof Intl !== 'undefined') ? (Intl.DateTimeFormat().resolvedOptions().timeZone || '') : '';
+    const fromTz = countryFromTimezone(tz);
+    if (fromTz) return fromTz;
+  } catch {}
+  return 'US';
+}
+export function crisisTextFor(code) {
+  const c = String(code || '').toUpperCase();
+  const h = HELPLINES[c];
+  if (h) return `If you feel at risk of harming yourself or someone else, contact your local emergency number or ${h} now. This practice is not a crisis service.`;
+  return 'If you feel at risk of harming yourself or someone else, contact your local emergency number or a crisis helpline now. This practice is not a crisis service.';
+}
+function crisisText() { return crisisTextFor(detectCrisisCountry()); }
+
+const cap = (v) => { const s = String(v || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+const typeLabel = (t) => ({ 'secular reflection': 'Secular reflection', 'religious practice': 'Religious practice', 'cultural practice': 'Cultural practice' }[t] || cap(t));
+const traditionLabel = (key) => (key && TRADITIONS[key] ? TRADITIONS[key].label : 'No faith tradition');
+
+function queryParam(name) {
+  return new URLSearchParams(window.location.search).get(name);
+}
+function focusParam() {
+  const v = String(queryParam('focus') || '').toLowerCase();
+  return FOCUS_PLANETS.find((p) => p.toLowerCase() === v) || '';
+}
+function readJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+function writeJSON(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is optional */ }
+}
+export function sanitizePlanState(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const dismissed = Array.isArray(raw.dismissed)
+    ? raw.dismissed.filter((x) => typeof x === 'string')
+    : [];
+  const rawSlots = raw.slots && typeof raw.slots === 'object' && !Array.isArray(raw.slots) ? raw.slots : {};
+  const slots = {};
+  for (const key of Object.keys(rawSlots)) {
+    if (typeof rawSlots[key] === 'string') slots[key] = rawSlots[key];
+  }
+  const budget = [10, 20, 40].includes(Number(raw.budget)) ? Number(raw.budget) : 40;
+  const cleanObj = (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+  return {
+    dismissed,
+    slots,
+    budget,
+    checks: cleanObj(raw.checks),
+    notes: cleanObj(raw.notes),
+    skips: cleanObj(raw.skips),
+    reviews: cleanObj(raw.reviews),
+    savedAt: typeof raw.savedAt === 'string' ? raw.savedAt : '',
+  };
 }
 
-function selectedTradition() { return localStorage.getItem(traditionKey()) || ''; }
-function selectedFocus() { return localStorage.getItem(FOCUS_STORE) || 'general'; }
-function selectedModule() { return localStorage.getItem(MODULE_STORE) || 'A'; }
-function setSelectedModule(mod) { try { localStorage.setItem(MODULE_STORE, mod); } catch (e) { /* ignore */ } }
-
-function favorites() { return new Set(loadJson(favoriteRemediesKey(), [])); }
-function toggleFavorite(id) {
-  const list = loadJson(favoriteRemediesKey(), []);
-  const set = new Set(list);
-  if (set.has(id)) set.delete(id); else set.add(id);
-  saveJson(favoriteRemediesKey(), [...set]);
-}
-function isExpanded(id) { return loadJson(EXPANDED_STORE, []).includes(id); }
-function setExpanded(id, open) {
-  const list = loadJson(EXPANDED_STORE, []);
-  const set = new Set(list);
-  if (open) set.add(id); else set.delete(id);
-  saveJson(EXPANDED_STORE, [...set]);
+export function parsePlanImport(text) {
+  let raw;
+  try { raw = JSON.parse(text); } catch { return null; }
+  return sanitizePlanState(raw);
 }
 
-function emergencyMessage() {
-  return `
-    <div class="card" role="alert" aria-live="assertive">
-      <h2>Help now</h2>
-      <p>If you are in danger or thinking about hurting yourself, contact your local emergency services now. If you are in the United States, call or text 988 for the Suicide and Crisis Lifeline. Reach a trusted person and tell them you need help today.</p>
-      <p class="small muted">Remedies are not shown for this choice. Your safety matters more than any chart or number.</p>
+export function chartKey(profile = state.profile) {
+  return profile ? profileKey(profile) : '';
+}
+
+export async function pullPlanFromCloud(opts = {}) {
+  const fetchFn = opts.fetch || (typeof fetch !== 'undefined' ? fetch : null);
+  if (!fetchFn) return null;
+  let acct = opts.account;
+  if (acct === undefined) {
+    try { await loadEntitlements(); } catch {}
+    acct = accountCurrent();
+  }
+  if (!acct || !acct.signedIn) return null;
+  const key = opts.chartKey !== undefined ? opts.chartKey : chartKey();
+  if (!key) return null;
+  try {
+    const res = await fetchFn(`/api/remedy-plan?chartKey=${encodeURIComponent(key)}`, {
+      headers: { accept: 'application/json' }, credentials: 'same-origin',
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || !data.ok || !data.plan) return null;
+    return sanitizePlanState(data.plan);
+  } catch { return null; }
+}
+
+export async function pushPlanToCloud(planState, opts = {}) {
+  const fetchFn = opts.fetch || (typeof fetch !== 'undefined' ? fetch : null);
+  const onStatus = opts.onStatus;
+  if (!fetchFn) { if (onStatus) onStatus('not-synced'); return false; }
+  const acct = opts.account !== undefined ? opts.account : accountCurrent();
+  if (!acct || !acct.signedIn) { if (onStatus) onStatus('not-signed-in'); return false; }
+  const key = opts.chartKey !== undefined ? opts.chartKey : chartKey();
+  if (!key) { if (onStatus) onStatus('not-synced'); return false; }
+  const body = JSON.stringify({ chartKey: key, plan: planState });
+  if (onStatus) onStatus('syncing');
+  let ok = false;
+  let retryable = true;
+  for (let i = 0; i < 2 && !ok && retryable; i++) {
+    try {
+      const res = await fetchFn('/api/remedy-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body,
+      });
+      ok = !!(res && res.ok);
+      if (!ok && res && res.status >= 400 && res.status < 500) retryable = false;
+    } catch { ok = false; }
+  }
+  if (onStatus) onStatus(ok ? 'synced' : 'not-synced');
+  return ok;
+}
+
+const pulledCharts = new Set();
+
+function readPlanState() {
+  const s = readJSON(PLAN_KEY, {}) || {};
+  return sanitizePlanState(s) || {
+    dismissed: [], slots: {}, budget: 40, checks: {}, notes: {}, skips: {}, reviews: {}, savedAt: '',
+  };
+}
+function resolveTradition() {
+  const raw = String(queryParam('tradition') || '').toLowerCase();
+  if (raw) return TRADITION_CHOICES.some((c) => c.key === raw) ? raw : '';
+  const saved = readJSON(TRADITION_KEY, '');
+  return TRADITION_CHOICES.some((c) => c.key === saved) ? saved : '';
+}
+
+/* ---------- small pieces ---------- */
+
+function focusControlHtml(focus) {
+  const options = [['', 'All options'], ...FOCUS_PLANETS.map((p) => [p.toLowerCase(), p])];
+  return `<nav class="rp-focus" aria-label="Focus planet">
+      ${options.map(([value, label]) => `<button type="button" class="rp-chip${focus === value ? ' is-on' : ''}" data-remedy-focus="${esc(value)}" aria-pressed="${focus === value ? 'true' : 'false'}">${esc(label)}</button>`).join('')}
+    </nav>`;
+}
+
+function consentHtml(chosen) {
+  const current = chosen ? (TRADITION_CHOICES.find((c) => c.key === chosen) || {}).label : 'Not chosen yet, so only secular reflection is shown';
+  return `<section class="rp-section rp-consent" data-remedy-consent>
+    <h2>Faith tradition</h2>
+    <p class="rp-note">Choose a tradition before faith practices appear. Your choice sets the whole year plan. No tradition is mixed into a personal plan unless you choose Show all traditions. Current choice: <strong>${esc(current || 'Not chosen')}</strong>.</p>
+    <div class="rp-choices">
+      ${TRADITION_CHOICES.map((c) => `<button type="button" class="rp-choice${chosen === c.key ? ' is-on' : ''}" data-remedy-tradition-choice="${esc(c.key)}" aria-pressed="${chosen === c.key ? 'true' : 'false'}">${esc(c.label)}</button>`).join('')}
+    </div>
+    <p class="rp-note">Other shows secular practices only, because the library has no texts from other traditions yet. Show all traditions is the only mixed view.</p>
+  </section>`;
+}
+
+function linksHtml() {
+  return `<div class="rp-links">
+      <a class="rp-link" href="${esc(APP_ROUTES.chart)}" data-view="chart">Open chart</a>
+      <a class="rp-link" href="${esc(APP_ROUTES.analysis)}" data-view="analysis">Open analysis</a>
+      <button type="button" class="rp-link" data-remedy-copy-link>Copy link</button>
+      <span class="rp-note rp-copy-status" data-remedy-copy-status role="status" aria-live="polite"></span>
     </div>`;
 }
 
-function moduleLabel(mod, tradition) {
-  if (mod === 'A') return 'Astrology and numerology';
-  if (mod === 'B') return 'Health and wellbeing';
-  if (mod === 'C') return 'Spirituality';
-  if (mod === 'D') return tradition ? (TRADITIONS[tradition]?.label || 'Faith') : 'Faith';
-  return MODULES[mod] || mod;
-}
-
-function moduleIntro(mod, tradition) {
-  if (mod === 'A') return 'Practices matched to your chart and numbers.';
-  if (mod === 'B') return 'Wellness awareness only. Not medical advice.';
-  if (mod === 'C') return 'Spiritual practices for reflection and rhythm.';
-  if (mod === 'D') {
-    if (!tradition) return 'Choose a tradition to begin.';
-    return `Practices from the ${TRADITIONS[tradition]?.label || 'chosen'} tradition.`;
-  }
-  return '';
-}
-
-function moduleAbout(mod) {
-  if (mod === 'A') return 'Each remedy traces back to a computed value in your chart or numbers. Nothing here is a prediction or professional advice. Astrology and numerology may point to different themes; both are shown and neither cancels the other.';
-  if (mod === 'B') return 'This module offers wellness and health awareness only. It is not medical advice and does not replace a licensed clinician. Traditional correlations are worded as "traditionally associated with".';
-  if (mod === 'C') return 'Spiritual practices are offered for reflection. They are not medical or professional advice.';
-  if (mod === 'D') return 'About this tradition\'s view: some scholars in this tradition caution against astrology or numerology. This content is offered for reflection; consult a qualified practitioner. Different scholars within a tradition may hold differing views.';
-  return '';
-}
-
-function healthFooter(mod) {
-  return mod === 'B' ? '<p class="remedy-health-footer">Wellness awareness only. Not medical advice.</p>' : '';
-}
-
-function triggerChipHtml(t, matched) {
-  const chip = triggerChip(t, matched);
-  const compact = esc(chip.compact);
-  const label = esc(chip.label);
-  if (chip.badge) {
-    return `<span class="remedy-chip remedy-chip-badge" aria-label="${label}">${compact}</span>`;
-  }
-  return `<span class="remedy-chip" aria-label="${label}">${compact}</span>`;
-}
-
-function becauseRow(r) {
-  const details = r.matchedTriggerDetails || [];
-  if (!details.length) {
-    const triggers = r.matchedTriggers || r.why || [];
-    return triggers.map((t) => `<span class="remedy-chip" aria-label="${esc(t)}">${esc(t)}</span>`).join('');
-  }
-  return details.map((d) => {
-    const matched = (d.values || []).join('; ');
-    return triggerChipHtml(d.trigger, matched);
+function screenedHtml(item, screenState) {
+  if (!item.screening || !item.screening.length) return '';
+  return item.screening.map((flag) => {
+    const def = SCREENING[flag];
+    if (!def) return '';
+    const questions = def.questions.map((q, i) => {
+      const key = `${item.id}:${flag}:${i}`;
+      const value = screenState[key] || '';
+      const id = `rp-scr-${String(key).replace(/[^a-z0-9-]/gi, '-')}`;
+      return `<div class="rp-q">
+          <label for="${id}">${esc(q)}</label>
+          <select id="${id}" data-remedy-screen="${esc(key)}">
+            <option value=""${value ? '' : ' selected'}>Choose an answer</option>
+            ${SCREENING_OPTIONS.map((o) => `<option value="${esc(o)}"${value === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}
+          </select>
+        </div>`;
+    }).join('');
+    return `<fieldset class="rp-screen" data-screening="${esc(flag)}">
+        <legend>${esc(def.label)}. Answer Prefer not to say if you wish.</legend>
+        ${questions}
+        <p class="rp-note rp-screen-warn" data-screen-warn>If you answer Yes, choose the gentler alternative or ask a clinician before you start. Your answers stay on this device.</p>
+      </fieldset>`;
   }).join('');
 }
 
-function remedyCard(r) {
-  const fav = favorites().has(r.id);
-  const open = isExpanded(r.id);
-  const details = r.matchedTriggerDetails || [];
-  const why = details.length
-    ? details.map((d) => {
-        const values = esc((d.values || []).join('; '));
-        const srcs = (d.sources || []).map((ref) => {
-          const src = SOURCES.find((s) => s.id === ref.source_id);
-          if (!src) return '';
-          return `<span class="source-status source-status-${esc(src.status)}">${esc(src.status === 'verified' ? 'Verified' : src.status === 'disputed' ? 'Disputed' : 'Needs review')}</span> <span class="remedy-source-inline">${esc(sourceDisplayName(src))}</span>`;
-        }).filter(Boolean).join(' ');
-        return `<li><span class="remedy-why-value">${values}</span>${srcs ? `<span class="remedy-why-source">${srcs}</span>` : ''}</li>`;
-      }).join('')
-    : (r.matchedTriggers || r.why || []).map((t) => `<li><span class="remedy-why-value">${esc(t)}</span></li>`).join('');
-
-  const steps = (r.steps || []).map((s) => `<li>${esc(s)}</li>`).join('');
-
-  const sourceRows = deduplicateSources(r.source_refs, r).map((group) => {
-    const src = SOURCES.find((s) => s.id === group.source_id);
-    if (!src) return '';
-    const statusText = src.status === 'verified' ? 'Verified' : src.status === 'disputed' ? 'Disputed' : 'Needs review';
-    const statusIcon = src.status === 'verified' ? '\u2713' : src.status === 'disputed' ? '\u26A0' : '\u25CB';
-    const displayName = sourceDisplayName(src);
-    const backs = (group.backs || []).join('; ');
-    const reviewed = (src.status === 'verified' || src.status === 'disputed') && src.reviewed_on
-      ? `<p class="small muted">Last reviewed ${esc(src.reviewed_on)}</p>` : '';
-    const note = (group.refs || []).map((ref) => {
-      if (ref.quote) return `<p class="small">"${esc(ref.quote)}"</p>`;
-      if (ref.claim_note) return `<p class="small muted">${esc(ref.claim_note)}</p>`;
-      return '';
-    }).filter(Boolean).join('');
-    const fullCitation = esc(src.title);
-    const plainSummary = src.plain_summary ? `<p class="small">${esc(src.plain_summary)}</p>` : '';
-    return `
-      <li class="remedy-source-row">
-        <div class="remedy-source-head">
-          <span class="remedy-source-name">${esc(displayName)}</span>
-          <span class="source-status source-status-${esc(src.status)}" aria-label="Status: ${esc(statusText)}">${statusIcon} ${esc(statusText)}</span>
-          <a class="remedy-source-link" href="${esc(src.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open source in new tab"><span aria-hidden="true">\u2197</span><span class="sr-only">(opens in new tab)</span></a>
+function sourcesHtml(item) {
+  if (!item.sources || !item.sources.length) return '';
+  const rows = item.sources.map((s) => {
+    const status = s.status === 'verified' ? 'Verified' : s.status === 'disputed' ? 'Disputed' : 'Needs review';
+    return `<li class="rp-source">
+        <div class="rp-source-head">
+          <a class="remedy-source-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(sourceDisplayName(s))}<span class="sr-only"> (opens in new tab)</span></a>
+          <span class="rp-source-status">${esc(status)}</span>
         </div>
-        <details class="remedy-source-details">
-          <summary>Details</summary>
-          <div class="remedy-source-detail-body">
-            <p class="small"><strong>Full citation:</strong> ${fullCitation}</p>
-            ${backs ? `<p class="small"><strong>Backs:</strong> ${esc(backs)}</p>` : ''}
-            ${note}
-            ${plainSummary ? `<p class="small"><strong>Plain language:</strong> ${plainSummary}</p>` : ''}
-            ${reviewed}
-          </div>
-        </details>
       </li>`;
-  }).filter(Boolean).join('');
-
-  const missingSource = ((r.steps || []).some((_, i) => !(r.source_refs || []).some((ref) => ref.supports === 'step' && ref.step_index === i))
-    || (details.some((d) => !(d.sources || []).length)))
-    ? '<p class="remedy-missing-source">Some steps don\'t have a linked source yet.</p>'
+  }).join('');
+  const islamic = item.tradition === 'islamic'
+    ? '<p class="rp-note" data-islamic-note>Qur\'an references give surah and ayah. Hadith references give the collection and number. Hadith grading is not recorded in this library yet. Ask a qualified scholar for religious rulings. Scholars disagree about the scope and methods of ruqyah, so this library offers only a reflective form and promises no cure.</p>'
     : '';
-
-  const sourceCount = deduplicateSources(r.source_refs, r).length;
-  const expandedHtml = open ? `
-    <div class="remedy-expanded">
-      <ol class="remedy-steps">${steps}</ol>
-      <section class="remedy-why-block">
-        <h4>Why this remedy</h4>
-        <ul class="remedy-why-list">${why}</ul>
-      </section>
-      <details class="remedy-sources-disclosure">
-        <summary>Sources (${sourceCount})</summary>
-        <div class="remedy-sources-panel">
-          <div class="remedy-sources-panel-head">
-            <button type="button" class="btn ghost sm" data-source-legend>What do these mean?</button>
-          </div>
-          <ul class="remedy-sources-list">${sourceRows}</ul>
-          ${missingSource}
-        </div>
-      </details>
-      <div class="remedy-share">
-        <details>
-          <summary class="remedy-share-summary" aria-label="Share and export">Share</summary>
-          <div class="remedy-share-menu">
-            <button type="button" class="btn ghost sm" data-export-copy="${esc(r.id)}">Copy</button>
-            <button type="button" class="btn ghost sm" data-export-save="${esc(r.id)}">Save as file</button>
-            <label class="small"><input type="checkbox" data-export-include-chart="${esc(r.id)}"> Include my chart details</label>
-          </div>
-        </details>
-      </div>
-      <p class="small muted remedy-expanded-note">Symbolic and reflective. Not medical or predictive advice.</p>
-    </div>` : '';
-
-  return `
-    <article class="remedy-card ${open ? 'is-expanded' : ''}" data-remedy-id="${esc(r.id)}">
-      <div class="remedy-card-top">
-        <span class="remedy-eyebrow">${esc(r.sourceLabel || r.module)}</span>
-        <button type="button" class="remedy-favorite" data-favorite-remedy="${esc(r.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from favorites' : 'Save to favorites'}">
-          <span aria-hidden="true">${fav ? '\u2665' : '\u2661'}</span>
-        </button>
-      </div>
-      <h3 class="remedy-title">${esc(r.title)}</h3>
-      <p class="remedy-summary">${esc(r.summary)}</p>
-      <div class="remedy-because">
-        <span class="remedy-because-label">Because</span>
-        <div class="remedy-chips">${becauseRow(r)}</div>
-      </div>
-      <div class="remedy-meta" aria-label="Duration, effort and timing">
-        <span class="remedy-meta-item">${esc(formatMetaRow(r).split(' \u00b7 ')[0])}</span>
-        <span class="remedy-meta-sep" aria-hidden="true">\u00b7</span>
-        <span class="remedy-meta-item">${esc(formatMetaRow(r).split(' \u00b7 ')[1])}</span>
-        <span class="remedy-meta-sep" aria-hidden="true">\u00b7</span>
-        <span class="remedy-meta-item">${esc(formatMetaRow(r).split(' \u00b7 ')[2])}</span>
-      </div>
-      <button type="button" class="btn ghost sm remedy-toggle" data-remedy-toggle="${esc(r.id)}" aria-expanded="${open}">${open ? 'Hide practice' : 'View practice'}</button>
-      ${expandedHtml}
-      ${healthFooter(r.module)}
-    </article>`;
+  return `<div class="rp-sources">
+      <p class="rp-label">Sources (${item.sources.length})</p>
+      <ul class="rp-source-list">${rows}</ul>
+      <p class="rp-note">Astrological basis: ${esc(item.basis || 'Not recorded.')}</p>
+      ${islamic}
+    </div>`;
 }
+
+function labelsHtml(item) {
+  return `Tradition: ${esc(traditionLabel(item.tradition))}. Type: ${esc(typeLabel(item.type))}.`;
+}
+
+function safetyBlocksHtml(item, screenState) {
+  const screening = screenedHtml(item, screenState);
+  const contra = `<div class="rp-warn" data-contraindications><p class="rp-label">Contraindications</p><p>${esc(item.contraindications)}</p></div>`;
+  const gentler = item.gentler
+    ? `<div class="rp-gentler" data-gentler><p class="rp-label">Gentler alternative</p><p>${esc(item.gentler)}</p></div>`
+    : '';
+  return screening + contra + gentler;
+}
+
+function crisisHtml(item) {
+  if (!item.crisis) return '';
+  return `<div class="rp-crisis" role="note"><p class="rp-label">Crisis signposting</p><p>${esc(crisisText())}</p></div>`;
+}
+
+/* ---------- priority card ---------- */
+
+function priorityCardHtml(pr, { open, screenState, isMaintenance }) {
+  const { item, profile } = pr;
+  const place = profile.house ? ` in the ${ordinal(profile.house)} house` : '';
+  const placement = `${profile.planet} in ${profile.sign.name}${place}${profile.retro ? ', retrograde' : ''}, ${profile.degree.toFixed(1)} degrees`;
+  const criteria = profile.criteria.map((c) => `<li><span>${esc(c.label)}</span> <span class="rp-pts">${c.points > 0 ? '+' : ''}${c.points}</span> <span class="rp-note">${esc(c.detail)}</span></li>`).join('');
+  const alternatives = (pr.alternatives || []).map((alt) => `<li><button type="button" class="rp-alt" data-remedy-choose-alt="${esc(alt.id)}" data-planet="${esc(pr.planet)}">${esc(alt.title)} <span class="rp-note">Match ${esc(String(alt.score))}</span></button></li>`).join('');
+  const maintenanceNote = isMaintenance
+    ? `<p class="rp-note" data-remedy-no-remedy>No remedy needed. This placement scored below ${12} of 100. The practice below is one optional maintenance practice only.</p>`
+    : '';
+  return `<details class="rp-card rp-priority"${open ? ' open' : ''} data-priority-planet="${esc(pr.planet)}" data-remedy-id="${esc(item.id)}" data-remedy-tradition="${esc(item.tradition || '')}" data-remedy-type="${esc(item.type)}">
+    <summary class="rp-card-head">
+      <span class="rp-card-cat">${esc(pr.planet)} priority${isMaintenance ? ', optional maintenance' : ''}</span>
+      <span class="rp-card-title">${esc(item.title)}</span>
+      <span class="rp-card-duration">${esc(String(item.durationMin))} min</span>
+    </summary>
+    <div class="rp-card-body">
+      ${maintenanceNote}
+      <dl class="rp-facts">
+        <div><dt>Placement</dt><dd data-placement>${esc(placement)}</dd></div>
+        <div><dt>Difficulty score</dt><dd><b data-difficulty-score="${esc(String(profile.score))}">${esc(String(profile.score))} of 100</b> (${esc(profile.level)})</dd></div>
+        <div><dt>Score criteria</dt><dd><ul class="rp-criteria">${criteria}</ul></dd></div>
+        <div><dt>Problem</dt><dd data-problem>${esc(pr.problem || '')}</dd></div>
+        <div><dt>Remedy</dt><dd>${esc(item.title)}. ${esc(item.summary)}</dd></div>
+        <div><dt>Match score</dt><dd><b data-match-score="${esc(String(item.matchScore))}">${esc(String(item.matchScore))} of 100</b> <span class="rp-note">${esc(item.matchScoreBreakdown || '')}</span></dd></div>
+        <div><dt>Match reason</dt><dd data-match-reason>${esc(item.matchReason)}</dd></div>
+        <div><dt>Match rule</dt><dd data-match-rule>${esc(item.matchRule || ('Addresses ' + item.conditionText + '. Tradition: ' + traditionLabel(item.tradition) + '. Source: ' + (item.sources || []).map((s) => s.title).join('; ') + '.'))}</dd></div>
+        <div><dt>Labels</dt><dd>${labelsHtml(item)}</dd></div>
+      </dl>
+      ${safetyBlocksHtml(item, screenState)}
+      <p class="rp-label" data-steps-label>Steps</p>
+      <ol class="rp-card-steps">${(item.steps || []).map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      <dl class="rp-facts">
+        <div><dt>Frequency</dt><dd>${esc(item.frequency)}</dd></div>
+        <div><dt>Duration</dt><dd>${esc(String(item.durationMin))} minutes a day, for ${esc(String(item.days || 7))} days in a ${esc('40')} day plan</dd></div>
+        <div><dt>Best time</dt><dd>${esc(item.bestTime)}</dd></div>
+        <div><dt>What to avoid</dt><dd>${esc(item.avoid)}</dd></div>
+        <div><dt>Review question</dt><dd data-review-question>${esc(item.reviewQuestion)}</dd></div>
+      </dl>
+      ${crisisHtml(item)}
+      ${sourcesHtml(item)}
+      <div class="rp-card-actions">
+        <button type="button" class="rp-btn" data-remedy-dismiss="${esc(item.id)}" data-family="${esc(item.family)}" data-planet="${esc(pr.planet)}">Dismiss as not for me</button>
+        ${(pr.alternatives || []).length ? `<button type="button" class="rp-btn" data-remedy-replace data-planet="${esc(pr.planet)}">Replace with alternative</button>
+        <button type="button" class="rp-btn" data-remedy-regenerate data-planet="${esc(pr.planet)}">Regenerate this slot</button>` : ''}
+      </div>
+      ${alternatives ? `<details class="rp-alts" data-remedy-alts><summary>Alternative practices for ${esc(pr.planet)} (${esc(String(pr.alternatives.length))})</summary><ul class="rp-alt-list">${alternatives}</ul></details>` : '<p class="rp-note">No alternative practice is left for this slot with the current filters.</p>'}
+    </div>
+  </details>`;
+}
+
+/* ---------- library card ---------- */
+
+function libraryCardHtml(item, plan) {
+  const profile = item.planet ? plan.profiles[item.planet] : null;
+  const difficulty = item.difficultyScore == null
+    ? 'Not scored for this chart'
+    : `${item.difficultyScore} of 100 (${profile ? profile.level : 'scored'})`;
+  const place = profile && profile.house ? ` in the ${ordinal(profile.house)} house` : '';
+  const search = [item.title, item.summary, item.type, traditionLabel(item.tradition), item.planet || '', item.libraryKind || ''].join(' ').toLowerCase();
+  return `<details class="rp-card rp-lib-item" data-lib-item data-title="${esc(String(item.title).toLowerCase())}" data-tradition="${esc(item.traditionKey || '')}" data-planet="${esc(item.planet || '')}" data-type="${esc(item.type)}" data-text="${esc(search)}" data-remedy-id="${esc(item.id)}">
+    <summary class="rp-card-head">
+      <span class="rp-card-cat">${esc(item.libraryKind === 'planet practice' ? 'Planet practice' : 'Library')}, ${esc(typeLabel(item.type))}${item.tradition ? `, ${esc(traditionLabel(item.tradition))}` : ''}</span>
+      <span class="rp-card-title">${esc(item.title)}</span>
+      <span class="rp-card-duration">${esc(String(item.durationMin))} min</span>
+    </summary>
+    <div class="rp-card-body">
+      <dl class="rp-facts">
+        <div><dt>Placement</dt><dd>${item.planet ? `${esc(item.planet)}${esc(place)} matched` : 'General library entry, no placement match in this chart'}</dd></div>
+        <div><dt>Difficulty score</dt><dd data-difficulty-score="${item.difficultyScore == null ? '' : esc(String(item.difficultyScore))}">${esc(difficulty)}</dd></div>
+        <div><dt>Match score</dt><dd><b data-match-score="${esc(String(item.matchScore))}">${esc(String(item.matchScore))} of 100</b> <span class="rp-note">${esc(item.matchScoreBreakdown || '')}</span></dd></div>
+        <div><dt>Match reason</dt><dd data-match-reason>${esc(item.matchReason)}</dd></div>
+        <div><dt>Match rule</dt><dd data-match-rule>${esc(item.matchRule || 'No written match rule for this entry.')}</dd></div>
+        <div><dt>Labels</dt><dd>${labelsHtml(item)}</dd></div>
+      </dl>
+      ${safetyBlocksHtml(item, {})}
+      <p class="rp-label">Steps</p>
+      <ol class="rp-card-steps">${(item.steps || []).map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      <dl class="rp-facts">
+        <div><dt>Frequency</dt><dd>${esc(item.frequency)}</dd></div>
+        <div><dt>Duration</dt><dd>${esc(String(item.durationMin))} minutes</dd></div>
+        <div><dt>Best time</dt><dd>${esc(item.bestTime)}</dd></div>
+        <div><dt>What to avoid</dt><dd>${esc(item.avoid)}</dd></div>
+        <div><dt>Review question</dt><dd data-review-question>${esc(item.reviewQuestion)}</dd></div>
+      </dl>
+      ${crisisHtml(item)}
+      ${sourcesHtml(item)}
+    </div>
+  </details>`;
+}
+
+/* ---------- plan summary and tracking ---------- */
+
+function summaryHtml(plan, planState) {
+  return `<section class="rp-section rp-plan" data-remedy-plan>
+    <h2>Your remedy plan</h2>
+    <div class="rp-summary">
+      <div class="rp-stat"><p class="rp-label">Priorities</p><p><b>${esc(String(plan.priorities.length))}</b> of 3 slots</p></div>
+      <div class="rp-stat"><p class="rp-label">Total time per day</p><p><b>${esc(String(plan.minutesPerDay))} minutes</b></p></div>
+      <div class="rp-stat"><p class="rp-label">Duration</p><p><b>${esc(String(plan.durationDays))} days</b></p></div>
+      <div class="rp-stat"><p class="rp-label">Start date</p><p><b>${esc(plan.startDate)}</b></p></div>
+      <div class="rp-stat"><p class="rp-label">Review day 7</p><p><b>${esc(plan.reviewDate7)}</b></p></div>
+      <div class="rp-stat"><p class="rp-label">Review day 40</p><p><b>${esc(plan.reviewDate40)}</b></p></div>
+    </div>
+    <div class="rp-budget">
+      <label for="remedy-budget">Daily time budget</label>
+      <select id="remedy-budget" data-remedy-budget>
+        ${BUDGETS.map((b) => `<option value="${b}"${plan.budget === b ? ' selected' : ''}>${b} minutes</option>`).join('')}
+      </select>
+    </div>
+    ${plan.budgetNotes.map((n) => `<p class="rp-note" data-budget-note>${esc(n)}</p>`).join('')}
+    <p class="rp-note">Remedies are reflection and traditional practice. They are not medical, financial or mental health treatment. If a practice touches food, sunlight, cold, exercise or money, the screening and contraindications appear above its steps.</p>
+    ${planState.dismissed.length ? `<button type="button" class="rp-link" data-remedy-restore>Restore ${esc(String(planState.dismissed.length))} dismissed practices</button>` : ''}
+    <div class="rp-actions">
+      <button type="button" class="rp-btn" data-remedy-export>Download plan</button>
+      <button type="button" class="rp-btn" data-remedy-import>Import plan</button>
+      <input type="file" accept="application/json" data-remedy-import-file hidden>
+      <span class="rp-note" data-remedy-import-status role="status" aria-live="polite"></span>
+      <span class="rp-note" data-remedy-sync role="status" aria-live="polite"></span>
+    </div>
+  </section>`;
+}
+
+function dayDate(plan, n) {
+  const base = new Date(`${plan.startDate}T00:00:00`);
+  base.setDate(base.getDate() + n - 1);
+  return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+}
+
+function trackHtml(plan, planState) {
+  if (!plan.priorities.length) return '';
+  const items = plan.priorities.map((p) => p.item);
+  const totalTicks = items.length * 40;
+  const done = items.reduce((n, item) => n + Array.from({ length: 40 }, (_, i) => (planState.checks[`${item.id}:${i + 1}`] ? 1 : 0)).reduce((a, b) => a + b, 0), 0);
+  const dayRows = Array.from({ length: 7 }, (_, i) => {
+    const day = i + 1;
+    return `<div class="rp-day" data-day="${day}">
+        <h3>Day ${day} <span class="rp-note">${esc(dayDate(plan, day))}</span></h3>
+        ${items.map((item) => {
+          const key = `${item.id}:${day}`;
+          const id = `rp-chk-${String(key).replace(/[^a-z0-9-]/gi, '-')}`;
+          const noteId = `rp-note-${String(key).replace(/[^a-z0-9-]/gi, '-')}`;
+          const skipId = `rp-skip-${String(key).replace(/[^a-z0-9-]/gi, '-')}`;
+          return `<div class="rp-day-item">
+              <label class="rp-check"><input type="checkbox" id="${id}" data-remedy-check="${esc(key)}"${planState.checks[key] ? ' checked' : ''}> <span>${esc(item.title)} (${esc(String(item.durationMin))} min)</span></label>
+              <label class="rp-note" for="${noteId}">Notes</label>
+              <input type="text" id="${noteId}" data-remedy-note="${esc(key)}" value="${esc(planState.notes[key] || '')}" placeholder="What happened today">
+              <label class="rp-note" for="${skipId}">Skip reason</label>
+              <input type="text" id="${skipId}" data-remedy-skip="${esc(key)}" value="${esc(planState.skips[key] || '')}" placeholder="Reason if skipped">
+            </div>`;
+        }).join('')}
+      </div>`;
+  }).join('');
+  const fortyRows = items.map((item) => {
+    const cells = Array.from({ length: 40 }, (_, i) => {
+      const day = i + 1;
+      const key = `${item.id}:${day}`;
+      return `<label class="rp-tick"><input type="checkbox" data-remedy-check="${esc(key)}" aria-label="${esc(item.title)} day ${day}"${planState.checks[key] ? ' checked' : ''}><span>${day}</span></label>`;
+    }).join('');
+    return `<div class="rp-forty-row"><p class="rp-label">${esc(item.title)}</p><div class="rp-ticks">${cells}</div></div>`;
+  }).join('');
+  return `<section class="rp-section rp-track" data-remedy-track>
+    <h2>7 day and 40 day plan</h2>
+    <div class="rp-actions">
+      <button type="button" class="rp-btn" data-remedy-save>Save plan</button>
+      <span class="rp-note" data-remedy-save-status role="status" aria-live="polite">${planState.savedAt ? 'Saved on this device.' : ''}</span>
+    </div>
+    <p class="rp-note">Start on ${esc(plan.startDate)}. Tick each day you finish a practice. Review on day 7 (${esc(plan.reviewDate7)}) and day 40 (${esc(plan.reviewDate40)}). Ticks saved: <span data-remedy-progress>${done}</span> of ${totalTicks}.</p>
+    <div class="rp-days" data-remedy-days="7">${dayRows}</div>
+    <details class="rp-forty" data-remedy-days="40">
+      <summary>40 day daily checklist</summary>
+      <div class="rp-forty-body">${fortyRows}</div>
+    </details>
+    <div class="rp-review" data-remedy-review>
+      <h3>Review at day 7 (${esc(plan.reviewDate7)})</h3>
+      <label for="remedy-review-7" class="rp-label">Did each practice help? What will you keep, change or stop?</label>
+      <textarea id="remedy-review-7" data-remedy-review-note="7" rows="3">${esc(planState.reviews['7'] || '')}</textarea>
+      <button type="button" class="rp-btn" data-remedy-review-save="7">Save day 7 review</button>
+      <h3>Review at day 40 (${esc(plan.reviewDate40)})</h3>
+      <label for="remedy-review-40" class="rp-label">Look back over 40 days. What changed, and what practice stays?</label>
+      <textarea id="remedy-review-40" data-remedy-review-note="40" rows="3">${esc(planState.reviews['40'] || '')}</textarea>
+      <button type="button" class="rp-btn" data-remedy-review-save="40">Save day 40 review</button>
+    </div>
+  </section>`;
+}
+
+/* ---------- library and calculation ---------- */
+
+function libraryHtml(plan, chosen) {
+  const traditions = [...new Set(plan.library.map((r) => r.traditionKey || ''))];
+  const types = [...new Set(plan.library.map((r) => r.type))];
+  return `<section class="rp-section rp-library" data-remedy-library>
+    <h2>Full library</h2>
+    <p class="rp-note">Reference only, below your plan. Search and filter by planet, tradition and type. Current tradition choice: ${esc((TRADITION_CHOICES.find((c) => c.key === (chosen || 'none')) || {}).label || 'Secular only')}.</p>
+    <div class="rp-lib-tools">
+      <div class="rp-field">
+        <label for="remedy-lib-search">Search</label>
+        <input id="remedy-lib-search" type="search" data-remedy-lib-search placeholder="Name, word or practice">
+      </div>
+      <div class="rp-field">
+        <label for="remedy-lib-planet">Planet</label>
+        <select id="remedy-lib-planet" data-remedy-lib-filter="planet">
+          <option value="">All planets</option>
+          ${FOCUS_PLANETS.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="rp-field">
+        <label for="remedy-lib-tradition">Tradition</label>
+        <select id="remedy-lib-tradition" data-remedy-lib-filter="tradition">
+          <option value="">All shown</option>
+          ${traditions.map((t) => `<option value="${esc(t)}">${esc(t ? traditionLabel(t) : 'No faith tradition')}</option>`).join('')}
+        </select>
+      </div>
+      <div class="rp-field">
+        <label for="remedy-lib-type">Type</label>
+        <select id="remedy-lib-type" data-remedy-lib-filter="type">
+          <option value="">All types</option>
+          ${types.map((t) => `<option value="${esc(t)}">${esc(typeLabel(t))}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <p class="rp-note" data-remedy-lib-empty hidden>No library entry matches this search.</p>
+    <div class="rp-lib-list" data-remedy-lib-list>
+      ${plan.library.map((item) => libraryCardHtml(item, plan)).join('')}
+    </div>
+  </section>`;
+}
+
+function explainersHtml() {
+  return `<div class="rp-explainers">
+      ${Object.entries(EXPLAINERS).map(([key, text]) => `<details class="rp-explainer" data-explainer="${esc(key)}"><summary>${esc(cap(key === 'matchScore' ? 'match score' : key))}</summary><p class="rp-note">${esc(text)}</p></details>`).join('')}
+    </div>`;
+}
+
+function calcHtml(plan, chosen) {
+  const rows = FOCUS_PLANETS.map((planet) => {
+    const p = plan.profiles[planet];
+    if (!p.placement) return `<tr><td>${esc(planet)}</td><td colspan="4">No placement in this chart.</td></tr>`;
+    const crit = p.criteria.map((c) => `${c.label} ${c.points > 0 ? '+' : ''}${c.points}: ${c.detail}`).join(' ');
+    return `<tr><td>${esc(planet)}</td><td>${esc(p.sign.name)}${p.house ? `, ${esc(ordinal(p.house))} house` : ', house not used'}</td><td>${esc(String(p.score))} of 100 (${esc(p.level)})</td><td>${esc(crit)}</td><td>${esc(p.missing.join(' ') || 'None')}</td></tr>`;
+  }).join('');
+  const traditionSources = [...new Set(plan.library.flatMap((r) => r.sources || []).map((s) => s.id))].map((id) => plan.library.flatMap((r) => r.sources).find((s) => s.id === id)).filter(Boolean);
+  // Only show faith sources when that tradition is visible in the library.
+  const allowedTraditions = new Set(plan.library.map((r) => r.tradition).filter(Boolean));
+  const sources = traditionSources.filter((s) => !s.tradition || allowedTraditions.has(s.tradition));
+  const numbers = state.num ? [state.num.lifePath != null ? `Life Path ${state.num.lifePath}` : '', state.num.personalYear != null ? `Personal year ${state.num.personalYear}` : ''].filter(Boolean).join('. ') : '';
+  return `<section class="rp-section rp-calc">
+    <details class="rp-calc-details">
+      <summary>Calculation details and beginner explanations</summary>
+      <div class="rp-calc-body">
+        ${explainersHtml()}
+        <div class="table-wrap"><table class="rp-diff-table">
+          <caption>Difficulty score breakdown for every placement</caption>
+          <thead><tr><th scope="col">Planet</th><th scope="col">Placement</th><th scope="col">Score</th><th scope="col">Criteria</th><th scope="col">Missing data</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>
+        ${numbers ? `<p class="rp-note">Numbers used for matching: ${esc(numbers)}.</p>` : ''}
+        <p class="rp-note" data-remedy-review-note>Sources marked Needs review are linked for reference. A reviewer has not yet checked them, and faith-tradition practices still need a reviewer from that tradition.</p>
+        <details class="rp-tradition-sources"><summary>Sources linked in the library (${sources.length})</summary><ul class="rp-tradition-list">${sources.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(sourceDisplayName(s))}</a></li>`).join('')}</ul></details>
+        <p class="rp-note">Chart values use the same calculation as the rest of the app. Practices come from the built-in remedy library and the written planet practices.</p>
+      </div>
+    </details>
+  </section>`;
+}
+
+function scopeHtml() {
+  return `<section class="rp-scope" data-remedy-scope-note aria-label="Scope and safety">
+      <p class="rp-note">Remedies are reflection and traditional practice. They are not medical, financial or mental health treatment. Never stop medicine or change care because of a practice on this page. Zakat is not calculated here: any zakat amount needs nisab, assets, debts and qualified guidance.</p>
+    </section>`;
+}
+
+/* ---------- page ---------- */
 
 export function renderRemedies() {
   if (!state.natal || !state.num) {
-    return `<div class="card"><h2>Remedies</h2><p class="small muted">Cast a chart first.</p></div>`;
+    return `<div class="remedies-view"><section class="rp-section"><h1>Remedies</h1><p class="rp-note">Cast a chart first.</p></section></div>`;
   }
-  const focus = selectedFocus();
-  if (focus === 'crisis') {
-    return `<div class="remedies-view"><h1>Remedies</h1>${emergencyMessage()}</div>`;
+  const chosen = resolveTradition();
+  const focus = focusParam();
+  const planState = readPlanState();
+  const screenState = readJSON(SCREEN_KEY, {}) || {};
+  const transits = state.sky && state.sky.trans
+    ? transitsToNatal(state.natal, state.sky.trans, 2.4).filter((t) => !(state.natal.approx && (t.natalPoint === 'Ascendant' || t.natalPoint === 'Midheaven')))
+    : [];
+  const plan = buildPlan({
+    natal: state.natal,
+    num: state.num,
+    focus,
+    traditionChoice: chosen || '',
+    budget: planState.budget,
+    dismissed: planState.dismissed,
+    slots: planState.slots,
+    transits,
+  });
+  for (const pr of [...plan.priorities, ...plan.otherPriorities, ...plan.maintenance]) {
+    pr.problem = problemFor(pr.profile);
   }
 
-  const tradition = selectedTradition();
-  const traditions = tradition ? [tradition] : [];
-  const transits = state.sky?.trans ? transitsToNatal(state.natal, state.sky.trans, 2.5) : [];
-  const result = selectRemedies({ natal: state.natal, num: state.num, transits, traditions, limit: 3 });
+  const noPlacement = focus && !plan.profiles[focus].placement;
+  const focusMaintenance = !!focus && !plan.priorities.length && plan.maintenance.length > 0;
+  const priorityCards = plan.priorities.map((pr, i) => priorityCardHtml(pr, {
+    open: i === 0,
+    screenState,
+    isMaintenance: false,
+  })).join('');
+  const maintenanceCards = plan.maintenance.map((pr) => priorityCardHtml(pr, {
+    open: focusMaintenance,
+    screenState,
+    isMaintenance: true,
+  })).join('');
+  const otherCards = plan.otherPriorities.map((pr) => priorityCardHtml(pr, {
+    open: false,
+    screenState,
+    isMaintenance: false,
+  })).join('');
 
-  const showMore = loadJson('cosmoryth.remedyShowMore.v1', {});
-  const mod = selectedModule();
-  const activeMod = (mod === 'D' && !tradition) ? 'A' : mod;
-
-  const all = (result.byModule?.[activeMod] || []).map((e) => ({
-    ...e.remedy,
-    matchedTriggers: e.matchedTriggers,
-    matchedTriggerDetails: e.matchedTriggerDetails,
-    strength: e.strength,
-    sourceLabel: e.sourceLabel,
-    why: e.matchedTriggers,
-  }));
-  const cap = showMore[activeMod] ? all.length : Math.min(3, all.length);
-  const visible = all.slice(0, cap);
-  const more = all.length - cap;
-
-  const favCount = favorites().size;
-
-  const mods = ['A', 'B', 'C', 'D'];
-  const tabs = mods.map((m) => {
-    const label = moduleLabel(m, tradition);
-    const active = m === activeMod;
-    return `<button type="button" class="remedy-tab ${active ? 'is-active' : ''}" role="tab" aria-selected="${active}" aria-controls="main-content" tabindex="${active ? '0' : '-1'}" data-remedy-tab="${esc(m)}">${esc(label)}</button>`;
-  }).join('');
-
-  const intro = moduleIntro(activeMod, tradition);
-  const about = moduleAbout(activeMod);
-  const consistency = activeMod === 'A' ? (result.consistencyNote || '') : '';
-
-  let html = `<div class="remedies-view">
-    <header class="remedies-head">
-      <div class="remedies-head-title">
+  const head = `<header class="rp-head">
+      <div class="rp-titleblock">
         <h1>Remedies</h1>
-        <p class="remedies-lede">Practices matched to your chart and numbers.</p>
+        <p class="rp-note">A short ranked plan for your chart, then the full library. Every match names the placement data behind it.</p>
       </div>
-      <div class="remedies-head-controls">
-        <button type="button" class="btn ghost sm" data-remedies-saved>Saved (${favCount})</button>
-        <details class="remedies-personalise"${personaliseOpen ? ' open' : ''}>
-          <summary class="btn ghost sm">Personalise</summary>
-          <div class="remedies-personalise-panel">
-            <div class="field">
-              <label for="remedy-focus">Areas I would like to focus on</label>
-              <select id="remedy-focus">
-                ${FOCUS_CHOICES.map(([v, l]) => `<option value="${esc(v)}" ${v === focus ? 'selected' : ''}>${esc(l)}</option>`).join('')}
-              </select>
-            </div>
-            <div class="field">
-              <label for="remedy-tradition">Faith tradition (optional, opt-in)</label>
-              <select id="remedy-tradition">
-                <option value="" ${tradition === '' ? 'selected' : ''}>None selected</option>
-                ${Object.entries(TRADITIONS).map(([k, t]) => `<option value="${esc(k)}" ${k === tradition ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
-              </select>
-            </div>
-            <p class="small muted">Faith-based content is shown only after you choose a tradition. Your choice is stored in this browser.</p>
-            <p class="small muted">Your focus and tradition stay on this device. Nothing is sent to a server.</p>
-          </div>
-        </details>
-      </div>
-    </header>
+      ${focusControlHtml(focus)}
+      ${linksHtml()}
+    </header>`;
 
-    <nav class="remedy-tabs" role="tablist" aria-label="Remedy modules">${tabs}</nav>
-
-    <section class="remedy-module-intro">
-      <p class="remedy-module-intro-text">${esc(intro)}</p>
-      ${consistency ? `<p class="remedy-consistency-note">${esc(consistency)}</p>` : ''}
-      <details class="remedy-about">
-        <summary>About this module</summary>
-        <p class="small">${esc(about)}</p>
-      </details>
-    </section>`;
-
-  if (activeMod === 'D' && !tradition) {
-    html += `<div class="remedy-empty"><p>Choose a tradition to begin.</p></div>`;
-  } else {
-    html += `<div class="remedy-grid">${visible.map(remedyCard).join('')}</div>`;
-    if (more > 0) {
-      html += `<button type="button" class="btn ghost sm remedy-view-all" data-remedy-showmore="${esc(activeMod)}">View all ${all.length}</button>`;
-    }
-    if (!all.length) {
-      html += `<p class="small muted">No remedies match this chart for this module.</p>`;
-    }
+  if (noPlacement) {
+    return `<div class="remedies-view" data-remedy-focus-detail="${esc(focus.toLowerCase())}">
+      ${head}
+      ${consentHtml(chosen)}
+      ${scopeHtml()}
+      <section class="rp-section"><h2>No placement for this focus</h2><p class="rp-note">This chart has no placement for ${esc(cap(focus))}. Choose another focus, or All options to see the full ranked plan.</p></section>
+      ${calcHtml(plan, chosen)}
+    </div>`;
   }
 
-  // Favorites
-  const favIds = [...favorites()];
-  const favRemedies = ALL_REMEDIES.filter((r) => favIds.includes(r.id));
-  html += `<details class="remedies-favorites" data-remedies-favorites>
-    <summary class="sr-only">Saved favorites</summary>
-    <div class="remedies-favorites-panel">
-      <h2>Saved favorites</h2>
-      ${favRemedies.length ? favRemedies.map((r) => `<p>${esc(r.title)}</p>`).join('') : '<p class="small muted">No saved remedies yet.</p>'}
-    </div>
-  </details>`;
+  const anyDifficult = FOCUS_PLANETS.some((p) => plan.profiles[p] && plan.profiles[p].difficult);
+  const emptyPlan = !anyDifficult
+    ? `<p class="rp-note" data-remedy-empty>No placement in this chart is difficult enough to need a remedy right now. The full library is below for reference.</p>`
+    : '';
+  const unfilled = plan.unfilled || [];
+  const unfilledShown = focus ? unfilled.filter((u) => u.planet === focus) : unfilled;
+  const unfilledHtml = unfilledShown.map((u) => `<p class="rp-note" data-remedy-unfilled="${esc(u.planet)}">You dismissed ${esc(u.title)} for ${esc(u.planet)}, and no alternative practice is left for that placement with the current filters. Restore dismissed practices or change the tradition choice to see another option.</p>`).join('');
+  const focusDismissed = !!focus && unfilled.some((u) => u.planet === focus);
+  const budgetReason = plan.budgetNotes.length ? plan.budgetNotes[plan.budgetNotes.length - 1] : '';
+  const emptyPriorityText = focus
+    ? (focusDismissed ? '' : (budgetReason || 'No priority practice fits the current time budget. Raise the budget or restore dismissed practices.'))
+    : (budgetReason || (unfilled.length ? '' : 'No priority practice fits the current time budget. Raise the budget or restore dismissed practices.'));
 
-  html += `<footer class="remedies-foot">
-    <a href="#" class="remedies-sources-link" data-open-sources>Browse all sources</a>
-  </footer>
-
-  <div class="sr-only" aria-live="polite" data-export-status></div>
+  return `<div class="remedies-view" data-remedy-focus-detail="${esc((focus || 'all').toLowerCase())}" data-remedy-tradition="${esc(chosen || '')}">
+    ${head}
+    ${summaryHtml(plan, planState)}
+    ${consentHtml(chosen)}
+    ${scopeHtml()}
+    ${emptyPlan}
+    <section class="rp-section rp-priorities" data-remedy-priorities>
+      <h2>${focusMaintenance ? 'No remedy needed' : 'Top priorities'}</h2>
+      ${focusMaintenance ? '<p class="rp-note" data-remedy-no-remedy>This placement scored below 12 of 100, so no remedy is needed. One optional maintenance practice is offered below.</p>' : ''}
+      ${priorityCards || (focusMaintenance || !emptyPriorityText ? '' : `<p class="rp-note">${esc(emptyPriorityText)}</p>`)}
+      ${unfilledHtml}
+      ${maintenanceCards ? `<div class="rp-other">${focusMaintenance ? '' : '<h2>No remedy needed, optional maintenance</h2><p class="rp-note">These placements scored below 12 of 100. Each offers one optional maintenance practice only.</p>'}<div class="rp-cards">${maintenanceCards}</div></div>` : ''}
+      ${otherCards ? `<div class="rp-other"><h2>Other practices from your chart</h2><p class="rp-note">Other practices for this placement and other ranked placements, with duplicate practice families removed.</p><div class="rp-cards">${otherCards}</div></div>` : ''}
+    </section>
+    ${trackHtml(plan, planState)}
+    ${libraryHtml(plan, chosen)}
+    ${calcHtml(plan, chosen)}
   </div>`;
-  return html;
 }
+
+/* ---------- wiring ---------- */
 
 export function wireRemedies(root, { onChange } = {}) {
-  const personalise = root.querySelector('.remedies-personalise');
-  if (personalise) {
-    personalise.addEventListener('toggle', () => { personaliseOpen = personalise.open; });
-  }
-  const focusSelect = root.querySelector('#remedy-focus');
-  if (focusSelect) {
-    focusSelect.addEventListener('change', () => {
-      try { localStorage.setItem(FOCUS_STORE, focusSelect.value); } catch (e) { /* ignore */ }
-      if (onChange) onChange();
-    });
-  }
-  const tradSelect = root.querySelector('#remedy-tradition');
-  if (tradSelect) {
-    tradSelect.addEventListener('change', () => {
-      try { localStorage.setItem(traditionKey(), tradSelect.value); } catch (e) { /* ignore */ }
-      if (onChange) onChange();
-    });
-  }
+  const planState = readPlanState();
+  const screenState = readJSON(SCREEN_KEY, {}) || {};
 
-  const tabButtons = [...root.querySelectorAll('[data-remedy-tab]')];
-  tabButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setSelectedModule(btn.getAttribute('data-remedy-tab'));
-      if (onChange) onChange();
-      /* The render replaces this button, so put focus on the new selected tab. */
-      const active = document.querySelector('[data-remedy-tab][aria-selected="true"]');
-      if (active) active.focus();
-    });
-  });
-  tabButtons.forEach((btn, i) => {
-    btn.addEventListener('keydown', (e) => {
-      let next = -1;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % tabButtons.length;
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + tabButtons.length) % tabButtons.length;
-      else if (e.key === 'Home') next = 0;
-      else if (e.key === 'End') next = tabButtons.length - 1;
-      if (next >= 0) {
-        e.preventDefault();
-        tabButtons[next].focus();
-        tabButtons[next].click();
-      }
-    });
-  });
-
-  root.querySelectorAll('[data-remedy-showmore]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mod = btn.getAttribute('data-remedy-showmore');
-      const current = loadJson('cosmoryth.remedyShowMore.v1', {});
-      current[mod] = true;
-      saveJson('cosmoryth.remedyShowMore.v1', current);
-      if (onChange) onChange();
-    });
-  });
-
-  root.querySelectorAll('[data-remedy-toggle]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-remedy-toggle');
-      setExpanded(id, !isExpanded(id));
-      if (onChange) onChange();
-    });
-  });
-
-  root.querySelectorAll('[data-favorite-remedy]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      toggleFavorite(btn.getAttribute('data-favorite-remedy'));
-      if (onChange) onChange();
-    });
-  });
-
-  const setStatus = (msg) => {
-    const el = root.querySelector('[data-export-status]');
-    if (el) el.textContent = msg;
+  const navigate = (key, value) => {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+    window.history.pushState(null, '', `${url.pathname}${url.search}`);
+    if (onChange) onChange();
   };
 
-  root.querySelectorAll('[data-export-copy]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const id = btn.getAttribute('data-export-copy');
-      const r = ALL_REMEDIES.find((x) => x.id === id);
-      const include = !!(root.querySelector(`[data-export-include-chart="${id}"]`)?.checked);
-      const chartDetails = include && state.profile && state.natal ? chartFactsText(state.profile, state.natal) : null;
-      const text = formatRemedyExport(r, { includeChartDetails: include, chartDetails });
-      let ok = false;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(text);
-          ok = true;
+  const setSyncStatus = (status) => {
+    const text = status === 'synced' ? 'Synced' : status === 'syncing' ? 'Syncing...' : status === 'not-signed-in' ? 'Sign in to sync' : 'Not synced';
+    root.querySelectorAll('[data-remedy-sync]').forEach((el) => { el.textContent = text; });
+  };
+  const savePlan = () => {
+    writeJSON(PLAN_KEY, planState);
+    pushPlanToCloud(planState, { onStatus: setSyncStatus });
+  };
+  const saveScreen = () => writeJSON(SCREEN_KEY, screenState);
+
+  root.addEventListener('click', (e) => {
+    const t = e.target.closest('button, [data-remedy-back]');
+    if (!t || !root.contains(t)) return;
+
+    if (t.dataset.remedyFocus !== undefined) {
+      navigate('focus', t.dataset.remedyFocus);
+      return;
+    }
+    if (t.dataset.remedyTraditionChoice) {
+      writeJSON(TRADITION_KEY, t.dataset.remedyTraditionChoice);
+      navigate('tradition', t.dataset.remedyTraditionChoice);
+      return;
+    }
+    if (t.dataset.remedyDismiss) {
+      const id = t.dataset.remedyDismiss;
+      const family = t.dataset.family;
+      const planet = t.dataset.planet;
+      if (!planState.dismissed.includes(id)) planState.dismissed.push(id);
+      if (family && !planState.dismissed.includes(family)) planState.dismissed.push(family);
+      if (planet && planState.slots[planet]) delete planState.slots[planet];
+      savePlan();
+      if (onChange) onChange();
+      return;
+    }
+    if (t.dataset.remedyRegenerate !== undefined || t.dataset.remedyReplace !== undefined) {
+      const card = t.closest('.rp-card');
+      if (t.dataset.remedyReplace !== undefined) {
+        const alts = card && card.querySelector('[data-remedy-alts]');
+        if (alts) { alts.open = true; const first = alts.querySelector('[data-remedy-choose-alt]'); if (first) first.focus(); }
+        return;
+      }
+      const first = card && card.querySelector('[data-remedy-choose-alt]');
+      if (first && first.dataset.planet) {
+        planState.slots[first.dataset.planet] = first.dataset.remedyChooseAlt;
+        savePlan();
+        if (onChange) onChange();
+      }
+      return;
+    }
+    if (t.dataset.remedyChooseAlt) {
+      const planet = t.dataset.planet;
+      if (planet) {
+        planState.slots[planet] = t.dataset.remedyChooseAlt;
+        savePlan();
+        if (onChange) onChange();
+      }
+      return;
+    }
+    if (t.hasAttribute('data-remedy-restore')) {
+      planState.dismissed = [];
+      planState.slots = {};
+      savePlan();
+      if (onChange) onChange();
+      return;
+    }
+    if (t.hasAttribute('data-remedy-export')) {
+      const data = readPlanState();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cosmoryth-remedy-plan.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
+    }
+    if (t.hasAttribute('data-remedy-import')) {
+      const input = root.querySelector('[data-remedy-import-file]');
+      if (input) input.click();
+      return;
+    }
+    if (t.hasAttribute('data-remedy-save')) {
+      planState.savedAt = new Date().toISOString().slice(0, 10);
+      savePlan();
+      const status = root.querySelector('[data-remedy-save-status]');
+      if (status) status.textContent = 'Plan saved on this device.';
+      return;
+    }
+    if (t.dataset.remedyReviewSave) {
+      const day = t.dataset.remedyReviewSave;
+      const note = root.querySelector(`[data-remedy-review-note="${day}"]`);
+      if (note) { planState.reviews[day] = note.value; savePlan(); }
+      t.textContent = 'Review saved';
+      return;
+    }
+    if (t.hasAttribute('data-remedy-copy-link')) {
+      const status = root.querySelector('[data-remedy-copy-status]');
+      navigator.clipboard.writeText(window.location.href).then(
+        () => { if (status) status.textContent = 'Link copied.'; },
+        () => { if (status) status.textContent = 'Could not copy the link. Copy it from the address bar.'; },
+      );
+    }
+  });
+
+  const progress = () => {
+    let done = 0;
+    root.querySelectorAll('[data-remedy-check]:checked').forEach(() => { done += 1; });
+    const el = root.querySelector('[data-remedy-progress]');
+    if (el) el.textContent = String(done);
+  };
+
+  root.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t || !t.matches) return;
+    if (t.matches('[data-remedy-budget]')) {
+      planState.budget = [10, 20, 40].includes(Number(t.value)) ? Number(t.value) : 40;
+      savePlan();
+      if (onChange) onChange();
+      return;
+    }
+    if (t.matches('[data-remedy-check]')) {
+      if (t.checked) planState.checks[t.dataset.remedyCheck] = true;
+      else delete planState.checks[t.dataset.remedyCheck];
+      savePlan();
+      progress();
+      return;
+    }
+    if (t.matches('[data-remedy-screen]')) {
+      screenState[t.dataset.remedyScreen] = t.value;
+      saveScreen();
+      const set = t.closest('fieldset');
+      if (set) {
+        const warn = set.querySelector('[data-screen-warn]');
+        const anyYes = [...set.querySelectorAll('[data-remedy-screen]')].some((el) => el.value === 'Yes');
+        if (warn) warn.hidden = !anyYes;
+      }
+      return;
+    }
+    if (t.matches('[data-remedy-import-file]')) {
+      const file = t.files && t.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = parsePlanImport(String(reader.result || ''));
+        const status = root.querySelector('[data-remedy-import-status]');
+        if (!parsed) {
+          if (status) status.textContent = 'Could not read that plan file.';
+          return;
         }
-      } catch (e) { ok = false; }
-      if (!ok) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'absolute';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-        document.body.removeChild(ta);
-      }
-      setStatus(ok ? 'Copied remedy to clipboard.' : 'Copy failed.');
-    });
+        writeJSON(PLAN_KEY, parsed);
+        if (status) status.textContent = 'Plan imported.';
+        pushPlanToCloud(parsed, { onStatus: setSyncStatus });
+        if (onChange) onChange();
+      };
+      reader.readAsText(file);
+      t.value = '';
+      return;
+    }
+    if (t.matches('[data-remedy-lib-filter]')) {
+      filterLibrary(root);
+    }
   });
 
-  root.querySelectorAll('[data-export-save]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-export-save');
-      const r = ALL_REMEDIES.find((x) => x.id === id);
-      const include = !!(root.querySelector(`[data-export-include-chart="${id}"]`)?.checked);
-      const chartDetails = include && state.profile && state.natal ? chartFactsText(state.profile, state.natal) : null;
-      const text = formatRemedyExport(r, { includeChartDetails: include, chartDetails });
+  // Best-effort cloud pull: prefer the newer of the local and cloud plans.
+  const key = chartKey();
+  if (key && !pulledCharts.has(key)) {
+    pulledCharts.add(key);
+    (async () => {
       try {
-        const blob = new Blob([text], { type: 'text/markdown' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${id}.md`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        setStatus('Saved remedy as Markdown.');
-      } catch (e) {
-        setStatus('Save failed.');
+        await loadEntitlements();
+        const acct = accountCurrent();
+        setSyncStatus(acct && acct.signedIn ? 'synced' : 'not-signed-in');
+        const remote = await pullPlanFromCloud();
+        if (!remote) return;
+        const local = readPlanState();
+        if ((remote.savedAt || '') <= (local.savedAt || '')) return;
+        writeJSON(PLAN_KEY, remote);
+        setSyncStatus('synced');
+        if (onChange) onChange();
+      } catch {
+        setSyncStatus('not-synced');
       }
-    });
-  });
-
-  root.querySelectorAll('[data-source-legend]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const msg = 'Verified means a reviewer checked on that date that the source supports the linked claim, not that the remedy works. Needs review means not yet checked. Disputed means the claim is contested or conflicts with other sources; the reviewer\'s note is shown.';
-      window.alert(msg);
-    });
-  });
-
-  const savedBtn = root.querySelector('[data-remedies-saved]');
-  if (savedBtn) {
-    savedBtn.addEventListener('click', () => {
-      const details = root.querySelector('[data-remedies-favorites]');
-      if (details) {
-        details.open = true;
-        details.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
+    })();
   }
 
-  const openSources = root.querySelector('[data-open-sources]');
-  if (openSources) {
-    openSources.addEventListener('click', (e) => {
-      e.preventDefault();
-      openSourcesBrowser();
-    });
-  }
+  root.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t || !t.matches) return;
+    if (t.matches('[data-remedy-note]')) {
+      planState.notes[t.dataset.remedyNote] = t.value;
+      savePlan();
+      return;
+    }
+    if (t.matches('[data-remedy-skip]')) {
+      planState.skips[t.dataset.remedySkip] = t.value;
+      savePlan();
+      return;
+    }
+    if (t.matches('[data-remedy-review-note]')) {
+      planState.reviews[t.dataset.remedyReviewNote] = t.value;
+      savePlan();
+      return;
+    }
+    if (t.matches('[data-remedy-lib-search]')) {
+      filterLibrary(root);
+    }
+  });
 }
 
-function openSourcesBrowser() {
-  const savedFilters = loadJson(FILTER_STORE, {});
-  const groupBy = localStorage.getItem(GROUP_STORE) || 'tradition';
-  const filteredSources = filterSources(SOURCES, savedFilters);
-  const groupedSources = groupSources(filteredSources, groupBy);
-  const sourceTraditions = [...new Set(SOURCES.map((s) => s.tradition).filter(Boolean))];
-  const sourceTypes = [...new Set(SOURCES.map((s) => s.source_type))];
-  const statuses = [...new Set(SOURCES.map((s) => s.status))];
-  const sourceModules = ['A', 'B', 'C', 'D'];
-
-  const html = `
-    <div class="modal-back" data-close-modal>
-      <div class="modal remedies-sources-modal">
-        <h2>Browse all sources</h2>
-        <div class="source-filters-wrap">
-          <details class="source-filters" open>
-            <summary>Filter sources</summary>
-            <div class="source-filters-grid">
-              <label>Tradition <select data-source-filter="tradition">
-                <option value="" ${!savedFilters.tradition ? 'selected' : ''}>All</option>
-                ${sourceTraditions.map((t) => `<option value="${esc(t)}" ${savedFilters.tradition === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-              </select></label>
-              <label>Module <select data-source-filter="module">
-                <option value="" ${!savedFilters.module ? 'selected' : ''}>All</option>
-                ${sourceModules.map((m) => `<option value="${esc(m)}" ${savedFilters.module === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
-              </select></label>
-              <label>Type <select data-source-filter="source_type">
-                <option value="" ${!savedFilters.source_type ? 'selected' : ''}>All</option>
-                ${sourceTypes.map((t) => `<option value="${esc(t)}" ${savedFilters.source_type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-              </select></label>
-              <label>Status <select data-source-filter="status">
-                <option value="" ${!savedFilters.status ? 'selected' : ''}>All</option>
-                ${statuses.map((s) => `<option value="${esc(s)}" ${savedFilters.status === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
-              </select></label>
-              <label>Group by <select data-source-group>
-                <option value="tradition" ${groupBy === 'tradition' ? 'selected' : ''}>Tradition</option>
-                <option value="module" ${groupBy === 'module' ? 'selected' : ''}>Module</option>
-              </select></label>
-            </div>
-            <button type="button" class="btn ghost sm" data-source-reset>Reset filters</button>
-          </details>
-          <p class="small muted" role="status" aria-live="polite">${filteredSources.length} sources shown</p>
-        </div>
-        ${groupedSources.map((g) => `
-          <details class="source-group" open>
-            <summary>${esc(g.key)} (${g.items.length})</summary>
-            <ul>
-              ${g.items.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a> <span class="source-status source-status-${esc(s.status)}">${esc(s.status)}</span></li>`).join('')}
-            </ul>
-          </details>
-        `).join('')}
-      </div>
-    </div>`;
-  openModal(html, { label: 'Browse all sources' });
-
-  const root = document.querySelector('.remedies-sources-modal');
-  if (!root) return;
-  root.querySelectorAll('[data-source-filter]').forEach((sel) => {
-    sel.addEventListener('change', () => {
-      const key = sel.getAttribute('data-source-filter');
-      const current = loadJson(FILTER_STORE, {});
-      if (sel.value) current[key] = sel.value; else delete current[key];
-      saveJson(FILTER_STORE, current);
-      // Re-open to refresh (simple approach).
-      const modalRoot = document.getElementById('modal-root');
-      if (modalRoot) modalRoot.innerHTML = '';
-      openSourcesBrowser();
-    });
-  });
-  const groupSelect = root.querySelector('[data-source-group]');
-  if (groupSelect) {
-    groupSelect.addEventListener('change', () => {
-      try { localStorage.setItem(GROUP_STORE, groupSelect.value); } catch (e) { /* ignore */ }
-      const modalRoot = document.getElementById('modal-root');
-      if (modalRoot) modalRoot.innerHTML = '';
-      openSourcesBrowser();
-    });
+function filterLibrary(root) {
+  const search = (root.querySelector('[data-remedy-lib-search]')?.value || '').trim().toLowerCase();
+  const planet = root.querySelector('[data-remedy-lib-filter="planet"]')?.value || '';
+  const tradition = root.querySelector('[data-remedy-lib-filter="tradition"]')?.value || '';
+  const type = root.querySelector('[data-remedy-lib-filter="type"]')?.value || '';
+  const items = [...root.querySelectorAll('[data-lib-item]')];
+  let shown = 0;
+  for (const el of items) {
+    const okSearch = !search || (el.dataset.text || '').includes(search);
+    const okPlanet = !planet || el.dataset.planet === planet;
+    const okTradition = !tradition || el.dataset.tradition === tradition;
+    const okType = !type || el.dataset.type === type;
+    const show = okSearch && okPlanet && okTradition && okType;
+    el.hidden = !show;
+    if (show) shown += 1;
   }
-  const resetBtn = root.querySelector('[data-source-reset]');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      try { localStorage.removeItem(FILTER_STORE); } catch (e) { /* ignore */ }
-      const modalRoot = document.getElementById('modal-root');
-      if (modalRoot) modalRoot.innerHTML = '';
-      openSourcesBrowser();
-    });
-  }
+  const empty = root.querySelector('[data-remedy-lib-empty]');
+  if (empty) empty.hidden = shown > 0;
 }
 
-// Export helpers used by tests.
-export { sourceDisplay, triggerLabel };
-export function sourceDisplayExport(...args) { return sourceDisplay(...args); }

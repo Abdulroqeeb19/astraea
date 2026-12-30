@@ -1,5 +1,5 @@
 /* Cosmoryth service worker. Caches the app shell and answers offline. */
-const CACHE = 'cosmoryth-v2';
+const CACHE = 'cosmoryth-v3';
 const SHELL = [
   '/',
   '/index.html',

@@ -34,7 +34,7 @@ function methodCard(natal) {
     <div class="an-method-grid">
       <div>
         <h3>Condition score</h3>
-        <p class="small muted">An integer for one planet. Scale and labels: Strong at 8 or more, Sound from 4 to 7, Mixed from -3 to 3, Compromised from -8 to -7, Difficult at -9 or lower. Factors: domicile +5, exaltation +4, detriment -5, fall -4, triplicity ruler +3 (participating +1), term ruler +2, face ruler +1, in sect +2, out of sect -2, cazimi +5, combust -4, under the beams -2, angular +3, succedent +1, cadent -2, retrograde -2, each mutual reception +3. The outer planets skip the traditional factors (triplicity, term, face, sect, reception). Confidence: ${condConf.label.toLowerCase()}, ${condConf.note}</p>
+        <p class="small muted">An integer for one planet. Scale and labels: Strong at 8 or more, Sound from 4 to 7, Mixed from -3 to 3, Compromised from -8 to -4, Difficult at -9 or lower. Band advice: Strong means lean on this placement; Sound means use it steadily; Mixed means context decides; Compromised means support it; Difficult means do not force it. Factors: domicile +5, exaltation +4, detriment -5, fall -4, triplicity ruler +3 (participating +1), term ruler +2, face ruler +1, in sect +2, out of sect -2, cazimi +5, combust -4, under the beams -2, angular +3, succedent +1, cadent -2, retrograde -2, each mutual reception +3. The outer planets skip the traditional factors (triplicity, term, face, sect, reception). Confidence: ${condConf.label.toLowerCase()}, ${condConf.note}</p>
       </div>
       <div>
         <h3>Dominance weight (0 to 100)</h3>
@@ -46,7 +46,7 @@ function methodCard(natal) {
       </div>
       <div>
         <h3>House strength (0 to 100)</h3>
-        <p class="small muted">Start at 50. Each occupant adds its condition score times 2 (capped at 10 either way), benefics +5, malefics -5, the Sun or Moon +3; the ruler adds its condition score times 1.5 (capped at 9 either way), +6 if angular, -4 if cadent, -3 if retrograde; houses 1 and 10 add 4. The total is clamped to 6 to 96. Confidence: ${houseConf.label.toLowerCase()}, ${houseConf.note}</p>
+        <p class="small muted">Start at 50. Each occupant adds its condition score times 2 (capped at 10 either way), benefics +5, malefics -5, the Sun or Moon +3; the ruler adds its condition score times 1.5 (capped at 9 either way), +6 if angular, -4 if cadent, -3 if retrograde; houses 1 and 10 add 4. The total is clamped between 6 and 96. Confidence: ${houseConf.label.toLowerCase()}, ${houseConf.note}</p>
       </div>
       <div>
         <h3>Points scored</h3>
@@ -137,14 +137,18 @@ function overviewPanel(natal, dom) {
   <div class="an-two" style="margin-top:16px">
     <div class="card">
       <div class="card-head"><div class="card-title">Chart ruler<small>the planet that runs the Ascendant</small></div></div>
-      <p class="an-para">${esc(dom.chartRuler)} in ${esc(SIGNS[natal.points[dom.chartRuler].sign].name)}, ${ordinal(placementOf[dom.chartRuler]?.house)} house. Condition ${dom.rulerCond.label.toLowerCase()} (${signed(dom.rulerCond.score)}).</p>
+      <p class="an-para">${esc(dom.chartRuler)} in ${esc(SIGNS[natal.points[dom.chartRuler].sign].name)}, in the ${ordinal(placementOf[dom.chartRuler]?.house)} house. Condition ${dom.rulerCond.label.toLowerCase()} (${signed(dom.rulerCond.score)}).</p>
       <p class="an-note">${esc(dom.rulerCond.notes.slice(0, 3).join('; '))}</p>
       <div class="an-chain">${dom.rulerCond.chain.chain.map((c) => `<span>${esc(bodyName(c.from))} -> ${esc(bodyName(c.to))}</span>`).join('')}</div>
     </div>
     <div class="card">
       <div class="card-head"><div class="card-title">Final dispositor<small>where the chains end</small></div></div>
       ${dom.finals.length
-        ? dom.finals.map((f) => `<p class="an-para"><b>${esc(bodyName(f.final))}</b> holds ${esc(f.bodies.map(bodyName).join(', '))} - in ${esc(SIGNS[natal.points[f.final].sign].name)}, ${ordinal(placementOf[f.final]?.house)} house.</p>`).join('')
+        ? dom.finals.map((f) => {
+          const names = f.bodies.map(bodyName);
+          const held = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+          return `<p class="an-para"><b>${esc(bodyName(f.final))}</b> is the final dispositor for ${esc(held)} and sits in ${esc(SIGNS[natal.points[f.final].sign].name)}, in the ${ordinal(placementOf[f.final]?.house)} house.</p>`;
+        }).join('')
         : '<p class="an-para muted">No single dispositor: the chains close into loops, so authority in this chart is negotiated rather than fixed.</p>'}
       ${dom.loops.length ? `<p class="an-note">Closed loop${dom.loops.length > 1 ? 's' : ''}: ${loopList(dom.loops).map(esc).join('; ')}</p>` : ''}
       <div class="an-tags">
@@ -169,7 +173,7 @@ function overviewPanel(natal, dom) {
     <div class="card">
       <div class="card-head"><div class="card-title">Highest condition scores</div></div>
       ${dom.strongest.map((p) => `<div class="an-strong">
-        <div><b>${esc(bodyName(p.body))}</b> in ${esc(SIGNS[p.placement.sign].name)}, ${ordinal(p.placement.house)}
+        <div><b>${esc(bodyName(p.body))}</b> in ${esc(SIGNS[p.placement.sign].name)}, in the ${ordinal(p.placement.house)} house
         <div class="an-note">${esc(p.condition.label)} | ${esc(p.condition.notes[0] || p.condition.essentialLabel)}</div></div>
         <span class="an-score ${scoreClass(p.condition.tone)}">${signed(p.condition.score)}</span>
       </div>`).join('')}
@@ -177,7 +181,7 @@ function overviewPanel(natal, dom) {
     <div class="card">
       <div class="card-head"><div class="card-title">Lowest condition scores</div></div>
       ${dom.weakest.map((p) => `<div class="an-strong">
-        <div><b>${esc(bodyName(p.body))}</b> in ${esc(SIGNS[p.placement.sign].name)}, ${ordinal(p.placement.house)}
+        <div><b>${esc(bodyName(p.body))}</b> in ${esc(SIGNS[p.placement.sign].name)}, in the ${ordinal(p.placement.house)} house
         <div class="an-note">${esc(p.condition.label)} | ${esc(p.condition.notes[0] || p.condition.essentialLabel)}</div></div>
         <span class="an-score ${scoreClass(p.condition.tone)}">${signed(p.condition.score)}</span>
       </div>`).join('')}
@@ -230,7 +234,7 @@ function placementsPanel(natal) {
     </details>`;
   }).join('');
 
-  return `<p class="an-intro">Every point read through four filters at once: the planet\'s function, the sign\'s style, the house\'s arena, and the actual condition of the ruler. These are the same fifteen points the Chart lists: ten planets, the North and South nodes, the Part of Fortune, and Chiron and Lilith as approximate points. Scores cover the ten planets only.</p>
+  return `<p class="an-intro">Every point read through four filters at once: the planet\'s function, the sign\'s style, the house\'s arena, and the actual condition of the ruler. These are the same fifteen points the Chart lists: ten planets, the North and South nodes, the Part of Fortune, plus Chiron and Lilith as approximate points. Scores cover the ten planets only.</p>
   <div class="an-cards">${cards}</div>`;
 }
 
@@ -287,27 +291,27 @@ function housesPanel(natal, sky) {
 function dignityPanel(natal) {
   const report = dignityReport(natal);
   const rows = report.rows.map((r) => `<tr>
-    <td class="an-td-name"><span class="an-sym">${PLANETS[r.body]?.glyph || '|'}</span>${esc(bodyName(r.body))}</td>
-    <td>${esc(SIGNS[r.sign].name)} | ${ordinal(r.house)}</td>
-    <td>${esc(r.essentialLabel)}</td>
-    <td>${r.triplicity ? esc(r.triplicity.ruler) + (r.triplicity.holds ? ' (holds)' : '') : '-'}</td>
-    <td>${r.term ? esc(r.term.ruler) + (r.term.holds ? ' (holds)' : '') : '-'}</td>
-    <td>${r.face ? esc(r.face.ruler) + (r.face.holds ? ' (holds)' : '') : '-'}</td>
-    <td>${esc(r.sect)}</td>
-    <td>${r.solar ? esc(r.solar.label) : '-'}</td>
-    <td>${esc(r.angularity.label)}</td>
-    <td>${r.receptions.length ? esc(r.receptions.map((x) => x.with).join(', ')) : '-'}</td>
-    <td class="an-score ${scoreClass(r.tone)}">${signed(r.score)}</td>
+    <td class="an-td-name" data-label="Point"><span class="an-sym">${PLANETS[r.body]?.glyph || '|'}</span>${esc(bodyName(r.body))}</td>
+    <td data-label="Sign and house">${esc(SIGNS[r.sign].name)}, ${ordinal(r.house)} house</td>
+    <td data-label="Essential">${esc(r.essentialLabel)}</td>
+    <td data-label="Triplicity">${r.triplicity ? esc(r.triplicity.ruler) + (r.triplicity.holds ? ' (holds)' : '') : '-'}</td>
+    <td data-label="Term">${r.term ? esc(r.term.ruler) + (r.term.holds ? ' (holds)' : '') : '-'}</td>
+    <td data-label="Face">${r.face ? esc(r.face.ruler) + (r.face.holds ? ' (holds)' : '') : '-'}</td>
+    <td data-label="Sect">${esc(r.sect)}</td>
+    <td data-label="Sun phase">${r.solar ? esc(r.solar.label) : '-'}</td>
+    <td data-label="Angle">${esc(r.angularity.label)}</td>
+    <td data-label="Reception">${r.receptions.length ? esc(r.receptions.map((x) => x.with).join(', ')) : '-'}</td>
+    <td class="an-score ${scoreClass(r.tone)}" data-label="Score">${signed(r.score)}</td>
   </tr>`).join('');
 
   const finals = [...report.dispositors.byFinal.entries()];
 
-  return `<p class="an-intro">Traditional assessment applied consistently: essential dignity, Dorothean triplicity, Egyptian terms, Chaldean faces, sect, solar phase, angularity, reception and the dispositor chain. The ten planets are scored. Chiron and Lilith are approximate points and are left out of this table. See Scale, formula and confidence for the weights and the labels.</p>
+  return `<p class="an-intro">Traditional assessment applied consistently: essential dignity, Dorothean triplicity, Egyptian terms, Chaldean faces, sect, solar phase, angularity, reception and the dispositor chain. The ten planets are scored. Chiron and Lilith are approximate points. They are listed for reference only and are not scored. See Scale, formula and confidence for the weights and the labels.</p>
   <div class="card an-table-wrap">
     <table class="an-table">
       <thead><tr>
-        <th>Point</th><th>Sign | house</th><th>Essential</th><th>Triplicity</th><th>Term</th><th>Face</th>
-        <th>Sect</th><th>Sun</th><th>Angle</th><th>Reception</th><th>Score</th>
+        <th>Point</th><th>Sign and house</th><th>Essential</th><th>Triplicity</th><th>Term</th><th>Face</th>
+        <th>Sect</th><th>Sun phase</th><th>Angle</th><th>Reception</th><th>Score</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>

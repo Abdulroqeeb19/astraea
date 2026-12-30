@@ -1739,6 +1739,11 @@ async function routeApi(request, env, url, ctx = {}) {
       if (request.method !== 'POST') return json({ ok: false, error: 'Use POST.' }, 405);
       return await pushSend(request, env, context);
     }
+    if (path === '/api/remedy-plan') {
+      if (request.method === 'GET') return await getRemedyPlan(request, env, context);
+      if (request.method === 'POST') return await saveRemedyPlan(request, env, context);
+      return json({ ok: false, error: 'Use GET or POST.' }, 405);
+    }
     return json({ ok: false, error: 'Unknown endpoint.' }, 404);
   } catch (err) {
     context.log.error('api.error', { error: err.name, message: err.message });
@@ -1819,6 +1824,53 @@ async function pushSend(request, env, ctx) {
     }
   }
   return json({ ok: true, attempted: list.length, sent });
+}
+
+async function ensureRemedyPlansTable(env) {
+  if (!env.DB) return;
+  await env.DB.prepare(
+    'CREATE TABLE IF NOT EXISTS remedy_plans (user_sub TEXT NOT NULL, chart_key TEXT NOT NULL, plan_json TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (user_sub, chart_key))',
+  ).run();
+}
+
+async function getRemedyPlan(request, env, ctx) {
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  await ensureRemedyPlansTable(env);
+  const url = new URL(request.url);
+  const chartKey = String(url.searchParams.get('chartKey') || '').trim();
+  if (!chartKey) return json({ ok: false, error: 'chartKey is required.' }, 400);
+  const row = await env.DB.prepare(
+    'SELECT plan_json, updated_at FROM remedy_plans WHERE user_sub = ? AND chart_key = ?',
+  ).bind(user.sub, chartKey).first();
+  if (!row) return json({ ok: true, plan: null });
+  let plan = null;
+  try { plan = JSON.parse(row.plan_json); } catch { plan = null; }
+  return json({ ok: true, plan, updatedAt: row.updated_at });
+}
+
+async function saveRemedyPlan(request, env, ctx) {
+  if (ctx.sameOrigin && !ctx.sameOrigin(request)) return json({ ok: false, error: 'Cross-origin request refused.' }, 403);
+  const user = await ctx.user();
+  if (!user) return json({ ok: false, error: 'Sign in first.' }, 401);
+  if (!env.DB) return json({ ok: false, error: 'no db' }, 503);
+  await ensureRemedyPlansTable(env);
+  let body;
+  try { body = await readJson(request); } catch { return json({ ok: false, error: 'Malformed request.' }, 400); }
+  const chartKey = String(body.chartKey || '').trim();
+  if (!chartKey) return json({ ok: false, error: 'chartKey is required.' }, 400);
+  const plan = body.plan;
+  if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+    return json({ ok: false, error: 'plan is required.' }, 400);
+  }
+  const text = JSON.stringify(plan);
+  if (text.length > MAX_BODY) return json({ ok: false, error: 'Payload too large.' }, 413);
+  await env.DB.prepare(
+    'INSERT INTO remedy_plans (user_sub, chart_key, plan_json, updated_at) VALUES (?, ?, ?, ?) ' +
+    'ON CONFLICT(user_sub, chart_key) DO UPDATE SET plan_json=excluded.plan_json, updated_at=excluded.updated_at',
+  ).bind(user.sub, chartKey, text, new Date().toISOString()).run();
+  return json({ ok: true });
 }
 
 export async function handleApi(request, env, url, ctx = {}) {

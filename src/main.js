@@ -1,4 +1,4 @@
-import { buildNatalChart, interAspects, houseOverlays } from './astro/chart.js';
+import { buildNatalChart, interAspects, houseOverlays, transitsToNatal } from './astro/chart.js';
 import { positionsAt, inSignParts, norm360, houseOf, deltaTSeconds } from './astro/astronomy.js';
 import { ACCURACY } from './data/accuracy.js';
 import * as F from './astro/forecast.js';
@@ -9,6 +9,8 @@ import {
   ordinal, ELEMENT_TEXT, MODALITY_TEXT, WEEKDAY_RULER,
 } from './data/content.js';
 import { dignityReport } from './astro/dignity.js';
+import { dominance } from './astro/dominance.js';
+import { orbClosesAt, exactAspectAt } from './astro/dashboard.js';
 import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
 import { defaultElection } from './lib/election-default.js';
 import { renderWheel, renderBiWheel, moonDisc } from './ui/wheel.js';
@@ -207,10 +209,13 @@ function chartNarrative(natal) {
   const el = natal.balance.dominantElement;
   const mod = natal.balance.dominantModality;
   const inHouse = (p) => (approx ? '' : ` in the ${ordinal(p.house)} house`);
+  const angles = approx
+    ? 'The birth time is unknown, so the Rising sign, the houses and the chart ruler are omitted.'
+    : `With ${ascSign.name} rising, the world meets you through ${ascSign.keyword}; your chart ruler is ${ruler} in ${SIGNS[rulerP.sign].name} (${ordinal(rulerP.house)} house).`;
   return `${SIGNS[sun.sign].name} Sun${inHouse(sun)} is the engine: ${SIGNS[sun.sign].essence}. ` +
-    `${SIGNS[moon.sign].name} Moon${approx ? '' : `, also in the ${ordinal(moon.house)},`} decides how that engine feels - ${SIGNS[moon.sign].moonMood}. ` +
-    `With ${ascSign.name} rising${approx ? ' (approximate - cast for noon)' : ''}, the world meets you through ${ascSign.keyword}; your chart ruler is ${ruler} in ${SIGNS[rulerP.sign].name}${approx ? '' : ` (${ordinal(rulerP.house)} house)`}. ` +
-    `The chart leans ${ELEMENT_TEXT[el]} and ${MODALITY_TEXT[mod]}.`;
+    `${SIGNS[moon.sign].name} Moon${approx ? '' : `, also in the ${ordinal(moon.house)} house,`} decides how that engine feels - ${SIGNS[moon.sign].moonMood}. ` +
+    `${angles} ` +
+    `The strongest element is ${ELEMENT_TEXT[el]}. The strongest mode is ${MODALITY_TEXT[mod]}.`;
 }
 
 /* Save the wheel as a PNG, drawn on the device. The file carries no name,
@@ -297,7 +302,10 @@ function renderSynastry() {
       <div class="chart-head"><h1 class="who">Synastry</h1></div>
       <div class="card" style="margin-top:18px">
         <p class="small muted">Choose a second chart to compare with ${esc(profileA.name || 'Person A')}.</p>
-        <button class="btn primary" data-open-synastry-b>Add Person B</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" data-open-synastry-b>Add Person B</button>
+          <button class="btn ghost" data-load-sample-synastry>Try a sample second chart</button>
+        </div>
       </div>`;
   }
 
@@ -342,6 +350,7 @@ function renderSynastry() {
 }
 
 
+let wheelAspectMode = 'major';
 function renderChart() {
   const natal = state.natal;
   const profile = state.profile;
@@ -359,9 +368,10 @@ function renderChart() {
   ];
   const maxBal = Math.max(...balanceRows.map((r) => r.v), 1);
 
-  const ascpects = natal.aspects
-    .filter((a) => ['conjunction', 'opposition', 'trine', 'square', 'sextile'].includes(a.key))
-    .slice(0, 18);
+  const majorAspects = natal.aspects
+    .filter((a) => ['conjunction', 'opposition', 'trine', 'square', 'sextile'].includes(a.key));
+  const ascpects = majorAspects.slice(0, 18);
+  const aspectsTruncated = majorAspects.length > ascpects.length;
 
   const moonDay = sky.day;
   const phase = phaseFor(sky.mp.angle);
@@ -387,13 +397,16 @@ function renderChart() {
 
   <div class="chart-layout">
     <div class="sec">
-      <div class="card wheel-wrap">${renderWheel(natal)}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        ${['all','major','tight','hide'].map((m) => `<button class="btn ghost sm ${wheelAspectMode === m ? 'active' : ''}" data-aspect-filter="${m}">${m}</button>`).join('')}
+      </div>
+      <div class="card wheel-wrap">${renderWheel((() => { const fa = wheelAspectMode === 'hide' ? [] : wheelAspectMode === 'tight' ? majorAspects.filter((a) => a.exactness >= 0.7) : wheelAspectMode === 'all' ? natal.aspects : majorAspects; return Object.assign({}, natal, { aspects: fa }); })())}</div>
       ${renderSymbolLegend()}
       ${natal.approx ? '<p class="small muted wheel-note">Birth time unknown: the chart is cast for 12:00 local. The Ascendant, Midheaven and house cusps drawn here are approximate; the signs, degrees and aspects are not.</p>' : ''}
 
       <div class="card" style="margin-top:18px">
         <div class="card-head">
-          <div class="card-title">Aspects in your chart<small>${natal.aspects.length} contacts | tighter orbs weigh heavier</small></div>
+          <div class="card-title">Aspects in your chart<small>${natal.aspects.length} total contacts | ${majorAspects.length} major | showing ${ascpects.length}${aspectsTruncated ? ' of ' + majorAspects.length : ''} | tighter orbs weigh heavier</small></div>
         </div>
         <div class="aspect-list">
           ${ascpects.map((a) => {
@@ -424,11 +437,16 @@ function renderChart() {
           </div>
           <div class="bt">
             <div class="lbl">Rising</div>
-            <div class="val"><span class="gl">${ascSign.glyph}</span> ${ascSign.name}</div>
-            <div class="sub">${degOf(natal.asc)}${natal.approx ? ' approximate' : ''} | ruler ${natal.chartRuler}</div>
+            ${natal.approx ? '<div class="val"><span class="gl">-</span> Unknown birth time</div><div class="sub">Ascendant omitted</div>' : `<div class="val"><span class="gl">${ascSign.glyph}</span> ${ascSign.name}</div><div class="sub">${degOf(natal.asc)} | ruler ${natal.chartRuler}</div>`}
           </div>
         </div>
         <p class="small" style="color:var(--body);font-family:var(--serif);font-size:16.5px;line-height:1.55">${chartNarrative(natal)}</p>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-head"><div class="card-title">Ranked reading<small>top themes with evidence</small></div></div>
+        ${(() => { const d = dominance(natal); return d.paragraphs.map((p) => `<p class="small" style="color:var(--body);font-family:var(--serif);font-size:16.5px;line-height:1.55;margin-bottom:10px">${esc(p)}</p>`).join(''); })()}
+        <p class="tiny muted">Top planet: ${esc(dominance(natal).planets[0].body)} (weight ${dominance(natal).planets[0].weight} of 100). Top sign: ${esc(SIGNS[dominance(natal).signs[0].sign].name)}. Top house: ${ordinal(dominance(natal).houses[0].house)}.</p>
       </div>
 
       <div class="card" style="margin-bottom:18px">
@@ -457,6 +475,33 @@ function renderChart() {
           <div class="item"><div class="k">Next eclipse</div><div class="v">${sky.eclipse ? `${sky.eclipse.label} | ${sky.eclipse.local.getDate()} ${MONTHS_SHORT[sky.eclipse.local.getMonth()]}` : '-'}</div></div>
           <div class="item"><div class="k">Moon sign mood</div><div class="v">${SIGNS[sky.moonSign].moonMood}</div></div>
         </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-head">
+          <div class="card-title">Transits now<small>current sky against your natal chart | computed ${instantStamp(sky.computedAt)}</small></div>
+        </div>
+        ${(() => {
+          const trans = (state.sky && state.sky.trans) ? state.sky.trans : {};
+          const hits = transitsToNatal(natal, trans)
+            .filter((h) => !(natal.approx && (h.natalPoint === 'Ascendant' || h.natalPoint === 'Midheaven')));
+          if (!hits.length) return '<p class="muted small">No tight transits right now.</p>';
+          return '<div class="aspect-list">' + hits.slice(0, 12).map((h) => {
+            const tp = trans[h.transit] || {};
+            const ex = exactAspectAt(natal, h, trans, nowAt);
+            const exactTxt = ex
+              ? ('exact ' + formatUtc(ex) + (h.applying ? '' : ' (passed)'))
+              : (h.applying ? 'applying' : 'separating');
+            const endt = orbClosesAt(natal, h, trans, nowAt);
+            const endTxt = endt ? ('leaves orb ' + formatUtc(endt)) : 'short';
+            return '<div class="aspect-item">' +
+              '<span class="g asp-glyph ' + (h.aspect.tone || 'adjust') + '">' + h.aspect.glyph + '</span>' +
+              '<span class="t">' + esc(h.transit) + ' ' + esc(h.aspect.name.toLowerCase()) + ' ' + esc(bodyName(h.natalPoint)) + '</span>' +
+              '<span class="o">' + h.orb.toFixed(1) + '° | ' + (h.applying ? 'applying' : 'separating') + ' | ' + (tp.retro ? 'retrograde' : 'direct') + ' | ' + exactTxt + ' | ' + endTxt + '</span>' +
+              '</div>';
+          }).join('') + '</div>';
+        })()}
+        <p class="tiny muted" style="margin-top:8px">Computed ${sky.computedAt.toISOString().slice(0,16).replace('T',' ')} UTC. Orb limit 2.5 deg. See Money and work for full timing and duration.</p>
       </div>
 
       <div class="card" style="margin-bottom:18px">
@@ -625,7 +670,7 @@ function render({ scroll = true } = {}) {
   }[state.view];
 
   const y = window.scrollY;
-  app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">${sampleBanner()}${landingCard()}${body()}${computedStamp()}</main>
+  app.innerHTML = header() + `<main id="main-content" role="tabpanel" aria-labelledby="tab-${state.view}" tabindex="-1">${sampleBanner()}${state.view === 'remedies' ? '' : landingCard()}${body()}${computedStamp()}</main>
   ${siteFooter()}`;
   const electionForm = app.querySelector('#el-form');
   if (electionForm && lazyState.get('election')) lazyState.get('election').wireElection(app, { state, onChange: () => render({ scroll: false }) });
@@ -810,7 +855,8 @@ function pageFromHistory() {
   const sharedProfile = profileFromHash(window.location.hash);
   if (sharedProfile) { openSharedChart(sharedProfile); return; }
   const next = viewFromLocation();
-  if (next.view === state.view && (next.view !== 'today' || next.dbPage === state.dbPage)) return;
+  // Remedies always re-render so a changed ?focus= or ?tradition= shows.
+  if (next.view === state.view && next.view !== 'remedies' && (next.view !== 'today' || next.dbPage === state.dbPage)) return;
   state.view = next.view;
   if (next.view === 'today') state.dbPage = next.dbPage;
   render();
@@ -829,6 +875,24 @@ window.addEventListener('pageshow', (event) => {
 function measureTopbar() {
   const bar = document.querySelector('header.topbar');
   if (bar) document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`);
+  centerActiveTabs();
+}
+
+/* Keep the current view tab in the middle of its strip, and mark the strip
+   as scrolling so the edge fade only shows when there is more to see. */
+function centerActiveTabs() {
+  for (const nav of document.querySelectorAll('nav.tabs')) {
+    if (nav.closest('[hidden]') || !nav.clientWidth) continue;
+    const scrolls = nav.scrollWidth > nav.clientWidth + 1;
+    nav.classList.toggle('is-scroll', scrolls);
+    if (!scrolls) continue;
+    const active = nav.querySelector('.tab.active');
+    if (!active) continue;
+    const n = nav.getBoundingClientRect();
+    const a = active.getBoundingClientRect();
+    const left = nav.scrollLeft + (a.left - n.left) - (nav.clientWidth - a.width) / 2;
+    nav.scrollLeft = Math.max(0, Math.min(left, nav.scrollWidth - nav.clientWidth));
+  }
 }
 window.addEventListener('resize', measureTopbar);
 
@@ -851,7 +915,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-group],[data-view],[data-action],[data-open-birth],[data-open-synastry-a],[data-open-synastry-b],[data-landing],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements],[data-event-page]');
+  const t = e.target.closest('[data-group],[data-view],[data-action],[data-open-birth],[data-open-synastry-a],[data-open-synastry-b],[data-landing],[data-save-image],[data-close-modal],[data-filter],[data-iso],[data-an],[data-test-day],[data-voc],[data-voc-election],[data-dbpage],[data-retry-entitlements],[data-event-page],[data-aspect-filter],[data-load-sample-synastry]');
   if (!t) return;
 
   if (t.hasAttribute('data-retry-entitlements')) {
@@ -912,6 +976,19 @@ document.addEventListener('click', (e) => {
     /* A press on the group you already sit in returns to its first view. */
     const target = current === g.key ? g.views[0][0] : remembered;
     if (target !== state.view) openView(target);
+    return;
+  }
+  if (t.dataset.aspectFilter) {
+    wheelAspectMode = t.dataset.aspectFilter;
+    render({ scroll: false });
+    return;
+  }
+  if (t.dataset.loadSampleSynastry) {
+    const sampleB = { ...DEFAULT_PROFILE, name: 'Sam Patel', date: '1988-11-03', time: '09:15', offset: 5.5, lat: 19.076, lon: 72.8777, place: 'Mumbai, India', timezone: 'Asia/Kolkata', sample: true };
+    state.synastryB = sampleB;
+    try { localStorage.setItem('cosmoryth.synastryB.v1', JSON.stringify(sampleB)); } catch (e) { /* ignore */ }
+    state.view = 'synastry';
+    render({ scroll: false });
     return;
   }
   if (t.dataset.view) {

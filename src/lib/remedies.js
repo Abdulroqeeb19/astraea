@@ -23,10 +23,10 @@ export const MODULES = {
 };
 
 export const TRADITIONS = {
-  islamic: { label: 'Islamic', file: dIslamic },
-  christian: { label: 'Christian', file: dChristian },
-  yoruba: { label: 'Yoruba traditional', file: dYoruba },
-  igbo: { label: 'Igbo traditional', file: dIgbo },
+  islamic: { label: 'Islamic' },
+  christian: { label: 'Christian' },
+  yoruba: { label: 'Yoruba traditional' },
+  igbo: { label: 'Igbo traditional' },
 };
 
 export const ALL_REMEDIES = [
@@ -219,7 +219,7 @@ function evalTrigger(trigger, ctx) {
       const ok = count >= min || (trigger.personal && hasPersonal);
       if (ok) {
         strength = hasPersonal ? 0.8 : Math.min(1, count / 5);
-        matched.push(`House ${house} emphasis (${count} placements${hasPersonal ? ', personal planet' : ''})`);
+        matched.push(`House ${house} emphasis (${count} placement${count === 1 ? '' : 's'}${hasPersonal ? ', personal planet' : ''})`);
       }
       return { ok, strength, matched };
     }
@@ -393,59 +393,6 @@ export function evaluateRemedy(r, ctx) {
   return { remedy: r, ok, matchedTriggers, matchedTriggerDetails, strength, sourceLabel: remedySourceLabel(r) };
 }
 
-export function selectRemedies(input = {}) {
-  const { natal, num, transits = [], traditions = [], limit = 3, showMore = false } = input;
-  const ctx = { natal, num, transits };
-  const chosenTraditions = new Set(traditions || []);
-  const candidates = ALL_REMEDIES.filter((r) => {
-    if (r.module === 'D') {
-      if (!r.tradition || !chosenTraditions.has(r.tradition)) return false;
-    }
-    return true;
-  });
-
-  const evaluated = candidates.map((r) => evaluateRemedy(r, ctx)).filter((x) => x.ok);
-  // Rank by strength, then id for stable output.
-  evaluated.sort((a, b) => b.strength - a.strength || String(a.remedy.id).localeCompare(String(b.remedy.id)));
-
-  // Group by module, cap per module.
-  const byModule = { A: [], B: [], C: [], D: [] };
-  for (const e of evaluated) byModule[e.remedy.module].push(e);
-
-  const selected = [];
-  for (const mod of ['A', 'B', 'C', 'D']) {
-    const list = byModule[mod] || [];
-    const cap = showMore ? list.length : Math.min(limit, list.length);
-    for (let i = 0; i < cap; i++) {
-      const e = list[i];
-      selected.push({
-        ...e.remedy,
-        matchedTriggers: e.matchedTriggers,
-        matchedTriggerDetails: e.matchedTriggerDetails,
-        strength: e.strength,
-        sourceLabel: e.sourceLabel,
-        why: e.matchedTriggers,
-      });
-    }
-  }
-
-  // Consistency note: astrology vs numerology themes.
-  const astroCount = selected.filter((r) => r.sourceLabel === 'Astrology' || r.sourceLabel === 'Astrology and numerology').length;
-  const numCount = selected.filter((r) => r.sourceLabel === 'Numerology' || r.sourceLabel === 'Astrology and numerology').length;
-  let consistencyNote = '';
-  if (astroCount && numCount && astroCount !== numCount) {
-    consistencyNote = 'Astrology and numerology point to different themes here. Both are shown; neither cancels the other.';
-  } else if (astroCount && numCount) {
-    consistencyNote = 'Astrology and numerology point to similar themes here.';
-  }
-
-  const result = selected;
-  result.byModule = byModule;
-  result.consistencyNote = consistencyNote;
-  result.allEvaluated = evaluated;
-  return result;
-}
-
 export function formatRemedyExport(remedy, options = {}) {
   const { includeChartDetails = false, chartDetails = null, now = new Date() } = options || {};
   const lines = [];
@@ -526,95 +473,11 @@ export function triggerLabel(t) {
   if (t.type === 'node') return 'Node';
   return t.type;
 }
-
-const PLANET_GLYPHS = {
-  Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃',
-  Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇', Node: '☊', 'North Node': '☊',
-  'South Node': '☋', Ascendant: 'Asc', Midheaven: 'MC',
-};
-
-const ASPECT_GLYPHS = {
-  conjunction: '☌', opposition: '☍', square: '□', trine: '△', sextile: '✶',
-};
-
-export function triggerChip(trigger, matched = '') {
-  if (!trigger) return { compact: 'trigger', label: 'trigger' };
-  const text = String(matched || '');
-  if (trigger.type === 'aspect') {
-    const aspectName = (trigger.aspects || [])[0] || (text.match(/conjunction|opposition|square|trine|sextile/i)?.[0] || 'aspect');
-    const orbMatch = text.match(/orb ([\d.]+)°/);
-    const orb = orbMatch ? `${orbMatch[1]}°` : '';
-    const aspectGlyph = ASPECT_GLYPHS[String(aspectName).toLowerCase()] || aspectName;
-    const left = PLANET_GLYPHS[trigger.a] || trigger.a;
-    const right = PLANET_GLYPHS[trigger.b] || trigger.b;
-    const compact = `${left} ${aspectGlyph} ${right}${orb ? ' ' + orb : ''}`.trim();
-    const label = `${trigger.a} ${aspectName} ${trigger.b}${orbMatch ? ', orb ' + orbMatch[1] + ' degrees' : ''}`.trim();
-    return { compact, label };
-  }
-  if (trigger.type === 'numerology') {
-    const fieldLabels = { lifePath: 'Life Path', expression: 'Expression', soul: 'Soul Urge', personality: 'Personality', birthday: 'Birthday number', personalYear: 'Personal Year', personalMonth: 'Personal Month', personalDay: 'Personal Day', challenges: 'Challenge numbers', karmicDebts: 'Karmic debt numbers', challengeNumbers: 'Challenge numbers' };
-    const label = `${fieldLabels[trigger.field] || trigger.field} ${(trigger.values || []).join(', ')}`.trim();
-    return { compact: label, label, badge: true };
-  }
-  if (trigger.type === 'house_emphasis') {
-    const label = `House ${trigger.house} emphasis`;
-    return { compact: label, label };
-  }
-  if (trigger.type === 'transit') {
-    const orbMatch = text.match(/orb ([\d.]+)°/);
-    const orb = orbMatch ? `${orbMatch[1]}°` : '';
-    const aspect = (trigger.aspects || [])[0] || '';
-    const aspectGlyph = ASPECT_GLYPHS[String(aspect).toLowerCase()] || aspect;
-    const left = PLANET_GLYPHS[trigger.transit] || trigger.transit;
-    const right = PLANET_GLYPHS[trigger.natalPoint] || trigger.natalPoint;
-    const compact = `${left} ${aspectGlyph} ${right}${orb ? ' ' + orb : ''}`.trim();
-    const label = `${trigger.transit} ${aspect} ${trigger.natalPoint}${orbMatch ? ', orb ' + orbMatch[1] + ' degrees' : ''}`.trim();
-    return { compact, label };
-  }
-  if (trigger.type === 'stellium') {
-    const label = `Stellium${trigger.sign != null ? ' in ' + trigger.sign : trigger.house != null ? ' in house ' + trigger.house : ''}`;
-    return { compact: label, label };
-  }
-  if (trigger.type === 'retrograde') {
-    const label = `${trigger.body} retrograde`;
-    return { compact: label, label };
-  }
-  if (trigger.type === 'dignity') {
-    const label = `${trigger.body} dignity`;
-    return { compact: label, label };
-  }
-  if (trigger.type === 'moon_phase') return { compact: 'Moon phase', label: 'Moon phase' };
-  if (trigger.type === 'moon_sign') return { compact: 'Moon sign', label: 'Moon sign' };
-  if (trigger.type === 'balance') {
-    const label = `${trigger.field}: ${(trigger.values || []).join(', ')}`;
-    return { compact: label, label };
-  }
-  if (trigger.type === 'element') {
-    const label = `Element: ${(trigger.values || []).join(', ')}`;
-    return { compact: label, label };
-  }
-  if (trigger.type === 'modality') {
-    const label = `Modality: ${(trigger.values || []).join(', ')}`;
-    return { compact: label, label };
-  }
-  if (trigger.type === 'node') return { compact: 'Node', label: 'Node' };
-  const label = triggerLabel(trigger);
-  return { compact: label, label };
-}
-
-export function formatTriggerChip(trigger, matched = '') {
-  return triggerChip(trigger, matched).compact;
-}
-
-export function triggerToChip(trigger, matched = '') {
-  return formatTriggerChip(trigger, matched);
-}
-
 export function formatMetaRow(remedy) {
   const r = remedy || {};
   const effort = String(r.effort || '').trim();
   const effortLabel = effort ? effort.charAt(0).toUpperCase() + effort.slice(1) + ' effort' : '';
-  return [r.duration, effortLabel, r.timing].filter(Boolean).join(' · ');
+  return [r.duration, effortLabel, r.timing].filter(Boolean).join(', ');
 }
 
 const shortAuthor = (author) => {
@@ -676,7 +539,7 @@ export function sourceDisplay(raw) {
     .replace(/\s*\(\d{4}(?:[-\u2013]\d{4})?\)\s*$/, '')
     .split(/:\s+|\s+\|\s+/)[0]
     .trim();
-  const label = [shortAuthor(author), cleaned].filter(Boolean).join(' · ') || url || text;
+  const label = [shortAuthor(author), cleaned].filter(Boolean).join(', ') || url || text;
   const max = 60;
   if (label.length <= max) return { label, url };
   const cut = label.slice(0, max - 3);
@@ -731,11 +594,3 @@ export function deduplicateSources(refs, remedy) {
     refs: group.refs,
   }));
 }
-
-// Aliases for tests and callers.
-export const deduplicateSourceRefs = deduplicateSources;
-export const dedupeSources = deduplicateSources;
-export const shortSourceName = sourceDisplayName;
-export const sourceShortName = sourceDisplayName;
-export const displaySourceName = sourceDisplayName;
-export const metaRow = formatMetaRow;

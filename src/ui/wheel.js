@@ -159,15 +159,17 @@ export function renderWheel(natal) {
   const pointLon = (body) => natal.points[body]?.lon;
 
   for (const asp of natal.aspects) {
-    if (!['conjunction', 'opposition', 'trine', 'square', 'sextile'].includes(asp.key)) continue;
+    if (!asp || !asp.key) continue;
     const la = pointLon(asp.a), lb = pointLon(asp.b);
     if (la == null || lb == null) continue;
     const a1 = angleOf(natal, la), a2 = angleOf(natal, lb);
     const [x1, y1] = polar(C, C, R.aspect, a1);
     const [x2, y2] = polar(C, C, R.aspect, a2);
     const col = ASPECT_STROKE[asp.tone] || ASPECT_STROKE.fusion;
-    const op = 0.34 + asp.exactness * 0.5;
-    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${col}" stroke-opacity="${op.toFixed(2)}" stroke-width="${asp.tone === 'hard' ? 0.9 : 0.8}" />`;
+    const op = 0.4 + asp.exactness * 0.5;
+    const dash = asp.key === 'conjunction' || asp.key === 'trine' ? '' : (asp.key === 'square' || asp.key === 'opposition' ? '5 4' : '2 3');
+    const width = asp.exactness >= 0.7 ? 2.0 : 1.5;
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${col}" stroke-opacity="${op.toFixed(2)}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ''} />`;
   }
 
   s += `<circle cx="${C}" cy="${C}" r="${R.planet}" fill="none" stroke="currentColor" style="stroke:var(--w-ring)" stroke-width="0.7" />`;
@@ -199,7 +201,7 @@ export function renderWheel(natal) {
     const [t1x, t1y] = polar(C, C, R.zodiacInner - 9, angleOf(natal, p.lon));
     const [t2x, t2y] = polar(C, C, R.zodiacInner - 16, angleOf(natal, p.lon));
     s += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" style="stroke:var(--w-mark)" stroke-width="1" />`;
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="24" font-weight="bold" style="fill:var(--w-planet);font-weight:700;font-weight:bold" font-family="${SYMBOL_FONT}">${glyph(PLANETS[p.body]?.glyph ?? '')}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 8).toFixed(1)}" text-anchor="middle" font-size="28" font-weight="bold" style="fill:var(--w-planet);font-weight:700;font-weight:bold" font-family="${SYMBOL_FONT}">${glyph(PLANETS[p.body]?.glyph ?? '')}</text>`;
     const degTxt = `${Math.floor(p.lon % 30)}°`;
     s += `<text class="wdeg" x="${dx.toFixed(1)}" y="${(dy + 3.5).toFixed(1)}" text-anchor="middle" font-size="11" letter-spacing="0.2" style="fill:var(--w-deg)" font-family="${TEXT_FONT}">${degTxt}${p.retro ? `<tspan font-size="9" style="fill:var(--w-retro)" dx="2">Rx</tspan>` : ''}</text>`;
   }
