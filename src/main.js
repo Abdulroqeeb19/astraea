@@ -212,7 +212,7 @@ function chartNarrative(natal) {
   return `${SIGNS[sun.sign].name} Sun${inHouse(sun)} is the engine: ${SIGNS[sun.sign].essence}. ` +
     `${SIGNS[moon.sign].name} Moon${approx ? '' : `, also in the ${ordinal(moon.house)},`} decides how that engine feels - ${SIGNS[moon.sign].moonMood}. ` +
     `With ${ascSign.name} rising${approx ? ' (approximate - cast for noon)' : ''}, the world meets you through ${ascSign.keyword}; your chart ruler is ${ruler} in ${SIGNS[rulerP.sign].name}${approx ? '' : ` (${ordinal(rulerP.house)} house)`}. ` +
-    `The chart leans ${ELEMENT_TEXT[el]} and ${MODALITY_TEXT[mod]}.`;
+    `The chart leans ${ELEMENT_TEXT[el]}; ${MODALITY_TEXT[mod]}.`;
 }
 
 /* Save the wheel as a PNG, drawn on the device. The file carries no name,
@@ -496,7 +496,7 @@ function renderChart() {
               '</div>';
           }).join('') + '</div>';
         })()}
-        <p class="tiny muted" style="margin-top:8px">Year ${sky.computedAt.getFullYear()}, ${sky.computedAt.toISOString().slice(0,16).replace('T',' ')} UTC. Orb limit 2.5 deg. See Money and work for full timing and duration.</p>
+        <p class="tiny muted" style="margin-top:8px">Computed ${sky.computedAt.toISOString().slice(0,16).replace('T',' ')} UTC. Orb limit 2.5 deg. See Money and work for full timing and duration.</p>
       </div>
 
       <div class="card" style="margin-bottom:18px">

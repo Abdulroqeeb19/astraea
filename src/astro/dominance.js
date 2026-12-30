@@ -273,9 +273,10 @@ export function dominance(natal) {
     }
   }
 
+  const joinAnd = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items.join(''));
   const paragraphs = [];
   paragraphs.push(
-    `${bodyName(planets[0].body)} runs this chart. It carries the most weight because it ${planets[0].why.slice(0, 4).join(', ')}. ` +
+    `${bodyName(planets[0].body)} runs this chart. It carries the most weight because it ${joinAnd(planets[0].why.slice(0, 4))}. ` +
     `${bodyName(planets[1].body)} comes next, and ${bodyName(planets[2].body)} third - and the ranking matters less than the relationship between them. ` +
     (links.length
       ? `${links.join('; ')}. ${links.length > 1 ? 'Those contacts are' : 'That contact is'} where the chart\'s main negotiation happens: the functions cannot be run separately, so a decision that serves one will always be felt by the others.`
@@ -283,7 +284,6 @@ export function dominance(natal) {
   );
 
   /* Every superlative states its counting rule and the evidence beside it. */
-  const joinAnd = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items.join(''));
   const tiedPopulation = population.filter(([, list]) => list.length === topCount);
   const populationLine = !topCount ? ''
     : tiedPopulation.length > 1
@@ -316,7 +316,7 @@ export function dominance(natal) {
     `Counting rule: occupants are the ten planets only; planets count 1 each, the Sun and Moon 1.5, the Ascendant 3 and the Midheaven 2. ` +
     `${populationLine}${emphasisLine}` +
     `House weight uses the same planet values and adds 35 per cent in the angular houses 1, 4, 7 and 10. ${houseLine}` +
-    `Element weights use the planet values only: ${elementList}. The chart\'s default style is ${SIGNS[signs[0].sign].keyword}; ${topElementLine}; ${lowElementLine}${missing.length ? `, with no planets at all in ${missing.join(' or ')}` : ''}.`
+    `Element weights use the planet values only: ${elementList}. The chart\'s default tone is ${SIGNS[signs[0].sign].keyword}; ${topElementLine}; ${lowElementLine}${missing.length ? `, with no planets at all in ${missing.join(' or ')}` : ''}.`
   );
 
   const rulerCond = conds[chartRuler];
