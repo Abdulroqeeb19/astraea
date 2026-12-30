@@ -274,9 +274,20 @@ export function dominance(natal) {
   }
 
   const joinAnd = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items.join(''));
+  /* Evidence items are stored as short labels; turn each one into a clause that
+     follows "because it", so the sentence reads true for every combination. */
+  const whyClause = (w) => {
+    if (/^rules /.test(w)) return w;
+    if (/^dispositor of /.test(w)) return `is ${w}`;
+    if (/^\d+ major contact/.test(w)) return `has ${w}`;
+    if (w === 'angular') return 'is angular';
+    if (w === 'mutual reception') return 'is in mutual reception';
+    if (/^(?:domicile|exaltation|detriment|fall)(?: \+ (?:domicile|exaltation|detriment|fall))*$/.test(w)) return `is in ${w.replace(/ \+ /g, ' and ')}`;
+    return `has ${w}`;
+  };
   const paragraphs = [];
   paragraphs.push(
-    `${bodyName(planets[0].body)} runs this chart. It carries the most weight because it ${joinAnd(planets[0].why.slice(0, 4))}. ` +
+    `${bodyName(planets[0].body)} runs this chart. It carries the most weight because it ${joinAnd(planets[0].why.slice(0, 4).map(whyClause))}. ` +
     `${bodyName(planets[1].body)} comes next, and ${bodyName(planets[2].body)} third - and the ranking matters less than the relationship between them. ` +
     (links.length
       ? `${links.join('; ')}. ${links.length > 1 ? 'Those contacts are' : 'That contact is'} where the chart\'s main negotiation happens: the functions cannot be run separately, so a decision that serves one will always be felt by the others.`
@@ -293,14 +304,14 @@ export function dominance(natal) {
   const topSignScore = signs[0].score;
   const tiedSigns = signs.filter((s) => s.score === topSignScore);
   const emphasisLine = tiedSigns.length > 1
-    ? `Weighted emphasis is tied at the top between ${joinAnd(tiedSigns.map((s) => `${SIGNS[s.sign].name} (${s.score}: ${s.why.join(', ')})`))}. `
-    : `Weighted emphasis is highest in ${SIGNS[signs[0].sign].name} (${signs[0].score}: ${signs[0].why.join(', ')}). `;
+    ? `Weighted emphasis is tied at the top between ${joinAnd(tiedSigns.map((s) => `${SIGNS[s.sign].name} (score ${s.score}: ${s.why.join(', ')})`))}. `
+    : `Weighted emphasis is highest in ${SIGNS[signs[0].sign].name} (score ${signs[0].score}: ${signs[0].why.join(', ')}). `;
 
   const topHouseScore = houses[0].score;
   const tiedHouses = houses.filter((h) => h.score === topHouseScore);
   const houseLine = tiedHouses.length > 1
-    ? `House weight is tied at the top between ${joinAnd(tiedHouses.map((h) => `the ${ordinal(h.house)} house (${h.score}: ${h.why.join(', ')})`))}. `
-    : `The ${ordinal(houses[0].house)} house has the highest house weight (${houses[0].score}: ${houses[0].why.join(', ')}) - ${HOUSES[houses[0].house - 1].theme}. `;
+    ? `House weight is tied at the top between ${joinAnd(tiedHouses.map((h) => `the ${ordinal(h.house)} house (score ${h.score}: ${h.why.join(', ')})`))}. `
+    : `The ${ordinal(houses[0].house)} house has the highest house weight (score ${houses[0].score}: ${houses[0].why.join(', ')}) - ${HOUSES[houses[0].house - 1].theme}. `;
 
   const elementList = ELEMENTS.map((e) => `${e} ${natal.balance.elements[e] || 0}`).join(', ');
   const topElements = ELEMENTS.filter((e) => (natal.balance.elements[e] || 0) === elements[0][1]);
@@ -310,21 +321,21 @@ export function dominance(natal) {
     : `its strongest element is ${ELEMENT_TEXT[elements[0][0]]}`;
   const lowElementLine = lowElements.length > 1
     ? `the lowest element weights are ${joinAnd(lowElements)}`
-    : `the thinnest is ${elements[3][0]}`;
+    : `the thinnest element is ${elements[3][0]}`;
 
   paragraphs.push(
     `Counting rule: occupants are the ten planets only; planets count 1 each, the Sun and Moon 1.5, the Ascendant 3 and the Midheaven 2. ` +
     `${populationLine}${emphasisLine}` +
     `House weight uses the same planet values and adds 35 per cent in the angular houses 1, 4, 7 and 10. ${houseLine}` +
-    `Element weights use the planet values only: ${elementList}. The chart\'s default tone is ${SIGNS[signs[0].sign].keyword}; ${topElementLine}; ${lowElementLine}${missing.length ? `, with no planets at all in ${missing.join(' or ')}` : ''}.`
+    `Element weights use the planet values only: ${elementList}. The chart\'s default tone is ${SIGNS[signs[0].sign].keyword}; ${topElementLine}; ${lowElementLine}${missing.length ? ` (no planets in ${joinAnd(missing)})` : ''}.`
   );
 
   const rulerCond = conds[chartRuler];
   paragraphs.push(
-    `Your chart ruler is ${chartRuler}, in ${SIGNS[byBody[chartRuler].sign].name} in the ${ordinal(byBody[chartRuler].house)} house. Its condition is ${rulerCond.label.toLowerCase()} (${rulerCond.score >= 0 ? '+' : ''}${rulerCond.score})` +
+    `Your chart ruler is ${chartRuler} in ${SIGNS[byBody[chartRuler].sign].name}, in the ${ordinal(byBody[chartRuler].house)} house. Its condition is ${rulerCond.label.toLowerCase()} (${rulerCond.score >= 0 ? '+' : ''}${rulerCond.score})` +
     `${rulerCond.retro ? ', and it was retrograde at birth, so its business turns inward before it shows' : ''}. ` +
     (finals.length === 1
-      ? `Every traditional planet funnels into a single final dispositor: ${finals[0].final}, holding ${finals[0].bodies.join(', ')}. That planet is the chart\'s last word - when you cannot decide, its sign and house describe what you actually fall back on.`
+      ? `Every traditional planet funnels into a single final dispositor: ${finals[0].final}, which holds ${joinAnd(finals[0].bodies)}. That planet is the chart\'s last word - when you cannot decide, its sign and house describe what you actually fall back on.`
       : `The chart has ${finals.length} final dispositors (${finals.map((f) => f.final).join(', ')}), so there is no single last word: different parts of life resolve into different authorities, and they can disagree.`)
   );
 

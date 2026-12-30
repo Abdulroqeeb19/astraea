@@ -272,6 +272,30 @@ export function orbClosesAt(natal, hit, trans, now) {
   return findZero(outsideOrb, fromMs, fromMs + horizon * DAY, stepDays);
 }
 
+/**
+ * Exact instant for one active transit hit: the moment the transiting body
+ * reached the exact aspect to the natal point. Applying hits look forward,
+ * separating hits look back, so a contact that already peaked shows the
+ * time it was exact instead of an empty label.
+ */
+export function exactAspectAt(natal, hit, trans, now) {
+  const np = natal.points[hit.natalPoint];
+  if (!np) return null;
+  const target = norm360(np.lon + hit.aspect.angle);
+  const sep = separationFrom(hit.transit, target);
+  const speed = Math.abs(trans?.[hit.transit]?.speed || 0.05) || 0.05;
+  const reach = Math.max(hit.allowOrb ?? hit.orb ?? 2.5, 0.5);
+  const horizon = Math.max(20, Math.min(900, Math.round((reach / speed) * 2 + 20)));
+  const stepDays = Math.max(1, Math.round(horizon / 60));
+  const nowMs = now.getTime();
+  if (hit.applying) {
+    return findZero(sep, nowMs, nowMs + horizon * DAY, stepDays);
+  }
+  // Separating: walk the same search backwards by negating time.
+  const past = findZero((t) => sep(-t), -nowMs, -nowMs + horizon * DAY, stepDays);
+  return past ? new Date(-past.getTime()) : null;
+}
+
 /* ------------------------------------------------------------------ */
 /* stations and house activations                                     */
 /* ------------------------------------------------------------------ */

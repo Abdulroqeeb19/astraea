@@ -201,7 +201,7 @@ export function renderWheel(natal) {
     const [t1x, t1y] = polar(C, C, R.zodiacInner - 9, angleOf(natal, p.lon));
     const [t2x, t2y] = polar(C, C, R.zodiacInner - 16, angleOf(natal, p.lon));
     s += `<line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" style="stroke:var(--w-mark)" stroke-width="1" />`;
-    s += `<text x="${gx.toFixed(1)}" y="${(gy + 7).toFixed(1)}" text-anchor="middle" font-size="24" font-weight="bold" style="fill:var(--w-planet);font-weight:700;font-weight:bold" font-family="${SYMBOL_FONT}">${glyph(PLANETS[p.body]?.glyph ?? '')}</text>`;
+    s += `<text x="${gx.toFixed(1)}" y="${(gy + 8).toFixed(1)}" text-anchor="middle" font-size="28" font-weight="bold" style="fill:var(--w-planet);font-weight:700;font-weight:bold" font-family="${SYMBOL_FONT}">${glyph(PLANETS[p.body]?.glyph ?? '')}</text>`;
     const degTxt = `${Math.floor(p.lon % 30)}°`;
     s += `<text class="wdeg" x="${dx.toFixed(1)}" y="${(dy + 3.5).toFixed(1)}" text-anchor="middle" font-size="11" letter-spacing="0.2" style="fill:var(--w-deg)" font-family="${TEXT_FONT}">${degTxt}${p.retro ? `<tspan font-size="9" style="fill:var(--w-retro)" dx="2">Rx</tspan>` : ''}</text>`;
   }

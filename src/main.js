@@ -10,7 +10,7 @@ import {
 } from './data/content.js';
 import { dignityReport } from './astro/dignity.js';
 import { dominance } from './astro/dominance.js';
-import { orbClosesAt, upcomingExactAspects } from './astro/dashboard.js';
+import { orbClosesAt, exactAspectAt } from './astro/dashboard.js';
 import { dashboardView, PAGES as DB_PAGES } from './ui/dashboard.js';
 import { defaultElection } from './lib/election-default.js';
 import { renderWheel, renderBiWheel, moonDisc } from './ui/wheel.js';
@@ -209,10 +209,13 @@ function chartNarrative(natal) {
   const el = natal.balance.dominantElement;
   const mod = natal.balance.dominantModality;
   const inHouse = (p) => (approx ? '' : ` in the ${ordinal(p.house)} house`);
+  const angles = approx
+    ? 'The birth time is unknown, so the Rising sign, the houses and the chart ruler are omitted.'
+    : `With ${ascSign.name} rising, the world meets you through ${ascSign.keyword}; your chart ruler is ${ruler} in ${SIGNS[rulerP.sign].name} (${ordinal(rulerP.house)} house).`;
   return `${SIGNS[sun.sign].name} Sun${inHouse(sun)} is the engine: ${SIGNS[sun.sign].essence}. ` +
-    `${SIGNS[moon.sign].name} Moon${approx ? '' : `, also in the ${ordinal(moon.house)},`} decides how that engine feels - ${SIGNS[moon.sign].moonMood}. ` +
-    `With ${ascSign.name} rising${approx ? ' (approximate - cast for noon)' : ''}, the world meets you through ${ascSign.keyword}; your chart ruler is ${ruler} in ${SIGNS[rulerP.sign].name}${approx ? '' : ` (${ordinal(rulerP.house)} house)`}. ` +
-    `The chart leans ${ELEMENT_TEXT[el]}; ${MODALITY_TEXT[mod]}.`;
+    `${SIGNS[moon.sign].name} Moon${approx ? '' : `, also in the ${ordinal(moon.house)} house,`} decides how that engine feels - ${SIGNS[moon.sign].moonMood}. ` +
+    `${angles} ` +
+    `The strongest element is ${ELEMENT_TEXT[el]}. The strongest mode is ${MODALITY_TEXT[mod]}.`;
 }
 
 /* Save the wheel as a PNG, drawn on the device. The file carries no name,
@@ -480,19 +483,21 @@ function renderChart() {
         </div>
         ${(() => {
           const trans = (state.sky && state.sky.trans) ? state.sky.trans : {};
-          const hits = transitsToNatal(natal, trans);
-          const exacts = upcomingExactAspects(natal, nowAt, 180, 60);
+          const hits = transitsToNatal(natal, trans)
+            .filter((h) => !(natal.approx && (h.natalPoint === 'Ascendant' || h.natalPoint === 'Midheaven')));
           if (!hits.length) return '<p class="muted small">No tight transits right now.</p>';
           return '<div class="aspect-list">' + hits.slice(0, 12).map((h) => {
             const tp = trans[h.transit] || {};
-            const ex = exacts.find((e) => e.body === h.transit && e.natalPoint === h.natalPoint && e.aspect.key === h.aspect.key);
-            const exactTxt = ex ? ('exact ' + ex.when.toISOString().slice(0,16).replace('T',' ') + ' UTC') : (h.applying ? 'applying' : 'exact passed');
+            const ex = exactAspectAt(natal, h, trans, nowAt);
+            const exactTxt = ex
+              ? ('exact ' + formatUtc(ex) + (h.applying ? '' : ' (passed)'))
+              : (h.applying ? 'applying' : 'separating');
             const endt = orbClosesAt(natal, h, trans, nowAt);
-            const endTxt = endt ? ('leaves orb ' + endt.toISOString().slice(0,16).replace('T',' ') + ' UTC') : 'short';
+            const endTxt = endt ? ('leaves orb ' + formatUtc(endt)) : 'short';
             return '<div class="aspect-item">' +
               '<span class="g asp-glyph ' + (h.aspect.tone || 'adjust') + '">' + h.aspect.glyph + '</span>' +
               '<span class="t">' + esc(h.transit) + ' ' + esc(h.aspect.name.toLowerCase()) + ' ' + esc(bodyName(h.natalPoint)) + '</span>' +
-              '<span class="o">' + h.orb.toFixed(1) + ' deg | ' + (h.applying ? 'applying' : 'separating') + ' | ' + (tp.retro ? 'retrograde' : 'direct') + ' | ' + exactTxt + ' | ' + endTxt + '</span>' +
+              '<span class="o">' + h.orb.toFixed(1) + '° | ' + (h.applying ? 'applying' : 'separating') + ' | ' + (tp.retro ? 'retrograde' : 'direct') + ' | ' + exactTxt + ' | ' + endTxt + '</span>' +
               '</div>';
           }).join('') + '</div>';
         })()}

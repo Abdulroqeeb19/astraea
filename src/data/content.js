@@ -486,8 +486,9 @@ export function aspectReading(a, b, asp) {
     : orb <= 1 ? ' Exact, so it runs the chart.'
       : orb <= 3 ? ' Tight enough to be felt in daily life.'
         : ' Wide, so it colours rather than controls.';
+  const verb = A.keyword.includes(' and ') ? 'meet' : 'meets';
   return {
-    line: `${bodyName(a)} ${aspectName} ${bodyName(b)}: ${A.keyword} meets ${B.keyword}.${tightness}`,
+    line: `${bodyName(a)} ${aspectName} ${bodyName(b)}: ${A.keyword} ${verb} ${B.keyword}.${tightness}`,
     gift: meaning.gift,
     friction: meaning.friction,
   };

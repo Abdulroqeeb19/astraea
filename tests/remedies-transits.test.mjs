@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildNatalChart } from '../src/astro/chart.js';
+import { positionsAt } from '../src/astro/astronomy.js';
+import { exactAspectAt } from '../src/astro/dashboard.js';
 import { numerology } from '../src/astro/numerology.js';
 import { buildPlan } from '../src/lib/remedy-plan.js';
 
@@ -27,6 +29,33 @@ test('passing a Pluto transit to the Sun makes the Pluto remedy match, without i
   assert.ok(withoutItem, 'remedy present without transits');
   assert.match(withItem.matchReason, /transit/i, 'match reason names the transit');
   assert.match(withoutItem.matchReason, /Not matched/i, 'no match without transits');
+});
+
+test('applying and separating transits report the exact instant in the right direction', () => {
+  const now = new Date('2026-12-30T12:00:00Z');
+  const trans = positionsAt(now);
+  const sun = trans.Sun;
+  const asp = { key: 'conjunction', name: 'conjunction', angle: 0 };
+  const makeNatal = (lon) => ({ points: { Sun: { lon, sign: 0 } } });
+  const past = exactAspectAt(
+    makeNatal(sun.lon - 1),
+    { transit: 'Sun', natalPoint: 'Sun', aspect: asp, orb: 1, allowOrb: 2.5, applying: false },
+    trans, now,
+  );
+  const future = exactAspectAt(
+    makeNatal(sun.lon + 1),
+    { transit: 'Sun', natalPoint: 'Sun', aspect: asp, orb: 1, allowOrb: 2.5, applying: true },
+    trans, now,
+  );
+  assert.ok(past instanceof Date, 'separating transit has an exact instant');
+  assert.ok(future instanceof Date, 'applying transit has an exact instant');
+  assert.ok(past < now, 'separating exact instant is before now');
+  assert.ok(future > now, 'applying exact instant is after now');
+  const expectedDays = 1 / Math.abs(sun.speed);
+  const pastDays = (now - past) / 86400000;
+  const futureDays = (future - now) / 86400000;
+  assert.ok(Math.abs(pastDays - expectedDays) < 0.05, `past off by ${(pastDays - expectedDays).toFixed(3)} days`);
+  assert.ok(Math.abs(futureDays - expectedDays) < 0.05, `future off by ${(futureDays - expectedDays).toFixed(3)} days`);
 });
 
 test('unknown birth time filters time-dependent transit targets', () => {
